@@ -29,7 +29,12 @@ export function LoginForm(): ReactElement | null {
         <p className="text-base text-muted">Bom te ver de novo. Acesse com seu e-mail.</p>
       </div>
 
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+      <form
+        onSubmit={onSubmit}
+        noValidate
+        aria-busy={isSubmitting || undefined}
+        className="flex flex-col gap-5"
+      >
         <Field label="E-mail" error={errors.email?.message}>
           {(controlProps) => (
             <Input
@@ -38,7 +43,7 @@ export function LoginForm(): ReactElement | null {
               type="email"
               autoComplete="email"
               icon={Mail}
-              disabled={isSubmitting}
+              readOnly={isSubmitting}
             />
           )}
         </Field>
@@ -51,7 +56,7 @@ export function LoginForm(): ReactElement | null {
               type="password"
               autoComplete="current-password"
               icon={Lock}
-              disabled={isSubmitting}
+              readOnly={isSubmitting}
             />
           )}
         </Field>
