@@ -1,0 +1,43 @@
+import { ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
+import type { ReactElement } from 'react';
+import { Card } from '@/components/ui/card';
+import { formatDate } from '@/lib/format';
+import type { Workout } from '../schemas/workout-schema';
+import type { ProgressSummary } from '../utils/progress';
+import { WorkoutProgress } from './workout-progress';
+
+type WorkoutHeaderProps = {
+  workout: Workout;
+  progress: ProgressSummary;
+};
+
+// O nome do treino fica dentro do card de progresso, como no mobile do design.
+export function WorkoutHeader({ workout, progress }: WorkoutHeaderProps): ReactElement {
+  const exerciseCount = workout.exercises.length;
+  const meta = [
+    `${exerciseCount} ${exerciseCount === 1 ? 'exercício' : 'exercícios'}`,
+    workout.instructor === null ? null : `montado por ${workout.instructor.name}`,
+    `atualizado em ${formatDate(workout.updatedAt)}`,
+  ];
+
+  return (
+    <header className="flex flex-col gap-4">
+      <Link
+        href="/treinos"
+        className="flex w-fit items-center gap-2 rounded-lg text-sm font-medium text-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <ArrowLeft aria-hidden="true" className="size-4" />
+        Meus treinos
+      </Link>
+      <Card className="flex flex-col gap-5">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-xl font-semibold text-foreground md:text-[28px]">{workout.name}</h1>
+          <p className="text-sm text-muted">{meta.filter((part) => part !== null).join(' · ')}</p>
+          {workout.notes === null ? null : <p className="text-sm text-muted">{workout.notes}</p>}
+        </div>
+        <WorkoutProgress progress={progress} />
+      </Card>
+    </header>
+  );
+}
