@@ -1,7 +1,12 @@
 import { ShieldX } from 'lucide-react';
+import type { Metadata } from 'next';
 import type { ReactElement } from 'react';
-import { ForbiddenActions } from '@/components/layout/forbidden-actions';
+import { StatusActions } from '@/components/layout/status-actions';
 import { StatusScreen } from '@/components/ui/status-screen';
+
+export const metadata: Metadata = {
+  title: 'Sem permissão',
+};
 
 // Renderizada dentro do shell do grupo (app): só dá respiro vertical, sem outro <main>.
 export default function SemPermissaoPage(): ReactElement {
@@ -12,7 +17,7 @@ export default function SemPermissaoPage(): ReactElement {
         icon={ShieldX}
         title="Você não tem acesso a esta página"
         description="Seu perfil não tem permissão para acessar esta área. Se você acha que deveria ter acesso, fale com a gestão da sua unidade."
-        actions={<ForbiddenActions />}
+        actions={<StatusActions />}
       />
     </div>
   );
