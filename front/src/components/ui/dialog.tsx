@@ -1,11 +1,12 @@
 'use client';
 
-import { X } from 'lucide-react';
+import { X, type LucideIcon } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   useEffect,
   useId,
   useRef,
+  type FocusEvent,
   type KeyboardEvent,
   type ReactElement,
   type ReactNode,
@@ -28,6 +29,7 @@ type DialogProps = {
   title: string;
   children: ReactNode;
   footer?: ReactNode;
+  icon?: LucideIcon | undefined;
 };
 
 // Mantém o Tab preso dentro do diálogo e fecha com Esc.
@@ -57,7 +59,20 @@ function handlePanelKeyDown(event: KeyboardEvent<HTMLElement>, onClose: () => vo
   }
 }
 
-export function Dialog({ open, onClose, title, children, footer }: DialogProps): ReactElement {
+// Foco que sai para o body (ex.: botão focado foi desabilitado) faria o Esc e o Tab pararem de funcionar.
+// Perda de foco da janela ou da aba também chega sem relatedTarget, mas aí o foco deve ficar como está.
+function keepFocusInPanel(event: FocusEvent<HTMLElement>): void {
+  if (event.relatedTarget === null && document.hasFocus()) event.currentTarget.focus();
+}
+
+export function Dialog({
+  open,
+  onClose,
+  title,
+  children,
+  footer,
+  icon: Icon,
+}: DialogProps): ReactElement {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -70,6 +85,11 @@ export function Dialog({ open, onClose, title, children, footer }: DialogProps):
       if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
     };
   }, [open]);
+
+  // Remover um elemento focado não dispara blur: a checagem após cada render cobre esse caso.
+  useEffect(() => {
+    if (open && document.activeElement === document.body) panelRef.current?.focus();
+  });
 
   return (
     <AnimatePresence>
@@ -96,19 +116,27 @@ export function Dialog({ open, onClose, title, children, footer }: DialogProps):
             transition={{ duration: MOTION_DURATION_S }}
             onClick={(event) => event.stopPropagation()}
             onKeyDown={(event) => handlePanelKeyDown(event, onClose)}
+            onBlur={keepFocusInPanel}
           >
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-col gap-4">
+              <div className="flex items-start justify-between gap-4">
+                {Icon ? (
+                  <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-primary/15">
+                    <Icon aria-hidden="true" className="size-5 text-primary" />
+                  </span>
+                ) : null}
+                <button
+                  type="button"
+                  aria-label="Fechar"
+                  onClick={onClose}
+                  className="ml-auto rounded-[10px] p-1.5 text-muted transition-colors hover:text-foreground"
+                >
+                  <X aria-hidden="true" className="size-4" />
+                </button>
+              </div>
               <h2 id={titleId} className="text-xl font-semibold tracking-tight text-foreground">
                 {title}
               </h2>
-              <button
-                type="button"
-                aria-label="Fechar"
-                onClick={onClose}
-                className="rounded-[10px] p-1.5 text-muted transition-colors hover:text-foreground"
-              >
-                <X aria-hidden="true" className="size-4" />
-              </button>
             </div>
             <div className="flex flex-col gap-4 text-[15px] text-muted">{children}</div>
             {footer ? <div className="flex gap-3">{footer}</div> : null}
