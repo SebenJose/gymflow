@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { useState, type BaseSyntheticEvent } from 'react';
+import { useRef, useState, type BaseSyntheticEvent } from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { ROLE_HOME } from '@/lib/roles';
 import { useSessionStore } from '@/stores/session-store';
@@ -22,6 +22,9 @@ export function useRegister(): UseRegisterResult {
     resolver: zodResolver(registerSchema),
     defaultValues: { name: '', email: '', password: '' },
   });
+  // Trava síncrona: handleSubmit aceita chamadas repetidas (duplo clique, Enter) antes do
+  // isSubmitting do RHF atualizar no render.
+  const isInFlight = useRef(false);
 
   const submitRegister = async (values: RegisterInput): Promise<void> => {
     setServerError(undefined);
@@ -34,9 +37,20 @@ export function useRegister(): UseRegisterResult {
     }
   };
 
+  const onSubmit = (event?: BaseSyntheticEvent): Promise<void> => {
+    event?.preventDefault();
+    if (isInFlight.current) return Promise.resolve();
+    isInFlight.current = true;
+    return form
+      .handleSubmit(submitRegister)()
+      .finally(() => {
+        isInFlight.current = false;
+      });
+  };
+
   return {
     form,
-    onSubmit: form.handleSubmit(submitRegister),
+    onSubmit,
     serverError,
     isSubmitting: form.formState.isSubmitting,
   };

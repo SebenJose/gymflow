@@ -4,7 +4,17 @@ import { emailSchema } from './login-schema';
 // Limites espelhados da API (POST /auth/register).
 const NAME_MAX_LENGTH = 120;
 const PASSWORD_MIN_LENGTH = 8;
-const PASSWORD_MAX_LENGTH = 72;
+// O bcrypt considera só os primeiros 72 bytes (UTF-8), não 72 caracteres.
+const PASSWORD_MAX_BYTES = 72;
+const PASSWORD_TOO_LONG_MESSAGE =
+  `A senha é longa demais: o limite é de ${PASSWORD_MAX_BYTES} bytes. ` +
+  'Letras acentuadas e emojis ocupam mais de um byte cada.';
+
+const utf8Encoder = new TextEncoder();
+
+function isWithinByteLimit(value: string): boolean {
+  return utf8Encoder.encode(value).length <= PASSWORD_MAX_BYTES;
+}
 
 export const registerSchema = z.object({
   name: z
@@ -16,7 +26,7 @@ export const registerSchema = z.object({
   password: z
     .string()
     .min(PASSWORD_MIN_LENGTH, `A senha deve ter pelo menos ${PASSWORD_MIN_LENGTH} caracteres.`)
-    .max(PASSWORD_MAX_LENGTH, `A senha deve ter no máximo ${PASSWORD_MAX_LENGTH} caracteres.`),
+    .refine(isWithinByteLimit, PASSWORD_TOO_LONG_MESSAGE),
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
