@@ -1,3 +1,4 @@
+import { CircleAlert } from 'lucide-react';
 import { useId } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
@@ -30,7 +31,8 @@ export function Field({ label, error, children }: FieldProps): ReactElement {
         'aria-describedby': hasError ? errorId : undefined,
       })}
       {hasError ? (
-        <p id={errorId} role="alert" className="text-xs text-danger">
+        <p id={errorId} role="alert" className="flex items-center gap-1.5 text-[13px] text-danger">
+          <CircleAlert aria-hidden="true" className="size-3.5 shrink-0" />
           {error}
         </p>
       ) : null}
