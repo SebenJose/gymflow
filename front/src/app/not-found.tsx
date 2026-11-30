@@ -1,9 +1,12 @@
 import { Dumbbell, Map as MapIcon } from 'lucide-react';
+import type { Metadata } from 'next';
 import type { ReactElement } from 'react';
 import { StatusActions } from '@/components/layout/status-actions';
 import { StatusScreen } from '@/components/ui/status-screen';
 
-const HOME_HREF = '/';
+export const metadata: Metadata = {
+  title: 'Página não encontrada',
+};
 
 export default function NotFound(): ReactElement {
   return (
@@ -20,7 +23,7 @@ export default function NotFound(): ReactElement {
           icon={MapIcon}
           title="Página não encontrada"
           description="O endereço pode ter mudado ou a página foi removida. Confira o link ou volte para o início."
-          actions={<StatusActions homeHref={HOME_HREF} />}
+          actions={<StatusActions />}
         />
       </main>
     </div>
