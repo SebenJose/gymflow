@@ -49,6 +49,16 @@ export function useMobileMenu(): MobileMenu {
     return (): void => media.removeEventListener('change', handleMediaChange);
   }, []);
 
+  // Sem isso o backdrop (fixed) repassa a rolagem para a página atrás do drawer.
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return (): void => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isOpen]);
+
   // Roda depois do commit, quando o inert da coluna de conteúdo já foi removido.
   useEffect(() => {
     if (isOpen) {

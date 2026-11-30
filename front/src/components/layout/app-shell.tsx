@@ -1,6 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { X } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/cn';
@@ -17,8 +18,12 @@ type AppShellProps = {
 
 const SKELETON_NAV_ROWS = 6;
 
-const SIDEBAR_CLASSES =
-  'fixed top-0 left-0 z-50 flex h-dvh w-[248px] shrink-0 flex-col border-r border-border bg-section transition-[translate,visibility] duration-200 md:sticky md:visible md:translate-x-0';
+const SIDEBAR_BASE_CLASSES =
+  'fixed top-0 left-0 z-50 flex h-dvh w-[248px] shrink-0 flex-col border-r border-border bg-section duration-200 md:sticky md:visible md:translate-x-0';
+// Abrir não transiciona visibility: com ela em transição o painel segue invisível e o foco não entra.
+// Só fechar anima a saída (visibility some no fim do movimento).
+const SIDEBAR_OPEN_CLASSES = 'translate-x-0 transition-[translate]';
+const SIDEBAR_CLOSED_CLASSES = 'invisible -translate-x-full transition-[translate,visibility]';
 
 // Sem usuário autorizado o shell aparece como esqueleto: nem menu nem conteúdo protegido.
 export function AppShell({ children }: AppShellProps): ReactElement {
@@ -36,8 +41,19 @@ export function AppShell({ children }: AppShellProps): ReactElement {
         id={MOBILE_MENU_ID}
         ref={panelRef}
         tabIndex={-1}
-        className={cn(SIDEBAR_CLASSES, !isOpen && 'invisible -translate-x-full')}
+        role={isOpen ? 'dialog' : undefined}
+        aria-modal={isOpen ? true : undefined}
+        aria-label="Menu principal"
+        className={cn(SIDEBAR_BASE_CLASSES, isOpen ? SIDEBAR_OPEN_CLASSES : SIDEBAR_CLOSED_CLASSES)}
       >
+        <button
+          type="button"
+          onClick={close}
+          aria-label="Fechar menu"
+          className="absolute top-4 right-4 flex size-10 cursor-pointer items-center justify-center rounded-lg text-foreground md:hidden"
+        >
+          <X aria-hidden className="size-4" />
+        </button>
         {user !== undefined && navItems !== undefined ? (
           <Sidebar
             user={user}
@@ -78,6 +94,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
       {isOpen ? (
         <button
           type="button"
+          tabIndex={-1}
           onClick={close}
           aria-label="Fechar menu"
           className="fixed inset-0 z-40 cursor-pointer bg-background/70 md:hidden"
