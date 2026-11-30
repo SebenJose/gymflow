@@ -11,3 +11,8 @@ next-env.d.ts
 .DS_Store
 *.log
 .vercel
+
+# Automação de agentes (/implementar-front)
+.agents-work/
+.claude/worktrees/
+.claude/settings.local.json
