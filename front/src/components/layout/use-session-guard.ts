@@ -10,14 +10,17 @@ export type SessionGuardResult =
 type AccessDecision = 'checking' | 'login' | 'forbidden' | 'granted';
 
 // Antes da hidratação o store ainda não leu o localStorage: não dá para decidir nada.
+// Sessão salva ainda não confirmada pelo servidor também espera (useSessionValidation a checa).
 function getAccessDecision(
   hydrated: boolean,
   token: string | null,
+  validatedToken: string | null,
   user: SessionUser | null,
   allowedRoles: readonly UserRole[],
 ): AccessDecision {
   if (!hydrated) return 'checking';
   if (token === null || user === null) return 'login';
+  if (validatedToken !== token) return 'checking';
   return allowedRoles.includes(user.role) ? 'granted' : 'forbidden';
 }
 
@@ -29,9 +32,10 @@ export function useSessionGuard(allowedRoles: readonly UserRole[]): SessionGuard
   const router = useRouter();
   const hydrated = useSessionStore((state) => state.hydrated);
   const token = useSessionStore((state) => state.token);
+  const validatedToken = useSessionStore((state) => state.validatedToken);
   const user = useSessionStore((state) => state.user);
 
-  const decision = getAccessDecision(hydrated, token, user, allowedRoles);
+  const decision = getAccessDecision(hydrated, token, validatedToken, user, allowedRoles);
 
   useEffect(() => {
     if (decision === 'login') router.replace(LOGIN_PATH);

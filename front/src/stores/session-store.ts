@@ -5,7 +5,7 @@ import { USER_ROLES } from '@/lib/roles';
 
 const SESSION_STORAGE_KEY = 'gymflow.session';
 
-const sessionUserSchema = z.object({
+export const sessionUserSchema = z.object({
   id: z.string(),
   name: z.string(),
   email: z.string(),
@@ -22,6 +22,9 @@ const persistedSessionSchema = z.object({
 type SessionState = {
   token: string | null;
   user: SessionUser | null;
+  // Token que o servidor confirmou nesta aba (login, cadastro ou GET /users/me). Fica só em
+  // memória: uma sessão salva no localStorage não é confiável até ser validada.
+  validatedToken: string | null;
   hydrated: boolean;
   setSession: (token: string, user: SessionUser) => void;
   clear: () => void;
@@ -62,12 +65,14 @@ export const useSessionStore = create<SessionState>()(
     (set): SessionState => ({
       token: null,
       user: null,
+      validatedToken: null,
       hydrated: false,
+      // Chamado pelo login/cadastro (resposta recém-emitida) e pela validação com /users/me.
       setSession: (token, user): void => {
-        set({ token, user });
+        set({ token, user, validatedToken: token });
       },
       clear: (): void => {
-        set({ token: null, user: null });
+        set({ token: null, user: null, validatedToken: null });
       },
     }),
     {
@@ -79,14 +84,37 @@ export const useSessionStore = create<SessionState>()(
         return browserStorage;
       }),
       partialize: (state) => ({ token: state.token, user: state.user }),
-      // No cliente, getItem nunca lança: merge roda em toda hidratação e marca hydrated: true,
-      // com ou sem sessão válida salva (o schema descarta o que não bate).
+      // No cliente, getItem nunca lança: merge roda em toda hidratação (e em rehydrate, ao
+      // trocar de aba) e marca hydrated: true. Sem sessão válida salva, limpa token e user:
+      // um "Sair" em outra aba chega aqui como token null, que o schema rejeita.
       merge: (persisted, current): SessionState => {
         const parsed = persistedSessionSchema.safeParse(persisted);
-        return parsed.success
-          ? { ...current, ...parsed.data, hydrated: true }
-          : { ...current, hydrated: true };
+        if (!parsed.success) {
+          return { ...current, token: null, user: null, validatedToken: null, hydrated: true };
+        }
+        // Só mantém a validação se o token é o mesmo: outro token precisa ser checado de novo.
+        const isSameToken = parsed.data.token === current.token;
+        return {
+          ...current,
+          ...parsed.data,
+          validatedToken: isSameToken ? current.validatedToken : null,
+          hydrated: true,
+        };
       },
     },
   ),
 );
+
+// Outra aba mudou a sessão (login, logout ou limpeza do storage): relê o localStorage.
+// clear() do storage chega com key null e também precisa reler.
+export function subscribeToSessionStorage(): () => void {
+  function handleStorage(event: StorageEvent): void {
+    if (event.key === null || event.key === SESSION_STORAGE_KEY) {
+      void useSessionStore.persist.rehydrate();
+    }
+  }
+  window.addEventListener('storage', handleStorage);
+  return (): void => {
+    window.removeEventListener('storage', handleStorage);
+  };
+}

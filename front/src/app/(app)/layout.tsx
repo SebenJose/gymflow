@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
-import { AppShell } from '@/components/layout/app-shell';
+import { SessionGate } from '@/components/layout/session-gate';
 
 export default function AppLayout({ children }: LayoutProps<'/'>): ReactElement {
-  return <AppShell>{children}</AppShell>;
+  return <SessionGate>{children}</SessionGate>;
 }

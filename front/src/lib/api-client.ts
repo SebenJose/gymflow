@@ -6,6 +6,8 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3333/a
 const LOGIN_PATH = '/login';
 const NETWORK_ERROR_MESSAGE = 'Não foi possível conectar ao servidor';
 const UNEXPECTED_RESPONSE_MESSAGE = 'Resposta inesperada do servidor.';
+// Sem limite, uma API que aceita a conexão e não responde deixaria a tela carregando para sempre.
+const REQUEST_TIMEOUT_MS = 15_000;
 
 type QueryValue = string | boolean | undefined;
 type Query = Record<string, QueryValue>;
@@ -46,15 +48,27 @@ async function sendRequest(url: string, init: RequestInit): Promise<Response> {
   }
 }
 
-async function readErrorResponse(response: Response): Promise<ApiError> {
-  const body: unknown = await response.json().catch(() => undefined);
+// Se o sinal estourou durante a leitura do corpo, é falha de rede (não resposta inválida).
+async function readJsonBody(response: Response, signal: AbortSignal): Promise<unknown> {
+  try {
+    return await response.json();
+  } catch {
+    if (signal.aborted) throw new ApiError(0, NETWORK_ERROR_MESSAGE);
+    return undefined;
+  }
+}
+
+async function readErrorResponse(response: Response, signal: AbortSignal): Promise<ApiError> {
+  const body = await readJsonBody(response, signal);
   const parsed = errorEnvelopeSchema.safeParse(body);
   if (!parsed.success) return new ApiError(response.status, UNEXPECTED_RESPONSE_MESSAGE);
   return new ApiError(response.status, parsed.data.error.message, parsed.data.error.details ?? []);
 }
 
+// Só age se o token da requisição ainda é o atual: um 401 atrasado de token antigo não pode
+// deslogar a sessão nova nem as outras abas. O erro é lançado de qualquer forma.
 function handleUnauthorized(token: string | null): void {
-  if (!token) return;
+  if (token === null || useSessionStore.getState().token !== token) return;
   useSessionStore.getState().clear();
   window.location.assign(LOGIN_PATH);
 }
@@ -69,14 +83,16 @@ async function request<T>(
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
+  const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
   const response = await sendRequest(buildUrl(path, query), {
     method,
     headers,
     body: body === undefined ? null : JSON.stringify(body),
+    signal,
   });
 
   if (response.status === 401) handleUnauthorized(token);
-  if (!response.ok) throw await readErrorResponse(response);
+  if (!response.ok) throw await readErrorResponse(response, signal);
 
   // 204 não tem corpo: só é válido se o schema aceitar undefined (ex.: z.undefined()).
   if (response.status === 204) {
@@ -85,7 +101,7 @@ async function request<T>(
     return empty.data;
   }
 
-  const json: unknown = await response.json().catch(() => undefined);
+  const json = await readJsonBody(response, signal);
   const parsed = successEnvelopeSchema(schema).safeParse(json);
   if (!parsed.success) throw new ApiError(response.status, UNEXPECTED_RESPONSE_MESSAGE);
   return parsed.data;
