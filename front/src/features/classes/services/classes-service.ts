@@ -1,0 +1,32 @@
+import { z } from 'zod';
+import { api } from '@/lib/api-client';
+import {
+  bookingSchema,
+  gymClassSchema,
+  type Booking,
+  type GymClass,
+} from '../schemas/class-schema';
+import type { DateRange } from '../lib/week';
+
+const CLASSES_PATH = '/classes';
+const MY_BOOKINGS_PATH = '/bookings/me';
+
+function classBookingsPath(classId: string): string {
+  return `${CLASSES_PATH}/${encodeURIComponent(classId)}/bookings`;
+}
+
+export function listClasses(range: DateRange): Promise<GymClass[]> {
+  return api.get(CLASSES_PATH, z.array(gymClassSchema), range);
+}
+
+export function listMyBookings(range: DateRange): Promise<Booking[]> {
+  return api.get(MY_BOOKINGS_PATH, z.array(bookingSchema), range);
+}
+
+export function bookClass(classId: string): Promise<Booking> {
+  return api.post(classBookingsPath(classId), bookingSchema);
+}
+
+export function cancelBooking(classId: string): Promise<void> {
+  return api.delete(`${classBookingsPath(classId)}/me`);
+}
