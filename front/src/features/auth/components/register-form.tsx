@@ -29,7 +29,12 @@ export function RegisterForm(): ReactElement | null {
         <p className="text-base text-muted">Depois do cadastro você escolhe seu plano.</p>
       </div>
 
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+      <form
+        onSubmit={onSubmit}
+        noValidate
+        aria-busy={isSubmitting || undefined}
+        className="flex flex-col gap-5"
+      >
         <Field label="Nome completo" error={errors.name?.message}>
           {(controlProps) => (
             <Input
@@ -37,7 +42,7 @@ export function RegisterForm(): ReactElement | null {
               {...register('name')}
               autoComplete="name"
               icon={User}
-              disabled={isSubmitting}
+              readOnly={isSubmitting}
             />
           )}
         </Field>
@@ -50,7 +55,7 @@ export function RegisterForm(): ReactElement | null {
               type="email"
               autoComplete="email"
               icon={Mail}
-              disabled={isSubmitting}
+              readOnly={isSubmitting}
             />
           )}
         </Field>
@@ -63,7 +68,7 @@ export function RegisterForm(): ReactElement | null {
               type="password"
               autoComplete="new-password"
               icon={Lock}
-              disabled={isSubmitting}
+              readOnly={isSubmitting}
             />
           )}
         </Field>
