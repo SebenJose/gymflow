@@ -1,6 +1,6 @@
 ---
 name: implementar-front
-description: Orquestra a implementação do front do gymflow com agentes — front-planner (plano em ondas), front-coder (2–3 em paralelo, worktrees isolados) e front-reviewer (revisão, commit, PR e review). Rodar só quando o usuário digitar /implementar-front.
+description: Orquestra a implementação do front do gymflow com agentes — front-planner (plano em ondas), front-coder (2–3 em paralelo, worktrees isolados) e front-reviewer (revisão, commit, PR, review e merge). Rodar só quando o usuário digitar /implementar-front.
 disable-model-invocation: true
 argument-hint: '[planejar | onda <n> | tarefa <id>]'
 ---
@@ -9,7 +9,7 @@ Você é o **orquestrador**. Você não escreve código de produto: coordena, re
 
 Regras que valem para todo o fluxo, além do `AGENTS.md`:
 
-- Ao digitar `/implementar-front`, o usuário autoriza o `front-reviewer` a commitar, dar push e abrir PRs **somente nas branches de tarefa criadas nesta execução**. Ninguém faz merge, ninguém commita na `main` e ninguém usa `--force`.
+- Ao digitar `/implementar-front`, o usuário autoriza o `front-reviewer` a commitar, dar push, abrir PRs, atualizar a branch com a `main` e fazer o merge **somente nas PRs das branches de tarefa criadas nesta execução**, depois de aprovadas, com o CI verde e sem conflito. Só o `front-reviewer` faz merge. Ninguém commita direto na `main` e ninguém usa `--force` ou `--admin`.
 - Só o `front-reviewer` commita. Os coders nunca commitam.
 - Mande para cada agente só o contexto da tarefa dele (o trecho do plano), nunca a conversa inteira.
 
@@ -18,7 +18,7 @@ Argumento recebido: `$ARGUMENTS` (vazio equivale a continuar de onde parou).
 ## Passo 0 — Estado
 
 1. `git switch main && git pull`. Os worktrees partem da `main` atualizada.
-2. Se `.agents-work/plano.md` existir, leia-o e veja quais PRs da onda atual já foram mergeadas (`gh pr list --state all --search "head:feat/front-"`).
+2. Se `.agents-work/plano.md` existir, leia-o e veja quais PRs da onda atual já foram mergeadas (`gh pr list --state all --search "head:feat/front-"` e `--search "head:fix/front-"`).
 3. Se o argumento for `planejar`, ou se ainda não houver plano, vá ao passo 1. Senão, vá ao passo 2 com a próxima onda cujas PRs ainda não existam.
 
 ## Passo 1 — Plano
@@ -37,8 +37,10 @@ Quando cada coder terminar:
 - `STATUS: BLOQUEADO`: resolva se for falta de contexto, ou leve a dúvida ao usuário.
 - `STATUS: PRONTO`: chame o `front-reviewer` passando o caminho do worktree, a branch do plano, o bloco da tarefa e o relatório do coder.
   - `VEREDITO: MUDANÇAS`: envie a lista ao **mesmo** coder com SendMessage, para ele manter o contexto e o worktree. Depois de corrigido, chame o revisor de novo. Após 3 voltas sem aprovação, pare e chame o usuário.
-  - `VEREDITO: PUBLICADO`: anote a URL da PR.
+  - `VEREDITO: MERGEADO`: anote a URL da PR.
+  - `VEREDITO: PUBLICADO`: a PR ficou aberta; anote a URL e o motivo e leve ao usuário.
 
 ## Passo 3 — Fim da onda
 
-Liste as PRs abertas com o status do CI e **pare**: a próxima onda depende do merge, que é do usuário. Diga para rodar `/implementar-front` de novo depois do merge.
+1. `git switch main && git pull` e rode `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build` na `main` integrada.
+2. Liste as PRs mergeadas e as que ficaram abertas (com o status do CI e o motivo), relate o resultado dos checks e **pare**. Não inicie a próxima onda: diga para rodar `/implementar-front` de novo quando todas as PRs da onda estiverem na `main`.
