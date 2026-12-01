@@ -1,9 +1,17 @@
+'use client';
+
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { Subscription, UseMySubscriptionsResult } from '@/features/plans';
+import {
+  getNextPendingInvoice,
+  type NextPendingInvoice,
+  type Subscription,
+  type UseMySubscriptionsResult,
+} from '@/features/plans';
+import { useAcademyToday } from '@/features/workouts';
 import { cn } from '@/lib/cn';
 import { formatCents, formatDate } from '@/lib/format';
 import { PrimaryLinkButton } from './primary-link-button';
@@ -18,14 +26,16 @@ const STATUS_LABEL: Record<Subscription['status'], string> = {
   cancelled: 'cancelada',
 };
 
-// A API devolve as mensalidades por vencimento: a primeira pendente é a próxima.
-function describeNextInvoice(subscription: Subscription): string {
-  const nextInvoice = subscription.invoices.find((invoice) => invoice.status === 'pending');
-  if (nextInvoice === undefined) return 'Sem mensalidades pendentes';
-  return `Próxima mensalidade de ${formatCents(nextInvoice.amountCents)} vence em ${formatDate(nextInvoice.dueDate)}`;
+function describeNextInvoice(next: NextPendingInvoice | undefined): string {
+  if (next === undefined) return 'Sem mensalidades pendentes';
+  const amount = formatCents(next.invoice.amountCents);
+  const dueDate = formatDate(next.invoice.dueDate);
+  if (next.isOverdue) return `Mensalidade de ${amount} em atraso desde ${dueDate}`;
+  return `Próxima mensalidade de ${amount} vence em ${dueDate}`;
 }
 
 export function SubscriptionBanner({ subscription }: SubscriptionBannerProps): ReactElement {
+  const today = useAcademyToday();
   const { openSubscription, error, isLoading, reload } = subscription;
 
   if (error !== undefined) {
@@ -52,10 +62,15 @@ export function SubscriptionBanner({ subscription }: SubscriptionBannerProps): R
     );
   }
 
-  // O check verde só vale para matrícula ativa: na suspensa ele passaria uma situação falsa.
+  const next = getNextPendingInvoice(openSubscription.invoices, today);
+  const isOverdue = next?.isOverdue === true;
+  // O check verde só vale para matrícula ativa sem atraso: na suspensa ou inadimplente ele passaria uma situação falsa.
   const isActive = openSubscription.status === 'active';
-  const StatusIcon = isActive ? CircleCheck : CircleAlert;
-  const iconClasses = cn('mt-0.5 size-5 shrink-0', isActive ? 'text-success' : 'text-muted');
+  const StatusIcon = isActive && !isOverdue ? CircleCheck : CircleAlert;
+  const iconClasses = cn(
+    'mt-0.5 size-5 shrink-0',
+    isOverdue ? 'text-danger' : isActive ? 'text-success' : 'text-muted',
+  );
 
   return (
     <Card className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -65,7 +80,9 @@ export function SubscriptionBanner({ subscription }: SubscriptionBannerProps): R
           <p className="text-base font-semibold text-foreground">
             {`Plano ${openSubscription.plan.name} · matrícula ${STATUS_LABEL[openSubscription.status]}`}
           </p>
-          <p className="text-sm text-muted">{describeNextInvoice(openSubscription)}</p>
+          <p className={cn('text-sm', isOverdue ? 'text-danger' : 'text-muted')}>
+            {describeNextInvoice(next)}
+          </p>
         </div>
       </div>
       <PrimaryLinkButton href="/planos">Ver plano</PrimaryLinkButton>

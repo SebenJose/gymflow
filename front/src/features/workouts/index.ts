@@ -9,3 +9,4 @@ export { MyWorkoutsView } from './components/my-workouts-view';
 export { WorkoutSessionView } from './components/workout-session-view';
 export { listMyCompletions } from './services/completions-service';
 export { getAcademyToday } from './utils/academy-date';
+export { useAcademyToday } from './hooks/use-academy-today';

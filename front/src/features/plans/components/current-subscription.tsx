@@ -1,26 +1,25 @@
+'use client';
+
 import type { ReactElement } from 'react';
-import { Badge, type BadgeTone } from '@/components/ui/badge';
+import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { useAcademyToday } from '@/features/workouts';
 import { formatCents, formatDate } from '@/lib/format';
-import type { Subscription, SubscriptionStatus } from '../schemas/plan-schema';
+import type { Subscription } from '../schemas/plan-schema';
+import { getNextPendingInvoice, SUBSCRIPTION_STATUS_VIEW } from '../utils/subscription-view';
 import { SummaryItem } from './summary-item';
 
 type CurrentSubscriptionProps = {
   subscription: Subscription;
 };
 
-const STATUS_BADGE: Record<SubscriptionStatus, { label: string; tone: BadgeTone }> = {
-  active: { label: 'Ativa', tone: 'success' },
-  suspended: { label: 'Suspensa', tone: 'neutral' },
-  cancelled: { label: 'Cancelada', tone: 'danger' },
-};
-
 const NO_PENDING_INVOICE_LABEL = 'Sem pendências';
+const OVERDUE_LABEL = 'em atraso';
 
-// A API devolve as mensalidades ordenadas por vencimento, então a primeira pendente é a próxima.
 export function CurrentSubscription({ subscription }: CurrentSubscriptionProps): ReactElement {
-  const status = STATUS_BADGE[subscription.status];
-  const nextInvoice = subscription.invoices.find((invoice) => invoice.status === 'pending');
+  const today = useAcademyToday();
+  const status = SUBSCRIPTION_STATUS_VIEW[subscription.status];
+  const next = getNextPendingInvoice(subscription.invoices, today);
 
   return (
     <Card className="grid grid-cols-2 gap-6 md:grid-cols-4">
@@ -31,7 +30,14 @@ export function CurrentSubscription({ subscription }: CurrentSubscriptionProps):
         </Badge>
       </SummaryItem>
       <SummaryItem label="Próximo vencimento">
-        {nextInvoice ? formatDate(nextInvoice.dueDate) : NO_PENDING_INVOICE_LABEL}
+        {next === undefined ? (
+          NO_PENDING_INVOICE_LABEL
+        ) : (
+          <>
+            {formatDate(next.invoice.dueDate)}
+            {next.isOverdue ? <span className="text-danger"> · {OVERDUE_LABEL}</span> : null}
+          </>
+        )}
       </SummaryItem>
       <SummaryItem label="Valor mensal">{formatCents(subscription.monthlyPriceCents)}</SummaryItem>
     </Card>
