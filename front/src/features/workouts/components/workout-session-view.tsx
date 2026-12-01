@@ -52,13 +52,16 @@ export function WorkoutSessionView({ workoutId }: WorkoutSessionViewProps): Reac
           </Card>
         ) : (
           <ol className="flex flex-col gap-3">
-            {workout.exercises.map((exercise) => (
+            {workout.exercises.map((exercise, index) => (
               <ExerciseRow
                 key={exercise.id}
                 exercise={exercise}
-                isCompleted={session.completedIds.has(exercise.id)}
-                isSaving={session.savingIds.has(exercise.id)}
-                isNext={exercise.id === nextExercise?.id}
+                number={index + 1}
+                state={{
+                  isCompleted: session.completedIds.has(exercise.id),
+                  isSaving: session.savingIds.has(exercise.id),
+                  isNext: exercise.id === nextExercise?.id,
+                }}
                 onToggle={() => session.toggle(exercise.id)}
               />
             ))}
