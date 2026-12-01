@@ -15,9 +15,20 @@ Regras que valem para todo o fluxo, além do `AGENTS.md`:
 
 Argumento recebido: `$ARGUMENTS` (vazio equivale a continuar de onde parou).
 
+## Limpeza de branches
+
+Branch de PR mergeada é apagada. Vale para as branches desta execução e para sobras de execuções anteriores.
+
+1. Só apague quando a PR da branch estiver `MERGED` (`gh pr list --state all`). PR aberta, fechada sem merge ou branch sem PR com commits fora da `main`: mantenha e avise o usuário.
+2. Worktree: `git worktree remove <caminho>`. Se recusar por haver alterações, mantenha e avise. Depois, `git worktree prune`.
+3. Local: `git branch -d <branch>`, inclusive as `worktree-agent-*` sem commits fora da `main`.
+4. Remota: se ainda existir após `git fetch --prune`, `git push origin --delete <branch>`.
+
+Nunca use `--force` nem `git branch -D`.
+
 ## Passo 0 — Estado
 
-1. `git switch main && git pull`. Os worktrees partem da `main` atualizada.
+1. `git switch main && git pull`. Os worktrees partem da `main` atualizada. Faça a **limpeza de branches** (cobre PRs mergeadas manualmente).
 2. Se `.agents-work/plano.md` existir, leia-o e veja quais PRs da onda atual já foram mergeadas (`gh pr list --state all --search "head:feat/front-"` e `--search "head:fix/front-"`).
 3. Se o argumento for `planejar`, ou se ainda não houver plano, vá ao passo 1. Senão, vá ao passo 2 com a próxima onda cujas PRs ainda não existam.
 
@@ -43,4 +54,5 @@ Quando cada coder terminar:
 ## Passo 3 — Fim da onda
 
 1. `git switch main && git pull` e rode `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build` na `main` integrada.
-2. Liste as PRs mergeadas e as que ficaram abertas (com o status do CI e o motivo), relate o resultado dos checks e **pare**. Não inicie a próxima onda: diga para rodar `/implementar-front` de novo quando todas as PRs da onda estiverem na `main`.
+2. Faça a **limpeza de branches**.
+3. Liste as PRs mergeadas e as que ficaram abertas (com o status do CI e o motivo), relate o resultado dos checks e **pare**. Não inicie a próxima onda: diga para rodar `/implementar-front` de novo quando todas as PRs da onda estiverem na `main`.
