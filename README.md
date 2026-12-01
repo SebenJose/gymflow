@@ -46,6 +46,10 @@ pnpm db:up          # sobe o Postgres
 pnpm dev            # front em :3000 e api em :3333/api
 ```
 
+### Testes
+
+`pnpm test` roda os testes unitários. `pnpm --filter @gymflow/api test:e2e` (com `pnpm db:up`) usa um banco próprio, `gymflow_test`, criado automaticamente e esvaziado a cada suíte; o banco de desenvolvimento não é tocado. Para usar outro, defina `E2E_DATABASE_URL` (o nome precisa terminar em `_test`).
+
 ### Dados de exemplo
 
 Com o banco vazio, `pnpm seed` cria planos, matrículas com mensalidades (pagas, pendentes e uma em atraso), fichas de treino, exercícios concluídos, aulas passadas e futuras (uma lotada) e presenças registradas. As datas são relativas ao dia em que o seed roda. Se o banco já tiver usuários, o seed não altera nada.
