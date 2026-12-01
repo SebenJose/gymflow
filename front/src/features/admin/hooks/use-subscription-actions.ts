@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ApiError } from '@/lib/api-error';
+import { toErrorMessage } from '@/lib/error-message';
 import { toast } from '@/stores/toast-store';
 import type { AdminSubscription, SubscriptionStatus } from '../schemas/subscription-schema';
 import { changeSubscriptionStatus, payInvoice } from '../services/subscriptions-admin-service';
@@ -19,10 +19,6 @@ export type UseSubscriptionActionsResult = {
   pendingAction: string | undefined;
   actions: SubscriptionActions;
 };
-
-function toErrorMessage(cause: unknown): string {
-  return cause instanceof ApiError ? cause.message : UNEXPECTED_ERROR_MESSAGE;
-}
 
 // `onChanged` recarrega a lista depois de cada ação, com sucesso ou falha: na falha, a recarga traz o estado real (ex.: 409). Cada resultado indica se a ação foi feita.
 export function useSubscriptionActions(onChanged: () => void): UseSubscriptionActionsResult {
@@ -44,7 +40,7 @@ export function useSubscriptionActions(onChanged: () => void): UseSubscriptionAc
       onChanged();
       return true;
     } catch (cause: unknown) {
-      toast.error(ERROR_TITLE, toErrorMessage(cause));
+      toast.error(ERROR_TITLE, toErrorMessage(cause, UNEXPECTED_ERROR_MESSAGE));
       // Recarrega também na falha: um 409 pode significar que os dados da tela estão defasados.
       onChanged();
       return false;

@@ -11,7 +11,7 @@ import {
 } from '../schemas/plan-form-schema';
 import type { Plan } from '../schemas/plan-schema';
 import { createPlan, updatePlan } from '../services/plans-admin-service';
-import { toErrorMessage } from '../utils/error-message';
+import { toErrorMessage } from '@/lib/error-message';
 import { planToFormValues, toPlanPayload } from '../utils/plan-form-values';
 
 const SAVE_FALLBACK_MESSAGE = 'Não foi possível salvar o plano. Tente novamente.';
