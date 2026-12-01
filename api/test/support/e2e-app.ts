@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request, { type Response } from 'supertest';
@@ -97,4 +98,39 @@ export async function registerStudent(
 ): Promise<string> {
   await request(app.getHttpServer()).post('/auth/register').send(student).expect(201);
   return login(app, student);
+}
+
+/** Cria um plano ativo com nome único (nomes de plano não se repetem) e devolve o id. */
+export async function createTestPlan(
+  app: INestApplication<App>,
+  adminToken: string,
+): Promise<string> {
+  const response = await request(app.getHttpServer())
+    .post('/plans')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ name: `Plano e2e ${randomUUID()}`, monthlyPriceCents: 9990, durationMonths: 3 })
+    .expect(201);
+  const id = bodyOf(response).data.id;
+  if (typeof id !== 'string') {
+    throw new Error('plano sem id');
+  }
+  return id;
+}
+
+/** Matricula o aluno no plano (reservar aula exige matrícula ativa) e devolve o id da matrícula. */
+export async function subscribeStudent(
+  app: INestApplication<App>,
+  studentToken: string,
+  planId: string,
+): Promise<string> {
+  const response = await request(app.getHttpServer())
+    .post('/subscriptions')
+    .set('Authorization', `Bearer ${studentToken}`)
+    .send({ planId })
+    .expect(201);
+  const id = bodyOf(response).data.id;
+  if (typeof id !== 'string') {
+    throw new Error('matrícula sem id');
+  }
+  return id;
 }

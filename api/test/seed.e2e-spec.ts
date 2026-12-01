@@ -6,7 +6,15 @@ import { Clock } from '../src/common/clock/clock.js';
 import { DatabaseSeeder } from '../src/database/seeds/database-seeder.js';
 import { SEED_PASSWORD } from '../src/database/seeds/seed-data.js';
 import { PasswordHasher } from '../src/modules/auth/password-hasher.js';
-import { bodyOf, createE2eApp, login, truncateAll } from './support/e2e-app.js';
+import {
+  bodyOf,
+  createE2eApp,
+  createTestPlan,
+  login,
+  registerStudent,
+  subscribeStudent,
+  truncateAll,
+} from './support/e2e-app.js';
 
 type ClassBody = { name: string; availableSpots: number };
 type InvoiceBody = { status: string; dueDate: string };
@@ -97,10 +105,35 @@ describe('Seed (e2e)', () => {
     const full = classes.find((gymClass) => gymClass.availableSpots === 0);
     expect(full?.name).toBe('Pilates');
 
+    // Os alunos do seed com matrícula ativa já estão no Pilates; um novo aluno é matriculado.
+    const evaToken = await registerStudent(app, {
+      name: 'Eva',
+      email: 'eva@gymflow.dev',
+      password: SEED_PASSWORD,
+    });
+    const planId = await createTestPlan(app, await loginAs('admin@gymflow.dev'));
+    await subscribeStudent(app, evaToken, planId);
     await http()
       .post(`/classes/${full?.id ?? ''}/bookings`)
-      .set(...auth(await loginAs('diego@gymflow.dev')))
+      .set(...auth(evaToken))
       .expect(409);
+  });
+
+  it('aluno sem matrícula (diego) ou com matrícula suspensa (carol) não reserva', async () => {
+    const response = await http()
+      .get('/classes')
+      .set(...auth(anaToken))
+      .expect(200);
+    // Os dados do teste vêm da resposta da API.
+    const classes = bodyOf(response).data as unknown as (ClassBody & { id: string })[];
+    const open = classes.find((gymClass) => gymClass.availableSpots > 0);
+
+    for (const email of ['diego@gymflow.dev', 'carol@gymflow.dev']) {
+      await http()
+        .post(`/classes/${open?.id ?? ''}/bookings`)
+        .set(...auth(await loginAs(email)))
+        .expect(403);
+    }
   });
 
   it('não roda de novo com o banco já populado', async () => {

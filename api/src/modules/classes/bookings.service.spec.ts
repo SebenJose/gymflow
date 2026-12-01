@@ -1,8 +1,14 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { QueryFailedError } from 'typeorm';
 import type { Clock } from '../../common/clock/clock.js';
 import type { AuthUser } from '../../common/types/auth-user.type.js';
 import { UserRole } from '../../common/types/user-role.js';
+import type { SubscriptionsService } from '../subscriptions/subscriptions.service.js';
 import type { BookingsRepository } from './bookings.repository.js';
 import { BookingsService } from './bookings.service.js';
 import type { ClassesService } from './classes.service.js';
@@ -26,16 +32,21 @@ describe('BookingsService', () => {
     setAttendance: vi.fn<BookingsRepository['setAttendance']>(),
   };
   const classesService = { findOne: vi.fn<ClassesService['findOne']>() };
+  const subscriptionsService = {
+    hasActiveSubscription: vi.fn<SubscriptionsService['hasActiveSubscription']>(),
+  };
   const clock: Clock = { now: () => now, today: () => '2026-03-10' };
   // Os mocks cobrem só os métodos que o service chama.
   const service = new BookingsService(
     repository as unknown as BookingsRepository,
     classesService as unknown as ClassesService,
+    subscriptionsService as unknown as SubscriptionsService,
     clock,
   );
 
   beforeEach(() => {
     vi.resetAllMocks();
+    subscriptionsService.hasActiveSubscription.mockResolvedValue(true);
   });
 
   describe('book', () => {
@@ -45,7 +56,19 @@ describe('BookingsService', () => {
       repository.findById.mockResolvedValue(booking);
 
       await expect(service.book(student, 'c1')).resolves.toBe(booking);
+      expect(subscriptionsService.hasActiveSubscription).toHaveBeenCalledWith('s1');
       expect(repository.book).toHaveBeenCalledWith('c1', 's1');
+    });
+
+    it('lança 403 sem matrícula ativa, antes de ocupar a vaga', async () => {
+      classesService.findOne.mockResolvedValue(upcoming);
+      subscriptionsService.hasActiveSubscription.mockResolvedValue(false);
+
+      const result = service.book(student, 'c1');
+
+      await expect(result).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(result).rejects.toThrow('matrícula ativa');
+      expect(repository.book).not.toHaveBeenCalled();
     });
 
     it('lança 409 quando a aula está lotada', async () => {
@@ -86,6 +109,15 @@ describe('BookingsService', () => {
       await service.cancel(student, 'c1');
 
       expect(repository.cancel).toHaveBeenCalledWith('c1', 's1');
+    });
+
+    it('cancela mesmo sem matrícula ativa', async () => {
+      classesService.findOne.mockResolvedValue(upcoming);
+      subscriptionsService.hasActiveSubscription.mockResolvedValue(false);
+      repository.cancel.mockResolvedValue(true);
+
+      await expect(service.cancel(student, 'c1')).resolves.toBeUndefined();
+      expect(subscriptionsService.hasActiveSubscription).not.toHaveBeenCalled();
     });
 
     it('lança 404 quando o aluno não está inscrito', async () => {

@@ -13,5 +13,6 @@ import { SubscriptionsService } from './subscriptions.service.js';
   imports: [TypeOrmModule.forFeature([Subscription, Invoice]), PlansModule, ClockModule],
   controllers: [SubscriptionsController, InvoicesController],
   providers: [SubscriptionsService, SubscriptionsRepository],
+  exports: [SubscriptionsService],
 })
 export class SubscriptionsModule {}

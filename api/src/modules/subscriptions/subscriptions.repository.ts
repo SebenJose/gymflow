@@ -25,6 +25,11 @@ export class SubscriptionsRepository {
     });
   }
 
+  /** Matrículas do aluno, sem relações: usado só para checar situação e vigência. */
+  findByStudent(studentId: string): Promise<Subscription[]> {
+    return this.dataSource.getRepository(Subscription).findBy({ studentId });
+  }
+
   findAll(filter: SubscriptionFilter): Promise<Subscription[]> {
     const where: FindOptionsWhere<Subscription> = {};
     if (filter.status !== undefined) {

@@ -1,8 +1,14 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Clock } from '../../common/clock/clock.js';
 import { isUniqueViolation } from '../../common/database/postgres-errors.js';
 import type { AuthUser } from '../../common/types/auth-user.type.js';
 import { assertValidPeriod, type DatePeriod } from '../../common/validation/period.js';
+import { SubscriptionsService } from '../subscriptions/subscriptions.service.js';
 import { BookingsRepository } from './bookings.repository.js';
 import { ClassesService } from './classes.service.js';
 import type { ClassBooking } from './entities/class-booking.entity.js';
@@ -13,6 +19,7 @@ const ALREADY_BOOKED = 'Você já está inscrito nesta aula';
 const CLASS_FULL = 'Não há vagas disponíveis nesta aula';
 const CLASS_ALREADY_STARTED = 'A aula já começou';
 const BOOKING_NOT_IN_CLASS = 'Inscrição não encontrada nesta aula';
+const ACTIVE_SUBSCRIPTION_REQUIRED = 'Você precisa de uma matrícula ativa para reservar aulas';
 const CLASS_NOT_STARTED = 'A presença só pode ser registrada depois do início da aula';
 
 @Injectable()
@@ -20,12 +27,17 @@ export class BookingsService {
   constructor(
     private readonly bookingsRepository: BookingsRepository,
     private readonly classesService: ClassesService,
+    private readonly subscriptionsService: SubscriptionsService,
     private readonly clock: Clock,
   ) {}
 
-  /** Inscreve o aluno, se a aula ainda não começou e houver vaga. */
+  /** Inscreve o aluno com matrícula ativa, se a aula ainda não começou e houver vaga. */
   async book(student: AuthUser, classId: string): Promise<ClassBooking> {
     this.assertNotStarted(await this.classesService.findOne(classId));
+    // Checado antes de ocupar a vaga; cancelar a própria inscrição não exige matrícula.
+    if (!(await this.subscriptionsService.hasActiveSubscription(student.id))) {
+      throw new ForbiddenException(ACTIVE_SUBSCRIPTION_REQUIRED);
+    }
 
     let bookingId: string | null;
     try {
