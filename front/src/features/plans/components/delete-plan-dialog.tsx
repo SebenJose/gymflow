@@ -4,23 +4,20 @@ import { CircleAlert, Trash2 } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import type { Submission } from '@/lib/submission';
 
 type DeletePlanDialogProps = {
   isOpen: boolean;
   planName: string;
-  isDeleting: boolean;
-  deleteError: string | undefined;
+  submission: Submission;
   onCancel: () => void;
-  onConfirm: () => Promise<void>;
 };
 
 export function DeletePlanDialog({
   isOpen,
   planName,
-  isDeleting,
-  deleteError,
+  submission,
   onCancel,
-  onConfirm,
 }: DeletePlanDialogProps): ReactElement {
   return (
     <Dialog
@@ -30,10 +27,20 @@ export function DeletePlanDialog({
       icon={Trash2}
       footer={
         <>
-          <Button variant="secondary" className="flex-1" disabled={isDeleting} onClick={onCancel}>
+          <Button
+            variant="secondary"
+            className="flex-1"
+            disabled={submission.isPending}
+            onClick={onCancel}
+          >
             Cancelar
           </Button>
-          <Button variant="danger" className="flex-1" isLoading={isDeleting} onClick={onConfirm}>
+          <Button
+            variant="danger"
+            className="flex-1"
+            isLoading={submission.isPending}
+            onClick={submission.submit}
+          >
             Excluir plano
           </Button>
         </>
@@ -43,10 +50,10 @@ export function DeletePlanDialog({
         O plano <span className="font-semibold text-foreground">{planName}</span> será removido.
         Planos com matrículas não podem ser excluídos; nesse caso, desative-o.
       </p>
-      {deleteError ? (
+      {submission.error ? (
         <p role="alert" className="flex items-center gap-1.5 text-[13px] text-danger">
           <CircleAlert aria-hidden="true" className="size-3.5 shrink-0" />
-          {deleteError}
+          {submission.error}
         </p>
       ) : null}
     </Dialog>
