@@ -21,6 +21,7 @@ describe('SubscriptionsService', () => {
   const repository = {
     findById: vi.fn<SubscriptionsRepository['findById']>(),
     findAll: vi.fn<SubscriptionsRepository['findAll']>(),
+    findByStudent: vi.fn<SubscriptionsRepository['findByStudent']>(),
     createWithInvoices: vi.fn<SubscriptionsRepository['createWithInvoices']>(),
     updateStatus: vi.fn<SubscriptionsRepository['updateStatus']>(),
     findInvoiceById: vi.fn<SubscriptionsRepository['findInvoiceById']>(),
@@ -106,6 +107,73 @@ describe('SubscriptionsService', () => {
       repository.findById.mockResolvedValue(subscriptionWith(SubscriptionStatus.Active));
 
       await expect(service.findOne(admin, 'sub1')).resolves.toMatchObject({ id: 'sub1' });
+    });
+  });
+
+  describe('hasActiveSubscription', () => {
+    // Hoje é 2026-01-31 no relógio dos testes.
+    const withPeriod = (
+      status: SubscriptionStatus,
+      startDate: string,
+      endDate: string,
+    ): Subscription =>
+      ({ id: 'sub1', studentId: student.id, status, startDate, endDate }) as Subscription;
+
+    it('false quando o aluno não tem matrícula', async () => {
+      repository.findByStudent.mockResolvedValue([]);
+
+      await expect(service.hasActiveSubscription('s1')).resolves.toBe(false);
+      expect(repository.findByStudent).toHaveBeenCalledWith('s1');
+    });
+
+    it.each([SubscriptionStatus.Suspended, SubscriptionStatus.Cancelled])(
+      'false com matrícula %s, mesmo dentro da vigência',
+      async (status) => {
+        repository.findByStudent.mockResolvedValue([
+          withPeriod(status, '2026-01-01', '2026-04-01'),
+        ]);
+
+        await expect(service.hasActiveSubscription('s1')).resolves.toBe(false);
+      },
+    );
+
+    it('true com matrícula ativa dentro da vigência, inclusive nos dias das pontas', async () => {
+      const active = SubscriptionStatus.Active;
+      repository.findByStudent.mockResolvedValueOnce([
+        withPeriod(active, '2026-01-01', '2026-04-01'),
+      ]);
+      repository.findByStudent.mockResolvedValueOnce([
+        withPeriod(active, '2026-01-31', '2026-02-28'),
+      ]);
+      repository.findByStudent.mockResolvedValueOnce([
+        withPeriod(active, '2025-12-31', '2026-01-31'),
+      ]);
+
+      await expect(service.hasActiveSubscription('s1')).resolves.toBe(true);
+      await expect(service.hasActiveSubscription('s1')).resolves.toBe(true);
+      await expect(service.hasActiveSubscription('s1')).resolves.toBe(true);
+    });
+
+    it('false com matrícula ativa fora da vigência (vencida ou ainda não iniciada)', async () => {
+      const active = SubscriptionStatus.Active;
+      repository.findByStudent.mockResolvedValueOnce([
+        withPeriod(active, '2025-10-30', '2026-01-30'),
+      ]);
+      repository.findByStudent.mockResolvedValueOnce([
+        withPeriod(active, '2026-02-01', '2026-03-01'),
+      ]);
+
+      await expect(service.hasActiveSubscription('s1')).resolves.toBe(false);
+      await expect(service.hasActiveSubscription('s1')).resolves.toBe(false);
+    });
+
+    it('true quando, entre cancelada e ativa, uma delas vale hoje', async () => {
+      repository.findByStudent.mockResolvedValue([
+        withPeriod(SubscriptionStatus.Cancelled, '2025-01-01', '2025-04-01'),
+        withPeriod(SubscriptionStatus.Active, '2026-01-15', '2026-02-15'),
+      ]);
+
+      await expect(service.hasActiveSubscription('s1')).resolves.toBe(true);
     });
   });
 

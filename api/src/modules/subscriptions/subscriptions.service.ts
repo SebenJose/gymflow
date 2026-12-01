@@ -66,6 +66,16 @@ export class SubscriptionsService {
     return subscription;
   }
 
+  /** Matrícula ativa e com a data de hoje dentro da vigência (`startDate`..`endDate`). */
+  async hasActiveSubscription(studentId: string): Promise<boolean> {
+    const today = this.clock.today();
+    const subscriptions = await this.subscriptionsRepository.findByStudent(studentId);
+    return subscriptions.some(
+      ({ status, startDate, endDate }) =>
+        status === SubscriptionStatus.Active && startDate <= today && today <= endDate,
+    );
+  }
+
   async changeStatus(id: string, status: SubscriptionStatus): Promise<Subscription> {
     const subscription = await this.getById(id);
     if (subscription.status === status) {
