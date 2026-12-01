@@ -6,6 +6,7 @@ import { ADMIN, bodyOf, createE2eApp, login as loginAs } from './support/e2e-app
 
 const SAO_PAULO_UTC_OFFSET_MINUTES = 180;
 const ONE_MINUTE_MS = 60_000;
+const PASSWORD_MAX_BYTES = 72;
 const STUDENT = { name: 'Ana Aluna', email: 'ana@gymflow.dev', password: 'senha-forte-123' };
 
 describe('Auth e usuários (e2e)', () => {
@@ -143,6 +144,31 @@ describe('Auth e usuários (e2e)', () => {
 
       expect(bodyOf(response).data).toHaveLength(2);
       expect(JSON.stringify(response.body)).not.toContain('passwordHash');
+    });
+  });
+
+  // Depois da contagem de usuários acima, porque o caso válido cadastra mais um aluno.
+  describe('POST /auth/register — tamanho da senha em bytes', () => {
+    it('201 com 72 caracteres ASCII (72 bytes), e o login funciona', async () => {
+      const student = {
+        ...STUDENT,
+        email: 'ascii@gymflow.dev',
+        password: 'a'.repeat(PASSWORD_MAX_BYTES),
+      };
+      await request(app.getHttpServer()).post('/auth/register').send(student).expect(201);
+
+      await expect(login(student.email, student.password)).resolves.toEqual(expect.any(String));
+    });
+
+    it('400 com 72 caracteres acentuados (144 bytes)', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send({ ...STUDENT, email: 'acento@gymflow.dev', password: 'é'.repeat(PASSWORD_MAX_BYTES) })
+        .expect(400);
+
+      expect(bodyOf(response).error.details).toEqual([
+        'A senha deve ter no máximo 72 bytes (acentos e emoji contam como mais de 1)',
+      ]);
     });
   });
 });

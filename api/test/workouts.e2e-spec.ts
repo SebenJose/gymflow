@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { UserRole } from '../src/common/types/user-role.js';
+import { WORKOUT_MAX_EXERCISES } from '../src/modules/workouts/dto/workout-constraints.js';
 import {
   ADMIN,
   bodyOf,
@@ -261,6 +262,36 @@ describe('Fichas de treino (e2e)', () => {
         .set(...auth(fabiToken));
       const names = (bodyOf(response).data.exercises as ExerciseBody[]).map((e) => e.name);
       expect(names).toEqual(['Leg press', 'Cadeira extensora']);
+    });
+  });
+
+  describe('limite de exercícios', () => {
+    it('POST /workouts/:id/exercises 409 quando a ficha já tem o máximo', async () => {
+      const exercises = Array.from({ length: WORKOUT_MAX_EXERCISES }, (_, index) => ({
+        name: `Exercício ${index + 1}`,
+        sets: 3,
+        reps: 10,
+      }));
+      const created = await http()
+        .post('/workouts')
+        .set(...auth(instructorToken))
+        .send({ studentId: fabiId, name: 'Treino cheio', exercises })
+        .expect(201);
+      const fullWorkoutId = stringField(bodyOf(created).data.id, 'id da ficha');
+
+      const response = await http()
+        .post(`/workouts/${fullWorkoutId}/exercises`)
+        .set(...auth(instructorToken))
+        .send({ name: 'Mais um', sets: 3, reps: 10 })
+        .expect(409);
+
+      expect(bodyOf(response).error.message).toBe(
+        `A ficha já tem o máximo de ${WORKOUT_MAX_EXERCISES} exercícios`,
+      );
+      await http()
+        .delete(`/workouts/${fullWorkoutId}`)
+        .set(...auth(instructorToken))
+        .expect(204);
     });
   });
 
