@@ -16,5 +16,5 @@ export function listWorkoutsOfStudent(studentId: string): Promise<Workout[]> {
 }
 
 export function deleteWorkout(workoutId: string): Promise<void> {
-  return api.delete(`/workouts/${workoutId}`);
+  return api.delete(`/workouts/${encodeURIComponent(workoutId)}`);
 }
