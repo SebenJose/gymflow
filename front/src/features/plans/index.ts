@@ -1,3 +1,4 @@
+export { subscriptionSchema } from './schemas/plan-schema';
 export { PlansScreen } from './components/plans-screen';
 export { useMySubscriptions } from './hooks/use-plans';
 export { listMySubscriptions } from './services/plans-service';
