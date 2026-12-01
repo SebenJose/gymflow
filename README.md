@@ -68,6 +68,27 @@ Stack inteira em containers:
 docker compose --profile full up --build
 ```
 
+### Schema do banco e migrations
+
+O schema muda de forma diferente em cada ambiente:
+
+- **Desenvolvimento e e2e** (`NODE_ENV` diferente de `production`): o TypeORM sincroniza as tabelas a partir das entidades (`synchronize`). Nenhuma migration é aplicada.
+- **Produção** (`NODE_ENV=production`, como no `docker compose --profile full`): `synchronize` fica desligado e a API aplica as migrations pendentes ao iniciar, antes de aceitar requisições. Elas ficam registradas na tabela `migrations`. Num banco novo, a primeira inicialização cria o schema inteiro.
+
+As migrations ficam em `api/src/database/migrations/` e são compiladas com o resto da API para `dist/`, que vai para a imagem Docker. Os comandos abaixo fazem o build e rodam a CLI do TypeORM sobre `dist/database/data-source.js`, usando o `DATABASE_URL` do ambiente ou do `.env` da raiz:
+
+```bash
+# Depois de alterar uma entidade: gera a migration comparando as entidades com o banco.
+# Use um banco já migrado (não o de dev, que o synchronize mantém igual às entidades).
+DATABASE_URL=postgresql://gymflow:gymflow@localhost:5432/gymflow_migrations \
+  pnpm --filter @gymflow/api migration:generate src/database/migrations/NomeDaMudanca
+
+pnpm --filter @gymflow/api migration:run     # aplica as pendentes
+pnpm --filter @gymflow/api migration:revert  # desfaz a última
+```
+
+Revise o arquivo gerado e rode `pnpm format` e `pnpm lint` antes de commitar (migrations grandes podem precisar de ajuste para caber nos limites de tamanho do lint, como na inicial). Para conferir que não falta migration, rode `migration:generate` num banco recém-migrado: a saída esperada é `No changes in database schema were found`.
+
 ## Padrões e fluxo de trabalho
 
 > Regras obrigatórias de código e de processo (para pessoas e agentes de IA): [`AGENTS.md`](AGENTS.md).
