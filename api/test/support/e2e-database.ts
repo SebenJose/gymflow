@@ -1,3 +1,7 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
+import { ROOT_ENV_FILE } from '../../src/common/config/root-env-file.js';
+
 /**
  * Banco usado pelos testes e2e. Nunca é o de desenvolvimento: as suítes esvaziam
  * todas as tabelas, então o nome precisa terminar em `_test`.
@@ -9,9 +13,26 @@ const TEST_DATABASE_SUFFIX = '_test';
 const SAFE_DATABASE_NAME = /^[a-z0-9_]+$/;
 const MAINTENANCE_DATABASE = 'postgres';
 
-export function resolveE2eDatabaseUrl(env: NodeJS.ProcessEnv): string {
-  const configured = env['E2E_DATABASE_URL'];
-  return configured === undefined || configured === '' ? DEFAULT_E2E_DATABASE_URL : configured;
+const E2E_DATABASE_URL_KEY = 'E2E_DATABASE_URL';
+
+/**
+ * O Vitest não carrega o `.env` da raiz, então a variável é lida dele à parte.
+ * Só essa chave: o arquivo todo traria o `DATABASE_URL` de desenvolvimento.
+ */
+function readFromEnvFile(envFile: string): string | undefined {
+  if (!existsSync(envFile)) return undefined;
+  return parseEnv(readFileSync(envFile, 'utf8'))[E2E_DATABASE_URL_KEY];
+}
+
+/** Ordem: variável do processo, depois `.env` da raiz, depois o padrão `gymflow_test`. */
+export function resolveE2eDatabaseUrl(
+  env: NodeJS.ProcessEnv,
+  envFile: string = ROOT_ENV_FILE,
+): string {
+  const fromProcess = env[E2E_DATABASE_URL_KEY];
+  if (fromProcess !== undefined && fromProcess !== '') return fromProcess;
+  const fromFile = readFromEnvFile(envFile);
+  return fromFile === undefined || fromFile === '' ? DEFAULT_E2E_DATABASE_URL : fromFile;
 }
 
 export function databaseNameOf(databaseUrl: string): string {

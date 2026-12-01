@@ -48,7 +48,7 @@ pnpm dev            # front em :3000 e api em :3333/api
 
 ### Testes
 
-`pnpm test` roda os testes unitários. `pnpm --filter @gymflow/api test:e2e` (com `pnpm db:up`) usa um banco próprio, `gymflow_test`, criado automaticamente e esvaziado a cada suíte; o banco de desenvolvimento não é tocado. Para usar outro, defina `E2E_DATABASE_URL` (o nome precisa terminar em `_test`).
+`pnpm test` roda os testes unitários. `pnpm --filter @gymflow/api test:e2e` (com `pnpm db:up`) usa um banco próprio, `gymflow_test`, criado automaticamente e esvaziado a cada suíte; o banco de desenvolvimento não é tocado. Para usar outro, defina `E2E_DATABASE_URL` no ambiente ou no `.env` da raiz (o ambiente tem prioridade; o nome precisa terminar em `_test`).
 
 ### Dados de exemplo
 
