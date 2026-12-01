@@ -1,20 +1,8 @@
-import type { BadgeTone } from '@/components/ui/badge';
 import type { AdminInvoice, SubscriptionStatus } from '../schemas/subscription-schema';
-
-type SubscriptionStatusView = {
-  label: string;
-  tone: BadgeTone;
-};
 
 export type InvoiceView = {
   label: string;
   isOverdue: boolean;
-};
-
-export const SUBSCRIPTION_STATUS_VIEW: Record<SubscriptionStatus, SubscriptionStatusView> = {
-  active: { label: 'Ativa', tone: 'success' },
-  suspended: { label: 'Suspensa', tone: 'neutral' },
-  cancelled: { label: 'Cancelada', tone: 'danger' },
 };
 
 export const STATUS_CHANGED_TITLE: Record<SubscriptionStatus, string> = {

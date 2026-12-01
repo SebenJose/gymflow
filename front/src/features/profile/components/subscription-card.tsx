@@ -2,25 +2,26 @@
 
 import { CreditCard } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
-import { Badge, type BadgeTone } from '@/components/ui/badge';
+import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  getNextPendingInvoice,
+  SUBSCRIPTION_STATUS_VIEW,
+  useMySubscriptions,
+} from '@/features/plans';
+import { useAcademyToday } from '@/features/workouts';
 import { formatDate } from '@/lib/format';
-import { useMySubscriptions, type Subscription } from '@/features/plans';
-
-const STATUS_BADGE: Record<Subscription['status'], { label: string; tone: BadgeTone }> = {
-  active: { label: 'Ativa', tone: 'success' },
-  suspended: { label: 'Suspensa', tone: 'neutral' },
-  cancelled: { label: 'Cancelada', tone: 'danger' },
-};
 
 const NO_PENDING_INVOICE_LABEL = 'Sem pendências';
+const OVERDUE_LABEL = 'em atraso';
 
 // Só é montado para alunos: o ProfileScreen decide, então o hook não dispara para instrutor e admin.
 export function SubscriptionCard(): ReactElement {
   const subscriptions = useMySubscriptions();
+  const today = useAcademyToday();
   const { data, error, openSubscription } = subscriptions;
 
   if (error !== undefined) {
@@ -53,8 +54,8 @@ export function SubscriptionCard(): ReactElement {
     );
   }
 
-  const status = STATUS_BADGE[openSubscription.status];
-  const nextInvoice = openSubscription.invoices.find((invoice) => invoice.status === 'pending');
+  const status = SUBSCRIPTION_STATUS_VIEW[openSubscription.status];
+  const next = getNextPendingInvoice(openSubscription.invoices, today);
   const rows: { label: string; value: ReactNode }[] = [
     { label: 'Plano', value: openSubscription.plan.name },
     {
@@ -67,7 +68,15 @@ export function SubscriptionCard(): ReactElement {
     },
     {
       label: 'Vencimento',
-      value: nextInvoice ? formatDate(nextInvoice.dueDate) : NO_PENDING_INVOICE_LABEL,
+      value:
+        next === undefined ? (
+          NO_PENDING_INVOICE_LABEL
+        ) : (
+          <>
+            {formatDate(next.invoice.dueDate)}
+            {next.isOverdue ? <span className="text-danger"> · {OVERDUE_LABEL}</span> : null}
+          </>
+        ),
     },
   ];
 

@@ -1,11 +1,11 @@
 import { ChevronDown } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { SUBSCRIPTION_STATUS_VIEW } from '@/features/plans';
 import { formatDate, initials } from '@/lib/format';
 import { useSubscriptionRow } from '../hooks/use-subscription-row';
 import type { SubscriptionActions } from '../hooks/use-subscription-actions';
 import type { AdminSubscription } from '../schemas/subscription-schema';
-import { SUBSCRIPTION_STATUS_VIEW } from '../utils/subscription-status';
 import { SubscriptionDetails } from './subscription-details';
 
 const COLUMN_COUNT = 5;
