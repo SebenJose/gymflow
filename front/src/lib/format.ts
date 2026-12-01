@@ -9,10 +9,6 @@ function parseDate(value: string): Date {
   return new Date(DATE_ONLY_PATTERN.test(value) ? `${value}T00:00:00` : value);
 }
 
-function pad(value: number): string {
-  return String(value).padStart(2, '0');
-}
-
 export function formatCents(cents: number): string {
   const formatter = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: BRL_CURRENCY });
   return formatter.format(cents / CENTS_PER_UNIT).replace(NO_BREAK_SPACE, ' ');
@@ -36,11 +32,6 @@ export function formatTime(value: string): string {
 
 export function formatWeekdayShort(value: string): string {
   return new Intl.DateTimeFormat(LOCALE, { weekday: 'short' }).format(parseDate(value));
-}
-
-export function todayIso(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 export function initials(name: string): string {

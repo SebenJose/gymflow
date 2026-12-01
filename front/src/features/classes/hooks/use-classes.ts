@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import type { ApiError } from '@/lib/api-error';
-import { todayIso } from '@/lib/format';
 import { useAsync } from '@/lib/use-async';
 import { groupClassesByDay, type DaySchedule } from '../lib/schedule';
 import { addDays, formatWeekLabel, startOfWeek, weekDays, weekFetchRange } from '../lib/week';
@@ -42,8 +41,10 @@ async function loadWeek(weekStart: string): Promise<WeekData> {
 
 // Carrega a semana exibida. Trocar de semana chama reload() no mesmo handler do setState,
 // e os dados guardados só valem se forem da semana atual (não mostra a semana anterior).
-export function useClasses(): UseClassesResult {
-  const [weekStart, setWeekStart] = useState<string>(() => startOfWeek(todayIso()));
+// academyToday é o dia da academia: o chamador só monta este hook quando ele já é conhecido,
+// para a primeira busca sair da semana certa.
+export function useClasses(academyToday: string): UseClassesResult {
+  const [weekStart, setWeekStart] = useState<string>(() => startOfWeek(academyToday));
   const { data, error, reload } = useAsync(() => loadWeek(weekStart));
 
   const loaded = data?.weekStart === weekStart ? data : undefined;
