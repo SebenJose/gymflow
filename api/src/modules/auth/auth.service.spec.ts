@@ -27,11 +27,14 @@ describe('AuthService', () => {
   const jwtService = { signAsync: vi.fn<(payload: object) => Promise<string>>() };
 
   // Os mocks cobrem só os métodos que o AuthService chama.
-  const service = new AuthService(
-    usersService as unknown as UsersService,
-    passwordHasher,
-    jwtService as unknown as JwtService,
-  );
+  function createService(): AuthService {
+    return new AuthService(
+      usersService as unknown as UsersService,
+      passwordHasher,
+      jwtService as unknown as JwtService,
+    );
+  }
+  const service = createService();
 
   beforeEach(() => {
     vi.resetAllMocks();
@@ -74,13 +77,34 @@ describe('AuthService', () => {
       expect(result.accessToken).toBe('signed-token');
     });
 
-    it('lança 401 quando o e-mail não existe', async () => {
+    it('lança 401 quando o e-mail não existe, comparando com o hash fictício', async () => {
       usersService.findByEmailWithPassword.mockResolvedValue(null);
+      passwordHasher.hash.mockResolvedValue('dummy-hash');
+      passwordHasher.compare.mockResolvedValue(true);
+      const freshService = createService();
 
       await expect(
-        service.login({ email: 'ninguem@gymflow.dev', password: 'qualquer' }),
+        freshService.login({ email: 'ninguem@gymflow.dev', password: 'qualquer' }),
       ).rejects.toBeInstanceOf(UnauthorizedException);
-      expect(passwordHasher.compare).not.toHaveBeenCalled();
+      expect(passwordHasher.compare).toHaveBeenCalledWith('qualquer', 'dummy-hash');
+      expect(jwtService.signAsync).not.toHaveBeenCalled();
+    });
+
+    it('gera o hash fictício uma única vez, já na inicialização do módulo', async () => {
+      usersService.findByEmailWithPassword.mockResolvedValue(null);
+      passwordHasher.hash.mockResolvedValue('dummy-hash');
+      passwordHasher.compare.mockResolvedValue(false);
+      const freshService = createService();
+
+      await freshService.onModuleInit();
+      for (const password of ['a', 'b']) {
+        await expect(
+          freshService.login({ email: 'ninguem@gymflow.dev', password }),
+        ).rejects.toBeInstanceOf(UnauthorizedException);
+      }
+
+      expect(passwordHasher.hash).toHaveBeenCalledTimes(1);
+      expect(passwordHasher.compare).toHaveBeenCalledTimes(2);
     });
 
     it('lança 401 quando a senha está errada', async () => {

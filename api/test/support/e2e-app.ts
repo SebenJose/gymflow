@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { getOptionsToken } from '@nestjs/throttler';
 import request, { type Response } from 'supertest';
 import { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../../src/app.module.js';
 import { UserRole } from '../../src/common/types/user-role.js';
+import { AUTH_THROTTLER_OPTIONS } from '../../src/modules/auth/auth-throttle.js';
 import { PasswordHasher } from '../../src/modules/auth/password-hasher.js';
 import { User } from '../../src/modules/users/entities/user.entity.js';
 import { assertTestDatabase } from './e2e-database.js';
@@ -29,9 +31,24 @@ export function bodyOf(response: Response): ResponseBody {
   return response.body as ResponseBody;
 }
 
+export type E2eAppOptions = {
+  /** Liga o limite de tentativas de login/cadastro; desligado, as suítes podem logar à vontade. */
+  authThrottling?: boolean;
+};
+
 /** Sobe a app com o banco limpo e um admin cadastrado (não há cadastro público de admin). */
-export async function createE2eApp(): Promise<INestApplication<App>> {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+export async function createE2eApp({ authThrottling = false }: E2eAppOptions = {}): Promise<
+  INestApplication<App>
+> {
+  // Todas as requisições do supertest vêm do mesmo IP; com o limite ligado, as suítes que
+  // fazem muitos logins tomariam 429. Só a suíte que testa o limite o mantém ligado.
+  const throttlerOptions = authThrottling
+    ? AUTH_THROTTLER_OPTIONS
+    : { ...AUTH_THROTTLER_OPTIONS, skipIf: (): boolean => true };
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(getOptionsToken())
+    .useValue(throttlerOptions)
+    .compile();
   const app = moduleRef.createNestApplication<INestApplication<App>>({ logger: false });
   await app.init();
 
