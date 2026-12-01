@@ -1,0 +1,42 @@
+import type { ReactElement } from 'react';
+import { ProgressBar } from '@/features/workouts';
+import type { TodayWorkout } from '../utils/today-workout';
+import { PrimaryLinkButton } from './primary-link-button';
+
+type TodayWorkoutSummaryProps = {
+  summary: TodayWorkout;
+};
+
+export function TodayWorkoutSummary({ summary }: TodayWorkoutSummaryProps): ReactElement {
+  const { workout, completed, total, percent } = summary;
+  const exerciseCount = workout.exercises.length;
+  const exerciseLabel = `${exerciseCount} ${exerciseCount === 1 ? 'exercício' : 'exercícios'}`;
+  const instructorNote =
+    workout.instructor === null ? '' : ` · montado por ${workout.instructor.name}`;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <span className="text-xs font-semibold tracking-wide text-muted uppercase">
+          Treino de hoje
+        </span>
+        <h2 className="text-xl font-semibold text-foreground">{workout.name}</h2>
+        <p className="text-sm text-muted">{`${exerciseLabel}${instructorNote}`}</p>
+      </div>
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between text-sm">
+          <span className="text-foreground">{`${completed} de ${total} concluídos`}</span>
+          <span className="font-semibold text-primary tabular-nums">{`${percent}%`}</span>
+        </div>
+        <ProgressBar
+          value={completed}
+          max={Math.max(total, 1)}
+          label={`Concluídos hoje em ${workout.name}`}
+        />
+      </div>
+      <div>
+        <PrimaryLinkButton href={`/treinos/${workout.id}`}>Continuar treino</PrimaryLinkButton>
+      </div>
+    </div>
+  );
+}
