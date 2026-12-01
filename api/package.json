@@ -20,6 +20,9 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "seed": "nest build && node dist/database/seeds/run-seed.js",
     "dev:app": "nest start --watch",
+    "migration:generate": "nest build && typeorm -d dist/database/data-source.js migration:generate",
+    "migration:run": "nest build && typeorm -d dist/database/data-source.js migration:run",
+    "migration:revert": "nest build && typeorm -d dist/database/data-source.js migration:revert",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
