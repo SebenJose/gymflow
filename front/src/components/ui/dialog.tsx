@@ -109,7 +109,7 @@ export function Dialog({
             aria-modal="true"
             aria-labelledby={titleId}
             tabIndex={-1}
-            className="flex w-full max-w-[480px] flex-col gap-6 rounded-[20px] border border-border bg-surface p-7 shadow-2xl outline-none"
+            className="flex max-h-[calc(100dvh-2rem)] w-full max-w-[480px] flex-col gap-6 overflow-y-auto rounded-[20px] border border-border bg-surface p-7 shadow-2xl outline-none"
             initial={{ opacity: 0, scale: MOTION_SCALE_FROM }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: MOTION_SCALE_FROM }}
