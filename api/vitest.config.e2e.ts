@@ -10,8 +10,9 @@ export default defineConfig({
     // As suítes compartilham o mesmo banco; em paralelo, uma limparia os dados da outra.
     fileParallelism: false,
     globalSetup: ['./test/support/global-setup.ts'],
+    // Fuso fixo diferente de UTC (inclusive no CI) para pegar datas gravadas sem fuso.
     // Variável do processo tem prioridade sobre o `.env` no ConfigModule, então o e2e
     // nunca usa o DATABASE_URL de desenvolvimento.
-    env: { DATABASE_URL: resolveE2eDatabaseUrl(process.env) },
+    env: { TZ: 'America/Sao_Paulo', DATABASE_URL: resolveE2eDatabaseUrl(process.env) },
   },
 });

@@ -4,6 +4,8 @@ import { App } from 'supertest/types.js';
 import { UserRole } from '../src/common/types/user-role.js';
 import { ADMIN, bodyOf, createE2eApp, login as loginAs } from './support/e2e-app.js';
 
+const SAO_PAULO_UTC_OFFSET_MINUTES = 180;
+const ONE_MINUTE_MS = 60_000;
 const STUDENT = { name: 'Ana Aluna', email: 'ana@gymflow.dev', password: 'senha-forte-123' };
 
 describe('Auth e usuários (e2e)', () => {
@@ -104,6 +106,20 @@ describe('Auth e usuários (e2e)', () => {
         .expect(200);
 
       expect(bodyOf(response).data).toMatchObject({ email: STUDENT.email, role: UserRole.Student });
+    });
+
+    it('200 retorna createdAt no instante real, sem deslocamento de fuso', async () => {
+      // Garante que o teste roda fora de UTC; em UTC o bug de fuso não apareceria.
+      expect(new Date().getTimezoneOffset()).toBe(SAO_PAULO_UTC_OFFSET_MINUTES);
+      const token = await login(STUDENT.email, STUDENT.password);
+
+      const response = await request(app.getHttpServer())
+        .get('/users/me')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      const createdAt = Date.parse(String(bodyOf(response).data.createdAt));
+      expect(Math.abs(Date.now() - createdAt)).toBeLessThan(ONE_MINUTE_MS);
     });
   });
 
