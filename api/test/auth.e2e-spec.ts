@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { UserRole } from '../src/common/types/user-role.js';
+import { AUTH_THROTTLE_LIMIT, AUTH_THROTTLE_MESSAGE } from '../src/modules/auth/auth-throttle.js';
 import { ADMIN, bodyOf, createE2eApp, login as loginAs } from './support/e2e-app.js';
 
 const SAO_PAULO_UTC_OFFSET_MINUTES = 180;
@@ -144,5 +145,54 @@ describe('Auth e usuários (e2e)', () => {
       expect(bodyOf(response).data).toHaveLength(2);
       expect(JSON.stringify(response.body)).not.toContain('passwordHash');
     });
+  });
+});
+
+describe('Limite de tentativas em /auth (e2e)', () => {
+  let app: INestApplication<App>;
+
+  beforeAll(async () => {
+    app = await createE2eApp({ authThrottling: true });
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  function attemptLogin(): request.Test {
+    return request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email: ADMIN.email, password: 'senha-errada' });
+  }
+
+  it('429 no formato padronizado quando estoura o limite de login', async () => {
+    for (let attempt = 0; attempt < AUTH_THROTTLE_LIMIT; attempt += 1) {
+      await attemptLogin().expect(401);
+    }
+
+    const response = await attemptLogin().expect(429);
+
+    expect(response.body).toMatchObject({
+      success: false,
+      error: { statusCode: 429, message: AUTH_THROTTLE_MESSAGE },
+    });
+  });
+
+  it('o cadastro tem cota própria e as demais rotas não são limitadas', async () => {
+    await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ name: 'Bia', email: 'bia@gymflow.dev', password: 'senha-forte-123' })
+      .expect(201);
+    for (let attempt = 0; attempt <= AUTH_THROTTLE_LIMIT; attempt += 1) {
+      await request(app.getHttpServer()).get('/users/me').expect(401);
+    }
+  });
+
+  it('429 quando estoura o limite de cadastro', async () => {
+    for (let attempt = 1; attempt < AUTH_THROTTLE_LIMIT; attempt += 1) {
+      await request(app.getHttpServer()).post('/auth/register').send({}).expect(400);
+    }
+
+    await request(app.getHttpServer()).post('/auth/register').send({}).expect(429);
   });
 });
