@@ -1,8 +1,9 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import type { AuthUser } from '../../common/types/auth-user.type.js';
 import { UserRole } from '../../common/types/user-role.js';
 import type { User } from '../users/entities/user.entity.js';
 import type { UsersService } from '../users/users.service.js';
+import { WORKOUT_MAX_EXERCISES } from './dto/workout-constraints.js';
 import type { WorkoutExercise } from './entities/workout-exercise.entity.js';
 import type { Workout } from './entities/workout.entity.js';
 import type { WorkoutsRepository } from './workouts.repository.js';
@@ -124,10 +125,35 @@ describe('WorkoutsService', () => {
     });
   });
 
-  it('addExercise devolve o exercício criado', async () => {
+  describe('addExercise', () => {
     const created = { id: 'e1', position: 3 } as WorkoutExercise;
-    repository.addExercise.mockResolvedValue(created);
 
-    await expect(service.addExercise('w1', squat)).resolves.toBe(created);
+    /** Simula o repositório: chama a checagem com a contagem atual antes de inserir. */
+    function withExerciseCount(count: number): void {
+      repository.addExercise.mockImplementation((_workoutId, _data, ensureCapacity) => {
+        ensureCapacity(count);
+        return Promise.resolve(created);
+      });
+    }
+
+    it('devolve o exercício criado', async () => {
+      repository.addExercise.mockResolvedValue(created);
+
+      await expect(service.addExercise('w1', squat)).resolves.toBe(created);
+    });
+
+    it('adiciona quando a ficha está um abaixo do limite', async () => {
+      withExerciseCount(WORKOUT_MAX_EXERCISES - 1);
+
+      await expect(service.addExercise('w1', squat)).resolves.toBe(created);
+    });
+
+    it('lança 409 quando a ficha já está no limite', async () => {
+      withExerciseCount(WORKOUT_MAX_EXERCISES);
+
+      await expect(service.addExercise('w1', squat)).rejects.toThrow(
+        new ConflictException(`A ficha já tem o máximo de ${WORKOUT_MAX_EXERCISES} exercícios`),
+      );
+    });
   });
 });

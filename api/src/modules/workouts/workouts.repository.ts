@@ -59,10 +59,15 @@ export class WorkoutsRepository {
 
   /**
    * Adiciona o exercício ao fim da ficha. A linha da ficha fica travada durante a transação,
-   * para duas inclusões simultâneas não ganharem a mesma posição.
+   * para duas inclusões simultâneas não ganharem a mesma posição nem furarem o limite:
+   * `ensureCapacity` recebe a contagem atual já sob o lock e lança para desfazer a transação.
    * Retorna `null` se a ficha não existir.
    */
-  addExercise(workoutId: string, data: ExerciseData): Promise<WorkoutExercise | null> {
+  addExercise(
+    workoutId: string,
+    data: ExerciseData,
+    ensureCapacity: (exerciseCount: number) => void,
+  ): Promise<WorkoutExercise | null> {
     return this.dataSource.transaction(async (manager) => {
       const workout = await manager.findOne(Workout, {
         where: { id: workoutId },
@@ -71,6 +76,7 @@ export class WorkoutsRepository {
       if (workout === null) {
         return null;
       }
+      ensureCapacity(await manager.countBy(WorkoutExercise, { workoutId }));
       const last = await manager.findOne(WorkoutExercise, {
         where: { workoutId },
         order: { position: 'DESC' },
