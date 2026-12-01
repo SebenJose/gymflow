@@ -7,5 +7,5 @@ export function listMyWorkouts(): Promise<Workout[]> {
 
 // Ficha de outro aluno (ou inexistente) responde 404; quem chama trata o ApiError.
 export function getWorkout(workoutId: string): Promise<Workout> {
-  return api.get(`/workouts/${workoutId}`, workoutSchema);
+  return api.get(`/workouts/${encodeURIComponent(workoutId)}`, workoutSchema);
 }

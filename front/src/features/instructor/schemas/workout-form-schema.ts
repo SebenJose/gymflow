@@ -120,8 +120,5 @@ export const workoutFormSchema = z.object({
     .max(WORKOUT_MAX_EXERCISES, `A ficha pode ter no máximo ${WORKOUT_MAX_EXERCISES} exercícios.`),
 });
 
-// Id da URL: fora do formato a API responderia 400, então a tela trata antes de consultar.
-export const workoutIdSchema = z.guid();
-
 export type ExerciseFormValues = z.infer<typeof exerciseFormSchema>;
 export type WorkoutFormValues = z.infer<typeof workoutFormSchema>;

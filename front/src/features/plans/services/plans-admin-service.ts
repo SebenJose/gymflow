@@ -22,9 +22,9 @@ export function createPlan(payload: PlanPayload): Promise<Plan> {
 }
 
 export function updatePlan(planId: string, payload: Partial<PlanPayload>): Promise<Plan> {
-  return api.patch(`${PLANS_PATH}/${planId}`, planSchema, payload);
+  return api.patch(`${PLANS_PATH}/${encodeURIComponent(planId)}`, planSchema, payload);
 }
 
 export function deletePlan(planId: string): Promise<void> {
-  return api.delete(`${PLANS_PATH}/${planId}`);
+  return api.delete(`${PLANS_PATH}/${encodeURIComponent(planId)}`);
 }
