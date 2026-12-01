@@ -5,11 +5,14 @@ import { DataSource } from 'typeorm';
 import { UserRole } from '../src/common/types/user-role.js';
 import { GymClass } from '../src/modules/classes/entities/gym-class.entity.js';
 import {
+  ADMIN,
   bodyOf,
   createE2eApp,
   createStaffUser,
+  createTestPlan,
   login,
   registerStudent,
+  subscribeStudent,
 } from './support/e2e-app.js';
 
 const MISSING_ID = '00000000-0000-4000-8000-000000000000';
@@ -87,6 +90,10 @@ describe('Frequência (e2e)', () => {
     ]);
     instructorId = idOf(bodyOf(instructorMe).data);
     heloId = idOf(bodyOf(heloMe).data);
+    // Reservar aula exige matrícula ativa.
+    const planId = await createTestPlan(app, await login(app, ADMIN));
+    await subscribeStudent(app, heloToken, planId);
+    await subscribeStudent(app, igorToken, planId);
 
     yogaId = await createClass('Yoga');
     spinningId = await createClass('Spinning');

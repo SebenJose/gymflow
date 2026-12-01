@@ -9,8 +9,10 @@ import {
   bodyOf,
   createE2eApp,
   createStaffUser,
+  createTestPlan,
   login,
   registerStudent,
+  subscribeStudent,
 } from './support/e2e-app.js';
 
 const MISSING_ID = '00000000-0000-4000-8000-000000000000';
@@ -27,6 +29,7 @@ describe('Aulas coletivas (e2e)', () => {
   let instructorToken: string;
   let studentTokens: string[];
   let instructorId: string;
+  let planId: string;
 
   const http = (): ReturnType<typeof request> => request(app.getHttpServer());
   const auth = (token: string): [string, string] => ['Authorization', `Bearer ${token}`];
@@ -75,6 +78,9 @@ describe('Aulas coletivas (e2e)', () => {
         }),
       ),
     );
+    // Reservar aula exige matrícula ativa.
+    planId = await createTestPlan(app, adminToken);
+    await Promise.all(studentTokens.map((token) => subscribeStudent(app, token, planId)));
   });
 
   afterAll(async () => {
@@ -302,6 +308,65 @@ describe('Aulas coletivas (e2e)', () => {
         .get(`/classes/${id}/bookings`)
         .set(...auth(student(0)))
         .expect(403);
+    });
+  });
+
+  describe('matrícula ativa exigida para reservar', () => {
+    const NO_SUBSCRIPTION = 'Você precisa de uma matrícula ativa para reservar aulas';
+
+    async function setSubscriptionStatus(id: string, status: string): Promise<void> {
+      await http()
+        .patch(`/subscriptions/${id}/status`)
+        .set(...auth(adminToken))
+        .send({ status })
+        .expect(200);
+    }
+
+    it('403 para aluno sem matrícula, sem ocupar vaga', async () => {
+      const token = await registerStudent(app, {
+        name: 'Sem Matrícula',
+        email: 'sem-matricula@gymflow.dev',
+        password: PASSWORD,
+      });
+      const id = await createClass(5);
+
+      const response = await http()
+        .post(`/classes/${id}/bookings`)
+        .set(...auth(token))
+        .expect(403);
+
+      expect(bodyOf(response).error.message).toBe(NO_SUBSCRIPTION);
+      expect((await classBody(id)).bookedCount).toBe(0);
+    });
+
+    it('403 com matrícula suspensa; 201 depois de reativada; cancelar segue liberado', async () => {
+      const token = await registerStudent(app, {
+        name: 'Suspensa',
+        email: 'suspensa@gymflow.dev',
+        password: PASSWORD,
+      });
+      const subscriptionId = await subscribeStudent(app, token, planId);
+      const id = await createClass(5);
+
+      await setSubscriptionStatus(subscriptionId, 'suspended');
+      const refused = await http()
+        .post(`/classes/${id}/bookings`)
+        .set(...auth(token))
+        .expect(403);
+      expect(bodyOf(refused).error.message).toBe(NO_SUBSCRIPTION);
+
+      await setSubscriptionStatus(subscriptionId, 'active');
+      await http()
+        .post(`/classes/${id}/bookings`)
+        .set(...auth(token))
+        .expect(201);
+
+      await setSubscriptionStatus(subscriptionId, 'suspended');
+      await http()
+        .delete(`/classes/${id}/bookings/me`)
+        .set(...auth(token))
+        .expect(204);
+      expect((await classBody(id)).bookedCount).toBe(0);
     });
   });
 });
