@@ -7,6 +7,7 @@ import { AppModule } from '../../src/app.module.js';
 import { UserRole } from '../../src/common/types/user-role.js';
 import { PasswordHasher } from '../../src/modules/auth/password-hasher.js';
 import { User } from '../../src/modules/users/entities/user.entity.js';
+import { assertTestDatabase } from './e2e-database.js';
 
 export type ResponseBody = {
   success: boolean;
@@ -38,11 +39,24 @@ export async function createE2eApp(): Promise<INestApplication<App>> {
   return app;
 }
 
-/** Esvazia todas as tabelas das entidades. */
+/** Esvazia todas as tabelas das entidades; recusa rodar fora de um banco `_test`. */
 export async function truncateAll(app: INestApplication<App>): Promise<void> {
   const dataSource = app.get(DataSource);
+  assertTestDatabase(await currentDatabaseName(dataSource));
   const tables = dataSource.entityMetadatas.map((entity) => `"${entity.tableName}"`).join(', ');
   await dataSource.query(`TRUNCATE TABLE ${tables} CASCADE`);
+}
+
+async function currentDatabaseName(dataSource: DataSource): Promise<string> {
+  const rows: unknown = await dataSource.query('SELECT current_database() AS name');
+  const first: unknown = Array.isArray(rows) ? rows[0] : undefined;
+  if (typeof first === 'object' && first !== null && 'name' in first) {
+    const { name } = first;
+    if (typeof name === 'string') {
+      return name;
+    }
+  }
+  throw new Error('Não foi possível identificar o banco conectado');
 }
 
 /** Cria instrutor ou admin direto no banco, já que o cadastro público só cria alunos. */
