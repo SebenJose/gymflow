@@ -1,4 +1,4 @@
-import { Ban } from 'lucide-react';
+import { Ban, CircleAlert } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -7,6 +7,7 @@ type CancelSubscriptionDialogProps = {
   open: boolean;
   studentName: string;
   isSubmitting: boolean;
+  errorMessage: string | undefined;
   onClose: () => void;
   onConfirm: () => Promise<void>;
 };
@@ -16,6 +17,7 @@ export function CancelSubscriptionDialog({
   open,
   studentName,
   isSubmitting,
+  errorMessage,
   onClose,
   onConfirm,
 }: CancelSubscriptionDialogProps): ReactElement {
@@ -43,6 +45,12 @@ export function CancelSubscriptionDialog({
       <p>
         {`A matrícula de ${studentName} será cancelada e as mensalidades pendentes também. Uma matrícula cancelada não pode ser reativada.`}
       </p>
+      {errorMessage ? (
+        <p role="alert" className="flex items-center gap-1.5 text-[13px] text-danger">
+          <CircleAlert aria-hidden="true" className="size-3.5 shrink-0" />
+          {errorMessage}
+        </p>
+      ) : null}
     </Dialog>
   );
 }

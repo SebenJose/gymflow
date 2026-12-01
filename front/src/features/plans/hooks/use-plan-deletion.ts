@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { toast } from '@/stores/toast-store';
 import type { Plan } from '../schemas/plan-schema';
 import { deletePlan } from '../services/plans-admin-service';
-import { toErrorMessage } from '../utils/error-message';
+import { toErrorMessage } from '@/lib/error-message';
 
 const DELETE_FALLBACK_MESSAGE = 'Não foi possível concluir. Tente novamente.';
 const SUCCESS_TITLE = 'Plano excluído';

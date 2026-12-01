@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ApiError } from '@/lib/api-error';
+import { toErrorMessage } from '@/lib/error-message';
 import { toast } from '@/stores/toast-store';
 import { bookClass, cancelBooking } from '../services/classes-service';
 
@@ -21,10 +21,6 @@ export type UseBookClassResult = {
   isPending: (classId: string) => boolean;
 };
 
-function describeError(cause: unknown): string {
-  return cause instanceof ApiError ? cause.message : UNEXPECTED_ERROR_MESSAGE;
-}
-
 // onSettled recarrega a agenda depois de cada ação, para as vagas refletirem o servidor
 // (inclusive após um 409 de aula lotada no meio da escolha).
 export function useBookClass(onSettled: () => void): UseBookClassResult {
@@ -40,7 +36,7 @@ export function useBookClass(onSettled: () => void): UseBookClassResult {
       await action.run();
       toast.success(action.successTitle);
     } catch (cause: unknown) {
-      toast.error(action.errorTitle, describeError(cause));
+      toast.error(action.errorTitle, toErrorMessage(cause, UNEXPECTED_ERROR_MESSAGE));
     } finally {
       inFlight.current.delete(classId);
       setPendingIds((ids) => ids.filter((id) => id !== classId));

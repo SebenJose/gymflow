@@ -1,8 +1,8 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { ApiError } from '@/lib/api-error';
 import type { Workout } from '@/features/workouts';
+import { toErrorMessage } from '@/lib/error-message';
 import { toast } from '@/stores/toast-store';
 import { deleteWorkout } from '../services/instructor-service';
 
@@ -19,10 +19,6 @@ export type UseWorkoutDeletionResult = {
   cancel: () => void;
   confirm: () => Promise<void>;
 };
-
-function toErrorMessage(cause: unknown): string {
-  return cause instanceof ApiError ? cause.message : UNEXPECTED_ERROR_MESSAGE;
-}
 
 // `onDeleted` recebe o id da ficha excluída e recarrega a lista.
 export function useWorkoutDeletion(
@@ -56,7 +52,7 @@ export function useWorkoutDeletion(
       setIsDialogOpen(false);
       onDeleted(workoutId);
     } catch (cause: unknown) {
-      toast.error(ERROR_TITLE, toErrorMessage(cause));
+      toast.error(ERROR_TITLE, toErrorMessage(cause, UNEXPECTED_ERROR_MESSAGE));
     } finally {
       isInFlight.current = false;
       setIsDeleting(false);
