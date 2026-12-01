@@ -12,12 +12,12 @@ export function createWorkout(body: CreateWorkoutBody): Promise<Workout> {
 }
 
 export function updateWorkout(workoutId: string, body: WorkoutPayload): Promise<Workout> {
-  return api.patch(`/workouts/${workoutId}`, workoutSchema, body);
+  return api.patch(`/workouts/${encodeURIComponent(workoutId)}`, workoutSchema, body);
 }
 
 // A API põe o exercício no fim da ficha; a posição não é enviada.
 export function addExercise(workoutId: string, body: ExercisePayload): Promise<Exercise> {
-  return api.post(`/workouts/${workoutId}/exercises`, exerciseSchema, body);
+  return api.post(`/workouts/${encodeURIComponent(workoutId)}/exercises`, exerciseSchema, body);
 }
 
 export function updateExercise(
@@ -25,9 +25,15 @@ export function updateExercise(
   exerciseId: string,
   body: ExercisePayload,
 ): Promise<Exercise> {
-  return api.patch(`/workouts/${workoutId}/exercises/${exerciseId}`, exerciseSchema, body);
+  return api.patch(
+    `/workouts/${encodeURIComponent(workoutId)}/exercises/${encodeURIComponent(exerciseId)}`,
+    exerciseSchema,
+    body,
+  );
 }
 
 export function removeExercise(workoutId: string, exerciseId: string): Promise<void> {
-  return api.delete(`/workouts/${workoutId}/exercises/${exerciseId}`);
+  return api.delete(
+    `/workouts/${encodeURIComponent(workoutId)}/exercises/${encodeURIComponent(exerciseId)}`,
+  );
 }

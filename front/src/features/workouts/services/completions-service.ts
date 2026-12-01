@@ -7,7 +7,7 @@ export type CompletionRange = {
 };
 
 function exerciseCompletionsPath(workoutId: string, exerciseId: string): string {
-  return `/workouts/${workoutId}/exercises/${exerciseId}/completions`;
+  return `/workouts/${encodeURIComponent(workoutId)}/exercises/${encodeURIComponent(exerciseId)}/completions`;
 }
 
 export function completeExercise(workoutId: string, exerciseId: string): Promise<Completion> {
