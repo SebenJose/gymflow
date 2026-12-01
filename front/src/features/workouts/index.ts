@@ -1,4 +1,5 @@
 export type { Completion, Exercise, Workout } from './schemas/workout-schema';
+export { workoutListSchema } from './schemas/workout-schema';
 export { ProgressBar } from './components/progress-bar';
 export { getCompletedExerciseIds, getWorkoutProgress } from './utils/progress';
 export { useMyWorkouts } from './hooks/use-my-workouts';
