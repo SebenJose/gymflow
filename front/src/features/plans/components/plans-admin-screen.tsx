@@ -48,18 +48,18 @@ export function PlansAdminScreen(): ReactElement {
         isOpen={form.isOpen}
         isEditing={form.isEditing}
         form={form.form}
-        isSaving={form.isSaving}
-        saveError={form.saveError}
+        submission={{ isPending: form.isSaving, error: form.saveError, submit: form.submit }}
         onClose={form.close}
-        onSubmit={form.submit}
       />
       <DeletePlanDialog
         isOpen={deletion.isDialogOpen}
         planName={deletion.target?.name ?? ''}
-        isDeleting={deletion.isDeleting}
-        deleteError={deletion.deleteError}
+        submission={{
+          isPending: deletion.isDeleting,
+          error: deletion.deleteError,
+          submit: deletion.confirm,
+        }}
         onCancel={deletion.cancel}
-        onConfirm={deletion.confirm}
       />
     </div>
   );

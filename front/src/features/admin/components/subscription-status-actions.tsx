@@ -68,10 +68,12 @@ export function SubscriptionStatusActions({
       <CancelSubscriptionDialog
         open={isCancelOpen}
         studentName={subscription.student.name}
-        isSubmitting={isCancelling}
-        errorMessage={cancelError}
+        submission={{
+          isPending: isCancelling,
+          error: cancelError,
+          submit: handleCancelConfirm,
+        }}
         onClose={handleCancelClose}
-        onConfirm={handleCancelConfirm}
       />
     </div>
   );
