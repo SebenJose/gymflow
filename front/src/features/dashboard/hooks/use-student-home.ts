@@ -4,6 +4,7 @@ import { useMySubscriptions, type UseMySubscriptionsResult } from '@/features/pl
 import {
   getAcademyToday,
   listMyCompletions,
+  useAcademyToday,
   useMyWorkouts,
   type Completion,
   type Workout,
@@ -14,7 +15,6 @@ import { useSessionStore } from '@/stores/session-store';
 import { listBookingsFrom } from '../services/student-home-service';
 import { monthStart } from '../utils/month-grid';
 import { selectUpcomingClasses } from '../utils/upcoming-classes';
-import { useAcademyToday } from './use-academy-today';
 
 const UPCOMING_CLASSES_LIMIT = 3;
 
