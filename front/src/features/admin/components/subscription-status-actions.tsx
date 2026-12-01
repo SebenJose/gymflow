@@ -4,6 +4,9 @@ import type { AdminSubscription, SubscriptionStatus } from '../schemas/subscript
 import { statusActionKey } from '../utils/action-keys';
 import { CancelSubscriptionDialog } from './cancel-subscription-dialog';
 
+// Detalhe da API já vai no toast; o diálogo só diz que a matrícula continua ativa e pode tentar de novo.
+const CANCEL_ERROR_MESSAGE = 'Não foi possível cancelar a matrícula. Tente novamente.';
+
 type SubscriptionStatusActionsProps = {
   subscription: AdminSubscription;
   pendingAction: string | undefined;
@@ -19,6 +22,7 @@ export function SubscriptionStatusActions({
   onChangeStatus,
 }: SubscriptionStatusActionsProps): ReactElement | null {
   const [isCancelOpen, setIsCancelOpen] = useState(false);
+  const [cancelError, setCancelError] = useState<string | undefined>(undefined);
 
   if (subscription.status === 'cancelled') return null;
 
@@ -28,9 +32,20 @@ export function SubscriptionStatusActions({
   const cancelKey = statusActionKey(subscription.id, 'cancelled');
   const isCancelling = pendingAction === cancelKey;
 
+  const handleCancelOpen = (): void => {
+    setCancelError(undefined);
+    setIsCancelOpen(true);
+  };
+
+  // O diálogo só fecha com a matrícula cancelada; em falha continua aberto com o erro.
   const handleCancelConfirm = async (): Promise<void> => {
-    await onChangeStatus('cancelled');
-    setIsCancelOpen(false);
+    setCancelError(undefined);
+    const cancelled = await onChangeStatus('cancelled');
+    if (cancelled) {
+      setIsCancelOpen(false);
+    } else {
+      setCancelError(CANCEL_ERROR_MESSAGE);
+    }
   };
 
   const handleCancelClose = (): void => {
@@ -47,13 +62,14 @@ export function SubscriptionStatusActions({
       >
         {isSuspended ? 'Reativar matrícula' : 'Suspender matrícula'}
       </Button>
-      <Button variant="danger" disabled={isBusy} onClick={() => setIsCancelOpen(true)}>
+      <Button variant="danger" disabled={isBusy} onClick={handleCancelOpen}>
         Cancelar matrícula
       </Button>
       <CancelSubscriptionDialog
         open={isCancelOpen}
         studentName={subscription.student.name}
         isSubmitting={isCancelling}
+        errorMessage={cancelError}
         onClose={handleCancelClose}
         onConfirm={handleCancelConfirm}
       />

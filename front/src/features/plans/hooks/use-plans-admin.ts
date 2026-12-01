@@ -6,7 +6,7 @@ import { useAsync } from '@/lib/use-async';
 import { toast } from '@/stores/toast-store';
 import type { Plan } from '../schemas/plan-schema';
 import { listAllPlans, updatePlan } from '../services/plans-admin-service';
-import { toErrorMessage } from '../utils/error-message';
+import { toErrorMessage } from '@/lib/error-message';
 import { usePlanDeletion, type UsePlanDeletionResult } from './use-plan-deletion';
 import { usePlanForm, type UsePlanFormResult } from './use-plan-form';
 

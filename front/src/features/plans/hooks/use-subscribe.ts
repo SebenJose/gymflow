@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ApiError } from '@/lib/api-error';
+import { toErrorMessage } from '@/lib/error-message';
 import { toast } from '@/stores/toast-store';
 import type { Plan } from '../schemas/plan-schema';
 import { subscribe } from '../services/plans-service';
@@ -17,10 +17,6 @@ export type UseSubscribeResult = {
   close: () => void;
   confirm: () => Promise<void>;
 };
-
-function toErrorMessage(cause: unknown): string {
-  return cause instanceof ApiError ? cause.message : UNEXPECTED_ERROR_MESSAGE;
-}
 
 // `onSubscribed` recarrega as matrículas depois de uma contratação bem-sucedida.
 export function useSubscribe(onSubscribed: () => void): UseSubscribeResult {
@@ -49,7 +45,7 @@ export function useSubscribe(onSubscribed: () => void): UseSubscribeResult {
       setIsDialogOpen(false);
       onSubscribed();
     } catch (cause: unknown) {
-      toast.error(ERROR_TITLE, toErrorMessage(cause));
+      toast.error(ERROR_TITLE, toErrorMessage(cause, UNEXPECTED_ERROR_MESSAGE));
     } finally {
       isInFlight.current = false;
       setIsSubmitting(false);
