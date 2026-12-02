@@ -8,3 +8,4 @@ export const EXERCISE_MAX_SETS = 20;
 export const EXERCISE_MAX_REPS = 100;
 export const EXERCISE_MAX_LOAD_KG = 1000;
 export const EXERCISE_MAX_REST_SECONDS = 600;
+export const COMPLETION_NOTES_MAX_LENGTH = 200;

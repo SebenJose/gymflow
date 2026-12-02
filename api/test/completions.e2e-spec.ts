@@ -89,8 +89,16 @@ describe('Conclusão de exercícios (e2e)', () => {
         sets: 4,
         reps: 10,
         loadKg: 40,
+        notes: null,
         completedOn: today,
       });
+      // Sem corpo, as séries feitas são as prescritas na ficha.
+      expect(bodyOf(response).data.completedSets).toEqual([
+        { setNumber: 1, reps: 10, loadKg: 40 },
+        { setNumber: 2, reps: 10, loadKg: 40 },
+        { setNumber: 3, reps: 10, loadKg: 40 },
+        { setNumber: 4, reps: 10, loadKg: 40 },
+      ]);
     });
 
     it('409 ao concluir o mesmo exercício de novo no dia', async () => {
@@ -227,6 +235,76 @@ describe('Conclusão de exercícios (e2e)', () => {
       expect(bodyOf(response).data).toEqual([
         expect.objectContaining({ exerciseName: 'Agachamento', workoutId: null, exerciseId: null }),
       ]);
+    });
+  });
+
+  describe('séries feitas e comentário do aluno', () => {
+    let rowId: string;
+    const completeRow = (): string => `/workouts/${workoutId}/exercises/${rowId}/completions`;
+
+    beforeAll(async () => {
+      const response = await http()
+        .post('/workouts')
+        .set(...auth(instructorToken))
+        .send({
+          studentId: heloId,
+          name: 'Treino C',
+          exercises: [{ name: 'Remada', sets: 3, reps: 12, loadKg: 30 }],
+        })
+        .expect(201);
+      workoutId = stringField(bodyOf(response).data.id, 'id da ficha');
+      const exercises = bodyOf(response).data.exercises as ExerciseBody[];
+      rowId = stringField(exercises[0]?.id, 'id da remada');
+    });
+
+    it.each([
+      ['lista vazia', { completedSets: [] }],
+      ['série sem repetições', { completedSets: [{ reps: 0 }] }],
+      ['carga negativa', { completedSets: [{ reps: 10, loadKg: -5 }] }],
+      ['comentário longo demais', { notes: 'x'.repeat(201) }],
+    ])('400 com %s', async (_case, body) => {
+      await http()
+        .post(completeRow())
+        .set(...auth(heloToken))
+        .send(body)
+        .expect(400);
+    });
+
+    it('201 grava as séries feitas e o comentário; o instrutor vê no histórico', async () => {
+      const body = {
+        completedSets: [
+          { reps: 12, loadKg: 30 },
+          { reps: 10, loadKg: 32.5 },
+          { reps: 8, loadKg: null },
+        ],
+        notes: 'Carga leve na primeira série',
+      };
+      const created = await http()
+        .post(completeRow())
+        .set(...auth(heloToken))
+        .send(body)
+        .expect(201);
+
+      const expected = {
+        sets: 3,
+        reps: 12,
+        loadKg: 30,
+        notes: body.notes,
+        completedSets: [
+          { setNumber: 1, reps: 12, loadKg: 30 },
+          { setNumber: 2, reps: 10, loadKg: 32.5 },
+          { setNumber: 3, reps: 8, loadKg: null },
+        ],
+      };
+      expect(bodyOf(created).data).toMatchObject(expected);
+
+      const history = await http()
+        .get(`/completions?studentId=${heloId}&from=${today}`)
+        .set(...auth(instructorToken))
+        .expect(200);
+      // Os dados do teste vêm da resposta da API.
+      const rows = bodyOf(history).data as unknown as { exerciseName: string }[];
+      expect(rows.find((row) => row.exerciseName === 'Remada')).toMatchObject(expected);
     });
   });
 });

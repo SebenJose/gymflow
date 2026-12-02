@@ -1,5 +1,7 @@
 import type { ExerciseCompletion } from '../entities/exercise-completion.entity.js';
+import { CompletedSetResponseDto } from './completed-set-response.dto.js';
 
+/** Espera a conclusão carregada com `completedSets` (já ordenadas). */
 export class CompletionResponseDto {
   readonly id: string;
   readonly studentId: string;
@@ -10,6 +12,8 @@ export class CompletionResponseDto {
   readonly sets: number;
   readonly reps: number;
   readonly loadKg: number | null;
+  readonly completedSets: CompletedSetResponseDto[];
+  readonly notes: string | null;
   readonly completedOn: string;
   readonly completedAt: Date;
 
@@ -23,6 +27,8 @@ export class CompletionResponseDto {
     this.sets = completion.sets;
     this.reps = completion.reps;
     this.loadKg = completion.loadKg;
+    this.completedSets = completion.completedSets.map((set) => new CompletedSetResponseDto(set));
+    this.notes = completion.notes;
     this.completedOn = completion.completedOn;
     this.completedAt = completion.completedAt;
   }

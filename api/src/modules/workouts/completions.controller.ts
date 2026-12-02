@@ -1,10 +1,11 @@
-import { Controller, Delete, Get, HttpCode, HttpStatus, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Post, Query } from '@nestjs/common';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { IdParam } from '../../common/decorators/id-param.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import type { AuthUser } from '../../common/types/auth-user.type.js';
 import { UserRole } from '../../common/types/user-role.js';
 import { CompletionsService } from './completions.service.js';
+import { CompleteExerciseDto } from './dto/complete-exercise.dto.js';
 import { CompletionResponseDto } from './dto/completion-response.dto.js';
 import { QueryCompletionsDto } from './dto/query-completions.dto.js';
 import type { CompletionFilter } from './completions.repository.js';
@@ -29,9 +30,10 @@ export class CompletionsController {
     @CurrentUser() user: AuthUser,
     @IdParam() workoutId: string,
     @IdParam('exerciseId') exerciseId: string,
+    @Body() dto: CompleteExerciseDto,
   ): Promise<CompletionResponseDto> {
     return new CompletionResponseDto(
-      await this.completionsService.complete(user, workoutId, exerciseId),
+      await this.completionsService.complete(user, workoutId, exerciseId, dto),
     );
   }
 
