@@ -55,6 +55,12 @@ pnpm dev            # front em :3000 e api em :3333/api
 
 `POST /api/auth/login` e `POST /api/auth/register` devolvem `{ user }` e gravam o JWT no cookie `gymflow_session` (`HttpOnly`, `SameSite=Lax`, `Path=/api`, `Secure` só com `NODE_ENV=production`), que expira junto com o token (`JWT_EXPIRES_IN`). O front envia o cookie com `credentials: 'include'`; o CORS só aceita a origem `WEB_URL`. `POST /api/auth/logout` (204) apaga o cookie. Clientes de API e ferramentas podem usar `Authorization: Bearer <token>` no lugar do cookie (o token é o valor do `Set-Cookie`); se os dois vierem, vale o cookie.
 
+### Recuperar senha e e-mails (Mailpit)
+
+`POST /api/auth/forgot-password` (`{ email }`) responde sempre 204, para não revelar quais e-mails têm conta. Se a conta existe e está ativa, envia um e-mail com o link `${WEB_URL}/redefinir-senha?token=…`, que vale 30 minutos e uma única vez (no máximo um envio por minuto para o mesmo usuário; um link novo invalida os anteriores). `POST /api/auth/reset-password` (`{ token, password }`) grava a senha nova (204) e encerra as sessões abertas antes disso; link inválido, vencido ou já usado responde 400.
+
+Em dev, `pnpm mail:up` sobe o [Mailpit](https://mailpit.axllent.org/), que recebe o SMTP em `localhost:1025` (o padrão do `.env.example`) e mostra os e-mails em <http://localhost:8025>. Fora de produção, com `SMTP_HOST` vazio, o envio é só simulado e nada sai da máquina; em produção `SMTP_HOST` é obrigatório. No `docker compose --profile full` a API já envia para o Mailpit.
+
 ### Dados de exemplo
 
 Com o banco vazio, `pnpm seed` cria planos, matrículas com mensalidades (pagas, pendentes e uma em atraso), fichas de treino, exercícios concluídos, aulas passadas e futuras (uma lotada) e presenças registradas. As datas são relativas ao dia em que o seed roda. Se o banco já tiver usuários, o seed não altera nada.

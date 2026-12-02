@@ -86,7 +86,7 @@ describe('JwtAuthGuard', () => {
 
     await expect(guard.canActivate(contextFor(request))).resolves.toBe(true);
     expect(jwtService.verifyAsync).toHaveBeenCalledWith('valido');
-    expect(request.user).toEqual({ id: 'u1', role: UserRole.Admin });
+    expect(request.user).toEqual({ id: 'u1', role: UserRole.Admin, issuedAt: 1 });
   });
 
   describe('cookie de sessão', () => {
