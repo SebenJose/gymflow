@@ -17,7 +17,6 @@ import { planToFormValues, toPlanPayload } from '../utils/plan-form-values';
 const SAVE_FALLBACK_MESSAGE = 'Não foi possível salvar o plano. Tente novamente.';
 const CREATED_TITLE = 'Plano criado';
 const UPDATED_TITLE = 'Plano atualizado';
-const SAVE_ERROR_TITLE = 'Não foi possível salvar o plano';
 
 export type UsePlanFormResult = {
   form: UseFormReturn<PlanFormValues>;
@@ -82,9 +81,8 @@ export function usePlanForm(onSaved: (plan: Plan) => void): UsePlanFormResult {
       }
       setIsOpen(false);
     } catch (cause: unknown) {
-      const message = toErrorMessage(cause, SAVE_FALLBACK_MESSAGE);
-      setSaveError(message);
-      toast.error(SAVE_ERROR_TITLE, message);
+      // O diálogo continua aberto e mostra o erro no alerta, então não há toast (evita duplicar a mensagem).
+      setSaveError(toErrorMessage(cause, SAVE_FALLBACK_MESSAGE));
     } finally {
       setIsSaving(false);
     }
