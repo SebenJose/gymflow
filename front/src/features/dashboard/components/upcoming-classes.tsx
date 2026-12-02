@@ -4,10 +4,10 @@ import type { ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import { LinkButton } from '@/components/ui/link-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Booking } from '@/features/classes';
 import type { UseAsyncResult } from '@/lib/use-async';
-import { PrimaryLinkButton } from './primary-link-button';
 import { UpcomingClassItem } from './upcoming-class-item';
 
 type UpcomingClassesProps = {
@@ -49,7 +49,11 @@ export function UpcomingClasses({ today, upcoming }: UpcomingClassesProps): Reac
           icon={CalendarDays}
           title="Nenhuma aula marcada"
           description="Reserve uma vaga na agenda de aulas da semana."
-          action={<PrimaryLinkButton href="/aulas">Ver agenda</PrimaryLinkButton>}
+          action={
+            <LinkButton href="/aulas" variant="primary">
+              Ver agenda
+            </LinkButton>
+          }
         />
       </Card>
     );

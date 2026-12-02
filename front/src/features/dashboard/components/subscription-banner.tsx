@@ -4,6 +4,7 @@ import { CircleAlert, CircleCheck } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
+import { LinkButton } from '@/components/ui/link-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   getNextPendingInvoice,
@@ -14,7 +15,6 @@ import {
 import { useAcademyToday } from '@/features/workouts';
 import { cn } from '@/lib/cn';
 import { formatCents, formatDate } from '@/lib/format';
-import { PrimaryLinkButton } from './primary-link-button';
 
 type SubscriptionBannerProps = {
   subscription: UseMySubscriptionsResult;
@@ -57,7 +57,9 @@ export function SubscriptionBanner({ subscription }: SubscriptionBannerProps): R
           </p>
           <p className="text-sm text-muted">Escolha um plano para começar a treinar na academia.</p>
         </div>
-        <PrimaryLinkButton href="/planos">Ver planos</PrimaryLinkButton>
+        <LinkButton href="/planos" variant="primary">
+          Ver planos
+        </LinkButton>
       </Card>
     );
   }
@@ -85,7 +87,9 @@ export function SubscriptionBanner({ subscription }: SubscriptionBannerProps): R
           </p>
         </div>
       </div>
-      <PrimaryLinkButton href="/planos">Ver plano</PrimaryLinkButton>
+      <LinkButton href="/planos" variant="primary">
+        Ver plano
+      </LinkButton>
     </Card>
   );
 }

@@ -1,8 +1,9 @@
 import { ChevronDown } from 'lucide-react';
 import type { ReactElement } from 'react';
+import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { SUBSCRIPTION_STATUS_VIEW } from '@/features/plans';
-import { formatDate, initials } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import { useSubscriptionRow } from '../hooks/use-subscription-row';
 import type { SubscriptionActions } from '../hooks/use-subscription-actions';
 import type { AdminSubscription } from '../schemas/subscription-schema';
@@ -38,12 +39,7 @@ export function SubscriptionRow({
       <tr className="border-t border-border">
         <td className="px-3 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="hidden size-10 shrink-0 items-center justify-center rounded-full border border-border-strong bg-surface-2 text-xs font-semibold text-foreground sm:flex"
-            >
-              {initials(student.name)}
-            </span>
+            <Avatar name={student.name} size="md" bordered className="max-sm:hidden" />
             <div className="flex min-w-0 flex-col">
               <span className="text-sm font-semibold break-words text-foreground">
                 {student.name}

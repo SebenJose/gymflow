@@ -3,7 +3,7 @@
 import { LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import type { ReactElement } from 'react';
-import { initials } from '@/lib/format';
+import { Avatar } from '@/components/ui/avatar';
 import { ROLE_LABEL } from '@/lib/roles';
 import { useSessionStore, type SessionUser } from '@/stores/session-store';
 import { LOGIN_PATH } from './nav-config';
@@ -23,12 +23,7 @@ export function UserMenu({ user }: UserMenuProps): ReactElement {
 
   return (
     <div className="flex items-center gap-3 border-t border-border pt-4">
-      <span
-        aria-hidden
-        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold text-foreground"
-      >
-        {initials(user.name)}
-      </span>
+      <Avatar name={user.name} size="sm" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-foreground">{user.name}</p>
         <p className="truncate text-xs text-muted">{ROLE_LABEL[user.role]}</p>
