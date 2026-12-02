@@ -29,6 +29,12 @@ export const workoutSchema = z.object({
   updatedAt: z.string(),
 });
 
+export const completedSetSchema = z.object({
+  setNumber: z.number().int(),
+  reps: z.number().int(),
+  loadKg: z.number().nullable(),
+});
+
 export const completionSchema = z.object({
   id: z.string(),
   studentId: z.string(),
@@ -39,6 +45,9 @@ export const completionSchema = z.object({
   sets: z.number(),
   reps: z.number(),
   loadKg: z.number().nullable(),
+  // O que o aluno fez, série a série; o prescrito fica em `sets`, `reps` e `loadKg`.
+  completedSets: z.array(completedSetSchema),
+  notes: z.string().nullable(),
   completedOn: z.string(),
   completedAt: z.string(),
 });

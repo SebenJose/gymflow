@@ -12,11 +12,16 @@ export type ActivityItem = {
   when: string;
 };
 
+type StudentNote = { exerciseName: string; text: string };
+
 type WorkoutDay = {
   key: string;
   workoutName: string;
   count: number;
   latestAt: string;
+  // Comentário mais recente do aluno no treino do dia, se houver.
+  note: StudentNote | undefined;
+  noteAt: string | undefined;
 };
 
 export const RECENT_ACTIVITY_LIMIT = 10;
@@ -25,6 +30,21 @@ function attendanceLabel(attended: boolean | null): string {
   if (attended === true) return 'Presença confirmada';
   if (attended === false) return 'Falta';
   return 'Sem registro';
+}
+
+function latestNote(
+  current: WorkoutDay | undefined,
+  completion: Completion,
+): Pick<WorkoutDay, 'note' | 'noteAt'> {
+  const keep = { note: current?.note, noteAt: current?.noteAt };
+  if (completion.notes === null) return keep;
+  if (keep.noteAt !== undefined && Date.parse(keep.noteAt) >= Date.parse(completion.completedAt)) {
+    return keep;
+  }
+  return {
+    note: { exerciseName: completion.exerciseName, text: completion.notes },
+    noteAt: completion.completedAt,
+  };
 }
 
 // Exercícios do mesmo treino no mesmo dia viram uma única atividade.
@@ -40,6 +60,7 @@ function groupWorkoutDays(completions: Completion[]): WorkoutDay[] {
       workoutName: completion.workoutName,
       count: (current?.count ?? 0) + 1,
       latestAt: isLater && current !== undefined ? current.latestAt : completion.completedAt,
+      ...latestNote(current, completion),
     });
   }
   return Array.from(days.values());
@@ -51,7 +72,12 @@ function toWorkoutItem(day: WorkoutDay, today: string): ActivityItem {
     id: `workout-${day.key}`,
     kind: 'workout',
     title: day.workoutName,
-    subtitle: `${day.count} ${exerciseLabel}`,
+    subtitle: [
+      `${day.count} ${exerciseLabel}`,
+      day.note === undefined ? null : `${day.note.exerciseName}: “${day.note.text}”`,
+    ]
+      .filter((part) => part !== null)
+      .join(' · '),
     when: formatActivityTime(day.latestAt, today),
   };
 }
