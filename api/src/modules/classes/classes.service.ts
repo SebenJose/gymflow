@@ -60,7 +60,9 @@ export class ClassesService {
     const { instructorId, startsAt, ...rest } = dto;
     const data: Partial<ClassData> = {
       ...rest,
-      ...(instructorId !== undefined && { instructorId: await this.instructorIdOf(instructorId) }),
+      ...(instructorId !== undefined && {
+        instructorId: instructorId === null ? null : await this.instructorIdOf(instructorId),
+      }),
       ...(startsAt !== undefined && { startsAt: this.futureDate(startsAt) }),
     };
 
