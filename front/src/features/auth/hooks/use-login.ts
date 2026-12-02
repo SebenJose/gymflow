@@ -16,7 +16,7 @@ export type UseLoginResult = {
 
 export function useLogin(): UseLoginResult {
   const router = useRouter();
-  const setSession = useSessionStore((state) => state.setSession);
+  const signIn = useSessionStore((state) => state.signIn);
   const [serverError, setServerError] = useState<AuthFormError | undefined>(undefined);
   const form = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
@@ -30,7 +30,7 @@ export function useLogin(): UseLoginResult {
     setServerError(undefined);
     try {
       const session = await login(values);
-      setSession(session.accessToken, session.user);
+      signIn(session.user);
       router.replace(ROLE_HOME[session.user.role]);
     } catch (cause: unknown) {
       setServerError(toAuthFormError(cause));

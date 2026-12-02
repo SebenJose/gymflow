@@ -1,24 +1,21 @@
 'use client';
 
 import { LogOut } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import type { ReactElement } from 'react';
 import { Avatar } from '@/components/ui/avatar';
 import { ROLE_LABEL } from '@/lib/roles';
-import { useSessionStore, type SessionUser } from '@/stores/session-store';
-import { LOGIN_PATH } from './nav-config';
+import type { SessionUser } from '@/stores/session-store';
+import { useLogout } from './use-logout';
 
 type UserMenuProps = {
   user: SessionUser;
 };
 
 export function UserMenu({ user }: UserMenuProps): ReactElement {
-  const router = useRouter();
-  const clearSession = useSessionStore((state) => state.clear);
+  const logout = useLogout();
 
   function handleLogout(): void {
-    clearSession();
-    router.replace(LOGIN_PATH);
+    void logout();
   }
 
   return (

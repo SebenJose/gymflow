@@ -28,12 +28,12 @@ export type UseEditProfileResult = {
   close: () => void;
 };
 
-// Isolado de propósito: trocar a sessão (ex.: para cookie) mexe só nesta função.
+// Mantém o nome exibido no shell igual ao salvo. Sem sessão (encerrada durante o envio), setUser
+// não faz nada.
 function syncSessionUser(user: SessionUser): void {
-  const { token, setSession } = useSessionStore.getState();
-  // Sem token (sessão encerrada durante o envio) não há o que atualizar.
-  if (token === null) return;
-  setSession(token, { id: user.id, name: user.name, email: user.email, role: user.role });
+  useSessionStore
+    .getState()
+    .setUser({ id: user.id, name: user.name, email: user.email, role: user.role });
 }
 
 // `onSaved` é chamado após o sucesso (ex.: recarregar o perfil exibido).

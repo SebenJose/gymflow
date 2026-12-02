@@ -1,12 +1,18 @@
 import { z } from 'zod';
 import { ApiError } from '@/lib/api-error';
-import { useSessionStore } from '@/stores/session-store';
+import { endSessionIfCurrent, useSessionStore } from '@/stores/session-store';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3333/api';
 const NETWORK_ERROR_MESSAGE = 'Não foi possível conectar ao servidor';
 const UNEXPECTED_RESPONSE_MESSAGE = 'Resposta inesperada do servidor.';
 // Sem limite, uma API que aceita a conexão e não responde deixaria a tela carregando para sempre.
 const REQUEST_TIMEOUT_MS = 15_000;
+// Nestes caminhos o 401 é de credenciais (senha errada), não de sessão expirada: não encerra sessão.
+const PUBLIC_PATHS: ReadonlySet<string> = new Set([
+  '/auth/login',
+  '/auth/register',
+  '/auth/logout',
+]);
 
 type QueryValue = string | boolean | undefined;
 type Query = Record<string, QueryValue>;
@@ -64,33 +70,27 @@ async function readErrorResponse(response: Response, signal: AbortSignal): Promi
   return new ApiError(response.status, parsed.data.error.message, parsed.data.error.details ?? []);
 }
 
-// Só age se o token da requisição ainda é o atual: um 401 atrasado de token antigo não pode
-// deslogar a sessão nova nem as outras abas. O erro é lançado de qualquer forma.
-// Não navega: limpar a sessão faz o guard de (app) mandar para /login via router, sem recarregar.
-function handleUnauthorized(token: string | null): void {
-  if (token === null || useSessionStore.getState().token !== token) return;
-  useSessionStore.getState().clear();
-}
-
 async function request<T>(
   schema: z.ZodType<T>,
   path: string,
   { method, query, body }: RequestOptions,
 ): Promise<T> {
-  const { token } = useSessionStore.getState();
+  const { sessionVersion } = useSessionStore.getState();
   const headers: Record<string, string> = {};
-  if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
   const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  // O cookie de sessão (httpOnly) só vai junto com credentials: 'include'.
   const response = await sendRequest(buildUrl(path, query), {
     method,
     headers,
+    credentials: 'include',
     body: body === undefined ? null : JSON.stringify(body),
     signal,
   });
 
-  if (response.status === 401) handleUnauthorized(token);
+  // Vale só para a versão da sessão em que a requisição saiu (ver endSessionIfCurrent).
+  if (response.status === 401 && !PUBLIC_PATHS.has(path)) endSessionIfCurrent(sessionVersion);
   if (!response.ok) throw await readErrorResponse(response, signal);
 
   // 204 não tem corpo: só é válido se o schema aceitar undefined (ex.: z.undefined()).

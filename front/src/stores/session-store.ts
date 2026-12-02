@@ -1,9 +1,11 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 import { z } from 'zod';
 import { USER_ROLES } from '@/lib/roles';
 
-const SESSION_STORAGE_KEY = 'gymflow.session';
+// Chave em que a versão antiga guardava o JWT. Não é mais lida: só é apagada, para o token
+// não sobrar no navegador depois da troca para o cookie httpOnly.
+const LEGACY_TOKEN_STORAGE_KEY = 'gymflow.session';
+const SESSION_CHANNEL_NAME = 'gymflow.session';
 
 export const sessionUserSchema = z.object({
   id: z.string(),
@@ -14,107 +16,117 @@ export const sessionUserSchema = z.object({
 
 export type SessionUser = z.infer<typeof sessionUserSchema>;
 
-const persistedSessionSchema = z.object({
-  token: z.string(),
-  user: sessionUserSchema,
-});
+// 'unknown': ainda não confirmado pelo servidor. O cookie é httpOnly, então só GET /users/me
+// diz se a sessão existe; nada é guardado no navegador para dizer isso antes.
+export type SessionStatus = 'unknown' | 'signed-in' | 'signed-out';
+
+const sessionMessageSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('signed-in') }),
+  z.object({ type: z.literal('signed-out') }),
+  z.object({ type: z.literal('user-updated'), user: sessionUserSchema }),
+]);
+
+type SessionMessage = z.infer<typeof sessionMessageSchema>;
 
 type SessionState = {
-  token: string | null;
   user: SessionUser | null;
-  // Token que o servidor confirmou nesta aba (login, cadastro ou GET /users/me). Fica só em
-  // memória: uma sessão salva no localStorage não é confiável até ser validada.
-  validatedToken: string | null;
-  hydrated: boolean;
-  setSession: (token: string, user: SessionUser) => void;
-  clear: () => void;
+  status: SessionStatus;
+  // Sobe a cada troca de sessão (entrar, sair, ou mudança vinda de outra aba). Uma requisição
+  // guarda a versão de quando saiu: se ela mudou, um 401 dessa requisição é de sessão antiga.
+  sessionVersion: number;
+  signIn: (user: SessionUser) => void;
+  signOut: () => void;
+  // Só para a confirmação do GET /users/me: não troca de sessão, então não sobe a versão.
+  confirmSession: (user: SessionUser) => void;
+  setUser: (user: SessionUser) => void;
 };
 
-// Nunca lança: falhas de acesso ao localStorage (desabilitado, quota, JSON corrompido)
-// viram "sem sessão". Se o zustand recebesse uma exceção, hydrated ficaria false para sempre.
-const browserStorage: StateStorage = {
-  getItem: (name): string | null => {
-    try {
-      const raw = localStorage.getItem(name);
-      if (raw === null) return null;
-      // Parseia aqui para descartar JSON corrompido antes do zustand, que lançaria.
-      JSON.parse(raw);
-      return raw;
-    } catch {
-      return null;
-    }
-  },
-  setItem: (name, value): void => {
-    try {
-      localStorage.setItem(name, value);
-    } catch {
-      // Sem persistência a sessão vale só na aba atual; não deve derrubar a ação do usuário.
-    }
-  },
-  removeItem: (name): void => {
-    try {
-      localStorage.removeItem(name);
-    } catch {
-      // Mesmo caso de setItem: falha ao remover não pode lançar.
-    }
-  },
-};
+type SessionChange = Pick<SessionState, 'user' | 'status'>;
 
-export const useSessionStore = create<SessionState>()(
-  persist(
-    (set): SessionState => ({
-      token: null,
-      user: null,
-      validatedToken: null,
-      hydrated: false,
-      // Chamado pelo login/cadastro (resposta recém-emitida) e pela validação com /users/me.
-      setSession: (token, user): void => {
-        set({ token, user, validatedToken: token });
-      },
-      clear: (): void => {
-        set({ token: null, user: null, validatedToken: null });
-      },
-    }),
-    {
-      name: SESSION_STORAGE_KEY,
-      // Sem window (SSR) o getStorage lança e o zustand devolve storage undefined:
-      // o servidor não hidrata e o snapshot inicial segue com hydrated: false.
-      storage: createJSONStorage(() => {
-        if (typeof window === 'undefined') throw new Error('localStorage indisponível no servidor');
-        return browserStorage;
-      }),
-      partialize: (state) => ({ token: state.token, user: state.user }),
-      // No cliente, getItem nunca lança: merge roda em toda hidratação (e em rehydrate, ao
-      // trocar de aba) e marca hydrated: true. Sem sessão válida salva, limpa token e user:
-      // um "Sair" em outra aba chega aqui como token null, que o schema rejeita.
-      merge: (persisted, current): SessionState => {
-        const parsed = persistedSessionSchema.safeParse(persisted);
-        if (!parsed.success) {
-          return { ...current, token: null, user: null, validatedToken: null, hydrated: true };
-        }
-        // Só mantém a validação se o token é o mesmo: outro token precisa ser checado de novo.
-        const isSameToken = parsed.data.token === current.token;
-        return {
-          ...current,
-          ...parsed.data,
-          validatedToken: isSameToken ? current.validatedToken : null,
-          hydrated: true,
-        };
-      },
-    },
-  ),
-);
+function nextSession(
+  current: Pick<SessionState, 'sessionVersion'>,
+  change: SessionChange,
+): Partial<SessionState> {
+  return { ...change, sessionVersion: current.sessionVersion + 1 };
+}
 
-// Outra aba mudou a sessão (login, logout ou limpeza do storage): relê o localStorage.
-// clear() do storage chega com key null e também precisa reler.
-export function subscribeToSessionStorage(): () => void {
-  function handleStorage(event: StorageEvent): void {
-    if (event.key === null || event.key === SESSION_STORAGE_KEY) {
-      void useSessionStore.persist.rehydrate();
-    }
+export const useSessionStore = create<SessionState>()((set, get) => ({
+  user: null,
+  status: 'unknown',
+  sessionVersion: 0,
+  signIn: (user): void => {
+    set((state) => nextSession(state, { user, status: 'signed-in' }));
+    publish({ type: 'signed-in' });
+  },
+  signOut: (): void => {
+    set((state) => nextSession(state, { user: null, status: 'signed-out' }));
+    publish({ type: 'signed-out' });
+  },
+  confirmSession: (user): void => {
+    // Se a sessão mudou enquanto o GET /users/me voava (logout), a resposta antiga não vale.
+    if (get().status !== 'unknown') return;
+    set({ user, status: 'signed-in' });
+  },
+  setUser: (user): void => {
+    if (get().status !== 'signed-in') return;
+    set({ user });
+    publish({ type: 'user-updated', user });
+  },
+}));
+
+// Outra aba trocou a sessão: a mudança sobe a versão para invalidar 401 em voo desta aba.
+// Entrar em outra aba não traz o usuário: a aba revalida com o servidor.
+function applyRemoteMessage(message: SessionMessage): void {
+  switch (message.type) {
+    case 'signed-in':
+      useSessionStore.setState((state) => nextSession(state, { user: null, status: 'unknown' }));
+      return;
+    case 'signed-out':
+      useSessionStore.setState((state) => nextSession(state, { user: null, status: 'signed-out' }));
+      return;
+    case 'user-updated':
+      if (useSessionStore.getState().status === 'signed-in') {
+        useSessionStore.setState({ user: message.user });
+      }
+      return;
   }
-  window.addEventListener('storage', handleStorage);
-  return (): void => {
-    window.removeEventListener('storage', handleStorage);
+}
+
+function openSessionChannel(): BroadcastChannel | undefined {
+  if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return undefined;
+  const sessionChannel = new BroadcastChannel(SESSION_CHANNEL_NAME);
+  sessionChannel.onmessage = (event: MessageEvent<unknown>): void => {
+    const parsed = sessionMessageSchema.safeParse(event.data);
+    if (parsed.success) applyRemoteMessage(parsed.data);
   };
+  return sessionChannel;
+}
+
+const sessionChannel = openSessionChannel();
+
+function publish(message: SessionMessage): void {
+  sessionChannel?.postMessage(message);
+}
+
+/**
+ * Encerra a sessão só se ela ainda é a da requisição. Um 401 atrasado de uma sessão anterior
+ * (ex.: logout e login enquanto a requisição voava) não pode deslogar a sessão nova.
+ */
+export function endSessionIfCurrent(requestVersion: number): void {
+  const { status, sessionVersion, signOut } = useSessionStore.getState();
+  if (status === 'signed-out' || sessionVersion !== requestVersion) return;
+  signOut();
+}
+
+/** Apaga a chave antiga do JWT. Só remove: nada é lido dela. */
+export function removeLegacyToken(storage: Pick<Storage, 'removeItem'>): void {
+  storage.removeItem(LEGACY_TOKEN_STORAGE_KEY);
+}
+
+if (typeof window !== 'undefined') {
+  try {
+    removeLegacyToken(window.localStorage);
+  } catch {
+    // localStorage bloqueado pelo navegador: não há token salvo para apagar.
+  }
 }
