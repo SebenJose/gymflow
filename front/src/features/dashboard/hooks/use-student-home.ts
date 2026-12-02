@@ -8,11 +8,10 @@ import {
   type Completion,
   type Workout,
 } from '@/features/workouts';
-import type { Booking } from '@/features/classes';
+import { listMyBookings, type Booking } from '@/features/classes';
 import { getAcademyToday } from '@/lib/academy-time';
 import { useAsync, type UseAsyncResult } from '@/lib/use-async';
 import { useSessionStore } from '@/stores/session-store';
-import { listBookingsFrom } from '../services/student-home-service';
 import { monthStart } from '../utils/month-grid';
 import { selectUpcomingClasses } from '../utils/upcoming-classes';
 
@@ -34,7 +33,7 @@ async function loadMonthCompletions(): Promise<Completion[]> {
 }
 
 async function loadUpcomingClasses(): Promise<Booking[]> {
-  const bookings = await listBookingsFrom(getAcademyToday());
+  const bookings = await listMyBookings({ from: getAcademyToday() });
   return selectUpcomingClasses(bookings, new Date(), UPCOMING_CLASSES_LIMIT);
 }
 

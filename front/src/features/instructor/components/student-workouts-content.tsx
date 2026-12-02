@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
+import { StudentAttendanceSection } from '@/features/attendance';
 import { useStudent } from '../hooks/use-student';
 import { useStudentWorkouts } from '../hooks/use-student-workouts';
 import { useWorkoutDeletion } from '../hooks/use-workout-deletion';
@@ -68,6 +69,8 @@ export function StudentWorkoutsContent({ studentId }: StudentWorkoutsContentProp
         headingRef={headingRef}
       />
       <StudentWorkoutsList workouts={visibleWorkouts} onDelete={deletion.request} />
+      {/* A key recria a seção ao trocar de aluno: a carga de frequência não muda sozinha. */}
+      <StudentAttendanceSection key={studentId} studentId={studentId} />
       <DeleteWorkoutDialog
         isOpen={deletion.isDialogOpen}
         workoutName={deletion.target?.name ?? ''}

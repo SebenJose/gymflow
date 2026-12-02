@@ -11,3 +11,9 @@ export const CurrentUser = createParamDecorator(
     return user;
   },
 );
+
+/** Em rotas com `@OptionalAuth()`: o usuário do token, ou `undefined` para visitante anônimo. */
+export const OptionalCurrentUser = createParamDecorator(
+  (_data: unknown, context: ExecutionContext): AuthUser | undefined =>
+    context.switchToHttp().getRequest<AuthenticatedRequest>().user,
+);

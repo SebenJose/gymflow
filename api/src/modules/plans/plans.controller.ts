@@ -9,8 +9,9 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
+import { OptionalCurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { IdParam } from '../../common/decorators/id-param.decorator.js';
+import { OptionalAuth } from '../../common/decorators/optional-auth.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import type { AuthUser } from '../../common/types/auth-user.type.js';
 import { UserRole } from '../../common/types/user-role.js';
@@ -24,9 +25,11 @@ import { PlansService } from './plans.service.js';
 export class PlansController {
   constructor(private readonly plansService: PlansService) {}
 
+  /** Público para a landing; com token de admin, `includeInactive` mostra os desativados. */
   @Get()
+  @OptionalAuth()
   async findAll(
-    @CurrentUser() user: AuthUser,
+    @OptionalCurrentUser() user: AuthUser | undefined,
     @Query() query: QueryPlansDto,
   ): Promise<PlanResponseDto[]> {
     const plans = await this.plansService.findAll(user, query.includeInactive ?? false);
@@ -34,7 +37,11 @@ export class PlansController {
   }
 
   @Get(':id')
-  async findOne(@CurrentUser() user: AuthUser, @IdParam() id: string): Promise<PlanResponseDto> {
+  @OptionalAuth()
+  async findOne(
+    @OptionalCurrentUser() user: AuthUser | undefined,
+    @IdParam() id: string,
+  ): Promise<PlanResponseDto> {
     return new PlanResponseDto(await this.plansService.findOne(user, id));
   }
 

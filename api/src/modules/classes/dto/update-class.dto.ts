@@ -37,9 +37,10 @@ export class UpdateClassDto {
   })
   description?: string;
 
+  /** `null` remove o responsável; ausente mantém o atual (`IsOptional` aceita os dois). */
   @IsOptional()
   @IsUUID('all', { message: 'Informe um instrutor válido' })
-  instructorId?: string;
+  instructorId?: string | null;
 
   @IsOptional()
   @Matches(ISO_DATE_TIME_WITH_OFFSET_PATTERN, { message: CLASS_STARTS_AT_FORMAT_MESSAGE })

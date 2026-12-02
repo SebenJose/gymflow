@@ -8,8 +8,8 @@ import { LinkButton } from '@/components/ui/link-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   getNextPendingInvoice,
+  SUBSCRIPTION_STATUS_VIEW,
   type NextPendingInvoice,
-  type Subscription,
   type UseMySubscriptionsResult,
 } from '@/features/plans';
 import { useAcademyToday } from '@/features/workouts';
@@ -18,12 +18,6 @@ import { formatCents, formatDate } from '@/lib/format';
 
 type SubscriptionBannerProps = {
   subscription: UseMySubscriptionsResult;
-};
-
-const STATUS_LABEL: Record<Subscription['status'], string> = {
-  active: 'ativa',
-  suspended: 'suspensa',
-  cancelled: 'cancelada',
 };
 
 function describeNextInvoice(next: NextPendingInvoice | undefined): string {
@@ -80,7 +74,7 @@ export function SubscriptionBanner({ subscription }: SubscriptionBannerProps): R
         <StatusIcon aria-hidden="true" className={iconClasses} />
         <div className="flex min-w-0 flex-col gap-1">
           <p className="text-base font-semibold text-foreground">
-            {`Plano ${openSubscription.plan.name} · matrícula ${STATUS_LABEL[openSubscription.status]}`}
+            {`Plano ${openSubscription.plan.name} · matrícula ${SUBSCRIPTION_STATUS_VIEW[openSubscription.status].label.toLowerCase()}`}
           </p>
           <p className={cn('text-sm', isOverdue ? 'text-danger' : 'text-muted')}>
             {describeNextInvoice(next)}

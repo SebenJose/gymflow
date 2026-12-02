@@ -172,6 +172,30 @@ describe('Aulas coletivas (e2e)', () => {
         .expect(404);
     });
 
+    it('PATCH 200 remove o responsável com instructorId null; 400 para id inválido', async () => {
+      const id = await createClass(5);
+
+      const response = await http()
+        .patch(`/classes/${id}`)
+        .set(...auth(adminToken))
+        .send({ instructorId: null })
+        .expect(200);
+      expect(bodyOf(response).data).toMatchObject({ id, instructor: null });
+
+      await http()
+        .patch(`/classes/${id}`)
+        .set(...auth(adminToken))
+        .send({ instructorId: 'nao-e-uuid' })
+        .expect(400);
+
+      const reassigned = await http()
+        .patch(`/classes/${id}`)
+        .set(...auth(adminToken))
+        .send({ instructorId })
+        .expect(200);
+      expect(bodyOf(reassigned).data).toMatchObject({ instructor: { id: instructorId } });
+    });
+
     it('DELETE 204 remove a aula com as inscrições', async () => {
       const id = await createClass(3);
       await http()

@@ -122,6 +122,45 @@ describe('ClassesService', () => {
       });
     });
 
+    it('remove o responsável quando instructorId é null', async () => {
+      repository.update.mockResolvedValue(true);
+      repository.findById.mockResolvedValue(gymClass);
+
+      await service.update('c1', { instructorId: null });
+
+      expect(usersService.findById).not.toHaveBeenCalled();
+      expect(repository.update).toHaveBeenCalledWith('c1', { instructorId: null });
+    });
+
+    it('mantém o responsável quando instructorId não é enviado', async () => {
+      repository.update.mockResolvedValue(true);
+      repository.findById.mockResolvedValue(gymClass);
+
+      await service.update('c1', { name: 'Yoga' });
+
+      expect(usersService.findById).not.toHaveBeenCalled();
+      expect(repository.update).toHaveBeenCalledWith('c1', { name: 'Yoga' });
+    });
+
+    it('troca o responsável por outro instrutor', async () => {
+      usersService.findById.mockResolvedValue(userWith('i2', UserRole.Instructor));
+      repository.update.mockResolvedValue(true);
+      repository.findById.mockResolvedValue(gymClass);
+
+      await service.update('c1', { instructorId: 'i2' });
+
+      expect(repository.update).toHaveBeenCalledWith('c1', { instructorId: 'i2' });
+    });
+
+    it('lança 404 quando o novo responsável não existe', async () => {
+      usersService.findById.mockRejectedValue(new NotFoundException('Usuário não encontrado'));
+
+      await expect(service.update('c1', { instructorId: 'x1' })).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(repository.update).not.toHaveBeenCalled();
+    });
+
     it('lança 409 quando as vagas ficariam abaixo dos inscritos', async () => {
       repository.update.mockRejectedValue(
         new QueryFailedError('UPDATE', [], Object.assign(new Error('check'), { code: '23514' })),
