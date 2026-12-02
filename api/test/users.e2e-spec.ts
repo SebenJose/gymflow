@@ -213,6 +213,10 @@ describe('Gestão de usuários (e2e)', () => {
       await api().get('/users/me').set(auth(inactiveToken)).expect(401);
     });
 
+    it('em rota de login opcional o token antigo vira anônimo: GET /plans responde 200', async () => {
+      await api().get('/plans').set(auth(inactiveToken)).expect(200);
+    });
+
     it('GET /users filtra por isActive e inclui o campo na resposta', async () => {
       const inactiveList = await api()
         .get('/users?isActive=false')

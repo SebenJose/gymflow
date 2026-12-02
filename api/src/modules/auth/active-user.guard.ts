@@ -5,6 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { IS_OPTIONAL_AUTH_KEY } from '../../common/decorators/optional-auth.decorator.js';
 import { IS_PUBLIC_KEY } from '../../common/decorators/public.decorator.js';
 import type { AuthenticatedRequest } from '../../common/types/auth-user.type.js';
 import { UsersService } from '../users/users.service.js';
@@ -35,19 +36,18 @@ export class ActiveUserGuard implements CanActivate {
       request.user = { id: user.id, role: user.role };
       return true;
     }
-    // Em rota pública o token é opcional: conta inativa segue como visitante anônimo.
-    if (this.isPublic(context)) {
+    // Em rota pública ou de login opcional o token é dispensável: conta inativa segue como anônima.
+    if (this.allowsAnonymous(context)) {
       delete request.user;
       return true;
     }
     throw new UnauthorizedException(INACTIVE_TOKEN_MESSAGE);
   }
 
-  private isPublic(context: ExecutionContext): boolean {
-    const isPublic = this.reflector.getAllAndOverride<boolean | undefined>(IS_PUBLIC_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
-    return isPublic === true;
+  private allowsAnonymous(context: ExecutionContext): boolean {
+    const targets = [context.getHandler(), context.getClass()];
+    return [IS_PUBLIC_KEY, IS_OPTIONAL_AUTH_KEY].some(
+      (key) => this.reflector.getAllAndOverride<boolean | undefined>(key, targets) === true,
+    );
   }
 }

@@ -1,13 +1,14 @@
 import { type ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import type { Reflector } from '@nestjs/core';
 import type { AuthenticatedRequest } from '../../common/types/auth-user.type.js';
+import { IS_OPTIONAL_AUTH_KEY } from '../../common/decorators/optional-auth.decorator.js';
 import { UserRole } from '../../common/types/user-role.js';
 import type { User } from '../users/entities/user.entity.js';
 import type { UsersService } from '../users/users.service.js';
 import { ActiveUserGuard } from './active-user.guard.js';
 
 describe('ActiveUserGuard', () => {
-  const reflector = { getAllAndOverride: vi.fn<() => boolean | undefined>() };
+  const reflector = { getAllAndOverride: vi.fn<(key: string) => boolean | undefined>() };
   const usersService = { findActiveById: vi.fn<UsersService['findActiveById']>() };
   // Os mocks cobrem só os métodos usados pelo guard.
   const guard = new ActiveUserGuard(
@@ -56,6 +57,15 @@ describe('ActiveUserGuard', () => {
   it('em rota pública trata o usuário desativado como anônimo', async () => {
     usersService.findActiveById.mockResolvedValue(null);
     reflector.getAllAndOverride.mockReturnValue(true);
+    const request: Partial<AuthenticatedRequest> = { user: { id: 'u1', role: UserRole.Student } };
+
+    await expect(guard.canActivate(contextFor(request))).resolves.toBe(true);
+    expect(request.user).toBeUndefined();
+  });
+
+  it('em rota de login opcional trata o usuário desativado como anônimo', async () => {
+    usersService.findActiveById.mockResolvedValue(null);
+    reflector.getAllAndOverride.mockImplementation((key) => key === IS_OPTIONAL_AUTH_KEY);
     const request: Partial<AuthenticatedRequest> = { user: { id: 'u1', role: UserRole.Student } };
 
     await expect(guard.canActivate(contextFor(request))).resolves.toBe(true);
