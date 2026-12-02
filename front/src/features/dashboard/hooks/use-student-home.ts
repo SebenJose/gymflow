@@ -2,7 +2,6 @@
 
 import { useMySubscriptions, type UseMySubscriptionsResult } from '@/features/plans';
 import {
-  getAcademyToday,
   listMyCompletions,
   useAcademyToday,
   useMyWorkouts,
@@ -10,6 +9,7 @@ import {
   type Workout,
 } from '@/features/workouts';
 import type { Booking } from '@/features/classes';
+import { getAcademyToday } from '@/lib/academy-time';
 import { useAsync, type UseAsyncResult } from '@/lib/use-async';
 import { useSessionStore } from '@/stores/session-store';
 import { listBookingsFrom } from '../services/student-home-service';

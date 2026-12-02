@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { getAcademyToday } from '../utils/academy-date';
+import { getAcademyToday } from '@/lib/academy-time';
 
 function subscribeToNothing(): () => void {
   return () => undefined;

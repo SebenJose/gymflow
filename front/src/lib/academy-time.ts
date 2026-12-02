@@ -1,5 +1,5 @@
-// Fuso em que a API grava completedOn: ver api/src/common/clock/clock.ts (BUSINESS_TIME_ZONE).
-const ACADEMY_TIME_ZONE = 'America/Sao_Paulo';
+// Fuso em que a API grava completedOn e define o dia da academia: ver api/src/common/clock/clock.ts (BUSINESS_TIME_ZONE).
+export const ACADEMY_TIME_ZONE = 'America/Sao_Paulo';
 
 // O locale en-CA formata a data como AAAA-MM-DD, o formato que a API espera.
 const ACADEMY_DAY_FORMATTER = new Intl.DateTimeFormat('en-CA', {
@@ -9,7 +9,12 @@ const ACADEMY_DAY_FORMATTER = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
+/** Dia (AAAA-MM-DD) em que o instante cai na academia. */
+export function toAcademyDay(instant: Date): string {
+  return ACADEMY_DAY_FORMATTER.format(instant);
+}
+
 // Dia de hoje na academia, não no navegador: perto da virada do dia os dois podem diferir.
 export function getAcademyToday(): string {
-  return ACADEMY_DAY_FORMATTER.format(new Date());
+  return toAcademyDay(new Date());
 }
