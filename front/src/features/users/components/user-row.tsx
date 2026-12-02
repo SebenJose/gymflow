@@ -1,20 +1,37 @@
 import type { ReactElement } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { ROLE_LABEL } from '@/lib/roles';
+import { ROLE_LABEL, type UserRole } from '@/lib/roles';
 import type { ManagedUser } from '../schemas/managed-user-schema';
+import { RoleSelect } from './role-select';
+import { ToggleUserButton } from './toggle-user-button';
 
 type UserRowProps = {
   user: ManagedUser;
+  pendingRole: UserRole | undefined;
+  isSelf: boolean;
+  isBusy: boolean;
+  onRoleChange: (user: ManagedUser, role: UserRole) => void;
+  onToggle: (user: ManagedUser) => void;
 };
 
 // No celular, papel e situação ficam sob o nome; a tabela não cria rolagem horizontal.
-export function UserRow({ user }: UserRowProps): ReactElement {
+// As ações ficam empilhadas no celular e lado a lado a partir de `sm`.
+export function UserRow({
+  user,
+  pendingRole,
+  isSelf,
+  isBusy,
+  onRoleChange,
+  onToggle,
+}: UserRowProps): ReactElement {
   const roleBadge = <Badge>{ROLE_LABEL[user.role]}</Badge>;
   const statusBadge = (
     <Badge tone={user.isActive ? 'success' : 'neutral'} dot>
       {user.isActive ? 'Ativo' : 'Inativo'}
     </Badge>
   );
+  // Nem a própria conta nem outra ação em andamento: as linhas ficam travadas.
+  const isDisabled = isSelf || isBusy;
 
   return (
     <tr className="border-t border-border">
@@ -34,6 +51,25 @@ export function UserRow({ user }: UserRowProps): ReactElement {
       </td>
       <td className="hidden px-6 py-3 whitespace-nowrap lg:table-cell">{roleBadge}</td>
       <td className="hidden px-6 py-3 whitespace-nowrap lg:table-cell">{statusBadge}</td>
+      <td className="px-3 py-3 sm:px-6">
+        <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center">
+          <RoleSelect
+            userName={user.name}
+            role={pendingRole ?? user.role}
+            isDisabled={isDisabled}
+            onChange={(role) => onRoleChange(user, role)}
+          />
+          <ToggleUserButton
+            name={user.name}
+            isActive={user.isActive}
+            isDisabled={isDisabled}
+            onClick={() => onToggle(user)}
+          />
+        </div>
+        {isSelf ? (
+          <p className="pt-1 text-xs text-muted">Você não pode alterar a própria conta</p>
+        ) : null}
+      </td>
     </tr>
   );
 }
