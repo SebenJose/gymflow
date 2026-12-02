@@ -20,6 +20,7 @@ const WORKOUT_NOT_FOUND = 'Ficha de treino não encontrada';
 const EXERCISE_NOT_FOUND = 'Exercício não encontrado nesta ficha';
 const NOT_A_STUDENT = 'Fichas de treino só podem ser criadas para alunos';
 const WORKOUT_FULL = `A ficha já tem o máximo de ${WORKOUT_MAX_EXERCISES} exercícios`;
+const ORDER_MISMATCH = 'A nova ordem deve conter exatamente os exercícios da ficha';
 
 @Injectable()
 export class WorkoutsService {
@@ -34,7 +35,15 @@ export class WorkoutsService {
       throw new BadRequestException(NOT_A_STUDENT);
     }
     const id = await this.workoutsRepository.createWithExercises(
-      { studentId: student.id, instructorId: author.id, name: dto.name, notes: dto.notes ?? null },
+      {
+        studentId: student.id,
+        instructorId: author.id,
+        name: dto.name,
+        notes: dto.notes ?? null,
+        focus: dto.focus ?? null,
+        goal: dto.goal ?? null,
+        weeklyFrequency: dto.weeklyFrequency ?? null,
+      },
       dto.exercises.map(toExerciseData),
     );
     return this.getById(id);
@@ -95,6 +104,19 @@ export class WorkoutsService {
     return exercise;
   }
 
+  /** A conferência dos ids é feita dentro da transação do repositório, com a ficha travada. */
+  async reorderExercises(workoutId: string, exerciseIds: readonly string[]): Promise<Workout> {
+    const found = await this.workoutsRepository.reorderExercises(
+      workoutId,
+      exerciseIds,
+      (currentIds) => ensureSameExercises(currentIds, exerciseIds),
+    );
+    if (!found) {
+      throw new NotFoundException(WORKOUT_NOT_FOUND);
+    }
+    return this.getById(workoutId);
+  }
+
   async removeExercise(workoutId: string, exerciseId: string): Promise<void> {
     if (!(await this.workoutsRepository.deleteExercise(workoutId, exerciseId))) {
       throw new NotFoundException(EXERCISE_NOT_FOUND);
@@ -113,6 +135,17 @@ export class WorkoutsService {
 function ensureRoomForExercise(exerciseCount: number): void {
   if (exerciseCount >= WORKOUT_MAX_EXERCISES) {
     throw new ConflictException(WORKOUT_FULL);
+  }
+}
+
+function ensureSameExercises(currentIds: readonly string[], requestedIds: readonly string[]): void {
+  const requested = new Set(requestedIds);
+  const isSameSet =
+    requested.size === requestedIds.length &&
+    currentIds.length === requested.size &&
+    currentIds.every((id) => requested.has(id));
+  if (!isSameSet) {
+    throw new BadRequestException(ORDER_MISMATCH);
   }
 }
 
