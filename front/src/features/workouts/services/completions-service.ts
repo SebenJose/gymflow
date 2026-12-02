@@ -22,3 +22,11 @@ export function undoCompletion(workoutId: string, exerciseId: string): Promise<v
 export function listMyCompletions(range: CompletionRange): Promise<Completion[]> {
   return api.get('/completions/me', completionListSchema, range);
 }
+
+// Instrutor e admin: conclusões de um aluno (a API exige o papel de equipe).
+export function listStudentCompletions(
+  studentId: string,
+  range: CompletionRange,
+): Promise<Completion[]> {
+  return api.get('/completions', completionListSchema, { studentId, ...range });
+}
