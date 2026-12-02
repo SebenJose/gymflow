@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { PageHeader } from '@/components/ui/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { greetingForHour, formatLongDate } from '../utils/date-labels';
 
@@ -21,13 +22,5 @@ export function GreetingHeader({ today, firstName }: GreetingHeaderProps): React
   const greeting = greetingForHour(new Date().getHours());
   const name = firstName === undefined ? '' : `, ${firstName}`;
 
-  return (
-    <header className="flex flex-col gap-1">
-      <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-[32px]">
-        {greeting}
-        {name}
-      </h1>
-      <p className="text-sm text-muted">{formatLongDate(today)}</p>
-    </header>
-  );
+  return <PageHeader title={`${greeting}${name}`} subtitle={formatLongDate(today)} />;
 }
