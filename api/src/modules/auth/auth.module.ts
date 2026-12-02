@@ -6,11 +6,11 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../../common/guards/roles.guard.js';
 import { UsersModule } from '../users/users.module.js';
+import { ActiveUserGuard } from './active-user.guard.js';
 import { AUTH_THROTTLER_OPTIONS } from './auth-throttle.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { parseExpiresIn } from './jwt-expires-in.js';
-import { BcryptPasswordHasher, PasswordHasher } from './password-hasher.js';
 
 @Module({
   imports: [
@@ -28,9 +28,10 @@ import { BcryptPasswordHasher, PasswordHasher } from './password-hasher.js';
   controllers: [AuthController],
   providers: [
     AuthService,
-    { provide: PasswordHasher, useClass: BcryptPasswordHasher },
-    // A ordem importa: o JWT identifica o usuário antes de o RolesGuard checar o papel.
+    // A ordem importa: o JWT identifica o usuário, o ActiveUserGuard confere no banco que ele
+    // segue ativo (e com qual papel) e só então o RolesGuard checa o papel.
     { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: ActiveUserGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })

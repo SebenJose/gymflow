@@ -7,6 +7,7 @@ export class UserResponseDto {
   readonly name: string;
   readonly email: string;
   readonly role: UserRole;
+  readonly isActive: boolean;
   readonly createdAt: Date;
 
   constructor(user: User) {
@@ -14,6 +15,7 @@ export class UserResponseDto {
     this.name = user.name;
     this.email = user.email;
     this.role = user.role;
+    this.isActive = user.isActive;
     this.createdAt = user.createdAt;
   }
 }
