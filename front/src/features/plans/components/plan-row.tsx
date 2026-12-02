@@ -5,7 +5,7 @@ import { formatCents } from '@/lib/format';
 import type { Plan } from '../schemas/plan-schema';
 
 const ICON_BUTTON_CLASSES =
-  'inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-muted transition-colors hover:bg-surface-2 hover:text-foreground';
+  'inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-muted transition-colors hover:bg-surface-2 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40';
 const DANGER_ICON_BUTTON_CLASSES =
   'inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-danger transition-colors hover:bg-danger/10';
 
@@ -77,6 +77,7 @@ export function PlanRow({
           <button
             type="button"
             aria-label={`Editar plano ${plan.name}`}
+            disabled={isToggling}
             onClick={() => onEdit(plan)}
             className={ICON_BUTTON_CLASSES}
           >

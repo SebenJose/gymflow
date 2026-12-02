@@ -1,7 +1,7 @@
 'use client';
 
 import { CreditCard } from 'lucide-react';
-import type { ReactElement } from 'react';
+import { useEffect, useRef, type ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
@@ -19,9 +19,22 @@ const OPEN_SUBSCRIPTION_NOTICE =
 export function PlansScreen(): ReactElement {
   const plans = usePlans();
   const mySubscriptions = useMySubscriptions();
-  const subscribe = useSubscribe(mySubscriptions.reload);
   const { openSubscription } = mySubscriptions;
+  const hasOpenSubscription = openSubscription !== undefined;
+  const currentPlanRef = useRef<HTMLDivElement>(null);
+  // Marcado ao contratar; o foco só vai para "Plano atual" quando a matrícula aparecer na recarga.
+  const isFocusPending = useRef(false);
+  const subscribe = useSubscribe(() => {
+    isFocusPending.current = true;
+    mySubscriptions.reload();
+  });
   const error = plans.error ?? mySubscriptions.error;
+
+  useEffect(() => {
+    if (!isFocusPending.current || !hasOpenSubscription) return;
+    isFocusPending.current = false;
+    currentPlanRef.current?.focus();
+  }, [hasOpenSubscription]);
 
   const retry = (): void => {
     plans.reload();
@@ -47,7 +60,7 @@ export function PlansScreen(): ReactElement {
     <div className="flex flex-col gap-8">
       {openSubscription ? (
         <div className="flex flex-col gap-4">
-          <CurrentSubscription subscription={openSubscription} />
+          <CurrentSubscription subscription={openSubscription} focusRef={currentPlanRef} />
           <p className="text-sm text-muted">{OPEN_SUBSCRIPTION_NOTICE}</p>
         </div>
       ) : null}
