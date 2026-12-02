@@ -24,6 +24,10 @@ export class User {
   @Column({ type: 'enum', enum: UserRole, default: UserRole.Student })
   role: UserRole;
 
+  /** Conta desativada pelo admin: não loga e tokens já emitidos deixam de valer. */
+  @Column({ name: 'is_active', default: true })
+  isActive: boolean;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 
@@ -32,3 +36,4 @@ export class User {
 }
 
 export type NewUser = Pick<User, 'name' | 'email' | 'passwordHash' | 'role'>;
+export type UserChanges = Partial<Pick<User, 'role' | 'isActive'>>;
