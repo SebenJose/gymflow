@@ -63,11 +63,7 @@ export function StudentWorkoutsContent({ studentId }: StudentWorkoutsContentProp
 
   return (
     <div className="flex flex-col gap-6">
-      <StudentWorkoutsHeader
-        student={student.data}
-        workoutCount={visibleWorkouts.length}
-        headingRef={headingRef}
-      />
+      <StudentWorkoutsHeader student={student.data} headingRef={headingRef} />
       <StudentWorkoutsList workouts={visibleWorkouts} onDelete={deletion.request} />
       {/* A key recria a seção ao trocar de aluno: a carga de frequência não muda sozinha. */}
       <StudentAttendanceSection key={studentId} studentId={studentId} />
