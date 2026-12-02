@@ -68,10 +68,14 @@ export function WorkoutSessionContent({ workoutId }: WorkoutSessionContentProps)
           </ol>
         )}
       </section>
-      {nextExercise === undefined ? null : (
+      {nextExercise === undefined ? (
+        <p role="status" className="text-center text-sm font-semibold text-success">
+          Treino concluído
+        </p>
+      ) : (
         <NextExerciseButton
           exerciseName={nextExercise.name}
-          isSaving={session.savingIds.has(nextExercise.id)}
+          isDisabled={session.savingIds.size > 0}
           onClick={() => session.toggle(nextExercise.id)}
         />
       )}

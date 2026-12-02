@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
+import { LinkButton } from '@/components/ui/link-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Completion } from '@/features/workouts';
 import type { UseAsyncResult } from '@/lib/use-async';
@@ -43,9 +44,14 @@ export function MonthlyFrequency({ today, completions }: MonthlyFrequencyProps):
 
   return (
     <Card className="flex flex-col gap-5">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-foreground">{`Frequência em ${grid.monthName}`}</h2>
-        <p className="text-sm text-muted">{countLabel}</p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-semibold text-foreground">{`Frequência em ${grid.monthName}`}</h2>
+          <p className="text-sm text-muted">{countLabel}</p>
+        </div>
+        <LinkButton href="/historico" variant="secondary">
+          Ver histórico
+        </LinkButton>
       </div>
       <MonthCalendar grid={grid} />
       <div className="flex items-center gap-4 text-xs text-muted">

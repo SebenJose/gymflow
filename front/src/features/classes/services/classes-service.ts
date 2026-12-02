@@ -19,8 +19,12 @@ export function listClasses(range: DateRange): Promise<GymClass[]> {
   return api.get(CLASSES_PATH, z.array(gymClassSchema), range);
 }
 
-export function listMyBookings(range: DateRange): Promise<Booking[]> {
-  return api.get(MY_BOOKINGS_PATH, z.array(bookingSchema), range);
+// `to` é opcional: sem ele a API lista as inscrições a partir de `from`.
+export function listMyBookings(query: {
+  from: string;
+  to?: string | undefined;
+}): Promise<Booking[]> {
+  return api.get(MY_BOOKINGS_PATH, z.array(bookingSchema), query);
 }
 
 export function bookClass(classId: string): Promise<Booking> {
