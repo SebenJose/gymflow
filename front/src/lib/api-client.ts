@@ -3,7 +3,6 @@ import { ApiError } from '@/lib/api-error';
 import { useSessionStore } from '@/stores/session-store';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3333/api';
-const LOGIN_PATH = '/login';
 const NETWORK_ERROR_MESSAGE = 'Não foi possível conectar ao servidor';
 const UNEXPECTED_RESPONSE_MESSAGE = 'Resposta inesperada do servidor.';
 // Sem limite, uma API que aceita a conexão e não responde deixaria a tela carregando para sempre.
@@ -67,10 +66,10 @@ async function readErrorResponse(response: Response, signal: AbortSignal): Promi
 
 // Só age se o token da requisição ainda é o atual: um 401 atrasado de token antigo não pode
 // deslogar a sessão nova nem as outras abas. O erro é lançado de qualquer forma.
+// Não navega: limpar a sessão faz o guard de (app) mandar para /login via router, sem recarregar.
 function handleUnauthorized(token: string | null): void {
   if (token === null || useSessionStore.getState().token !== token) return;
   useSessionStore.getState().clear();
-  window.location.assign(LOGIN_PATH);
 }
 
 async function request<T>(
