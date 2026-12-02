@@ -1,28 +1,41 @@
 import type { ReactElement } from 'react';
-import { getReservationStatus, type DaySchedule } from '../lib/schedule';
+import type { BookingActions } from '../hooks/use-book-class';
+import type { WeekSchedule } from '../hooks/use-classes';
+import { useNow } from '../hooks/use-now';
+import { getReservationStatus } from '../lib/schedule';
 import { formatDayTitle } from '../lib/week';
+import type { GymClass } from '../schemas/class-schema';
 import { ClassCard } from './class-card';
+import type { ClassCardBooking } from './class-card-action';
 
 type ClassListProps = {
-  days: readonly DaySchedule[];
-  bookedClassIds: ReadonlySet<string>;
-  isPending: (classId: string) => boolean;
-  onReserve: (classId: string) => Promise<void>;
-  onCancel: (classId: string) => Promise<void>;
+  schedule: WeekSchedule;
+  canReserve: boolean;
+  reservation: BookingActions;
 };
 
-export function ClassList({
-  days,
-  bookedClassIds,
-  isPending,
-  onReserve,
-  onCancel,
-}: ClassListProps): ReactElement {
-  const now = new Date();
+function toCardBooking(
+  gymClass: GymClass,
+  schedule: WeekSchedule,
+  now: Date,
+  canReserve: boolean,
+  reservation: BookingActions,
+): ClassCardBooking {
+  return {
+    status: getReservationStatus(gymClass, schedule.bookedClassIds.has(gymClass.id), now),
+    isPending: reservation.isPending(gymClass.id),
+    canReserve,
+    onReserve: () => reservation.reserve(gymClass.id),
+    onCancel: () => reservation.requestCancel(gymClass),
+  };
+}
+
+export function ClassList({ schedule, canReserve, reservation }: ClassListProps): ReactElement {
+  const now = useNow();
 
   return (
     <div className="flex flex-col gap-8">
-      {days.map(({ day, classes }) => (
+      {schedule.days.map(({ day, classes }) => (
         <section key={day} aria-labelledby={`day-${day}`} className="flex flex-col gap-3">
           <h2 id={`day-${day}`} className="text-sm font-semibold text-muted">
             {formatDayTitle(day)}
@@ -32,10 +45,7 @@ export function ClassList({
               <li key={gymClass.id}>
                 <ClassCard
                   gymClass={gymClass}
-                  status={getReservationStatus(gymClass, bookedClassIds.has(gymClass.id), now)}
-                  isPending={isPending(gymClass.id)}
-                  onReserve={() => onReserve(gymClass.id)}
-                  onCancel={() => onCancel(gymClass.id)}
+                  booking={toCardBooking(gymClass, schedule, now, canReserve, reservation)}
                 />
               </li>
             ))}
