@@ -21,7 +21,8 @@ gymflow/
 ├── front/                 # Next.js — organização feature-based
 │   └── src/
 │       ├── app/           # rotas: (auth) e (app)
-│       ├── features/      # auth, plans, workouts, classes, attendance, admin
+│       ├── features/      # auth, landing, dashboard, plans, workouts, classes,
+│       │                  # attendance, instructor, admin, users, profile
 │       │   └── <feature>/{components,hooks,schemas,services}
 │       ├── components/    # ui/ e layout/ compartilhados
 │       ├── lib/           # cliente HTTP, utilitários
@@ -93,6 +94,36 @@ pnpm --filter @gymflow/api migration:revert  # desfaz a última
 
 Revise o arquivo gerado e rode `pnpm format` e `pnpm lint` antes de commitar (migrations grandes podem precisar de ajuste para caber nos limites de tamanho do lint, como na inicial). Para conferir que não falta migration, rode `migration:generate` num banco recém-migrado: a saída esperada é `No changes in database schema were found`.
 
+## Decisões e funcionalidades além do escopo
+
+O escopo está em [`docs/escopo.txt`](docs/escopo.txt). Esta seção registra onde o projeto se afasta dele, de forma consciente.
+
+### Banco: PostgreSQL em vez de SQLite
+
+O item "Banco de dados" do escopo cita SQLite, mas a seção de stack pede Postgres em container, e o time decidiu seguir com **PostgreSQL** (Docker Compose em dev, serviço do CI no e2e). Motivos:
+
+- o controle de vagas é garantido no banco (regra de concorrência do [`AGENTS.md`](AGENTS.md)): a reserva faz um `UPDATE … WHERE booked_count < capacity` numa transação, e o Postgres serializa as escritas na mesma linha, então duas reservas simultâneas nunca ocupam a última vaga juntas;
+- dev, CI e produção usam o mesmo banco, então o que passa no e2e é o que roda na imagem Docker.
+
+O TypeORM continua sendo a única camada de acesso a dados, com entidades relacionadas, seed e migrations.
+
+### Funcionalidades extras
+
+Nada disto é exigido pelos requisitos funcionais. Ficou no projeto porque completa fluxos que os requisitos já pedem ou reforça a segurança; tudo tem testes unitários e e2e.
+
+| Funcionalidade                             | Onde                                                                                                  | Por que ficou                                                                                   |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Landing page com planos públicos           | front `/` (`features/landing`); `GET /api/plans` aceita requisição sem login                          | o aluno consulta os planos (RF 2) antes de se cadastrar                                         |
+| Painel inicial por papel                   | front `/inicio` (`features/dashboard`) e `/admin` (visão geral)                                       | ponto de entrada com o resumo de treinos, aulas, matrículas e mensalidades                      |
+| Gestão de usuários pelo admin              | front `/admin/usuarios` (`features/users`); `GET/POST/PATCH /api/users`                               | o cadastro público só cria alunos; é por aqui que se criam instrutores e se desativa uma conta  |
+| Conta desativada                           | coluna `users.is_active`; `ActiveUserGuard`                                                           | o admin bloqueia o acesso sem apagar o histórico; quem está desativado recebe 401               |
+| Edição do próprio perfil                   | front `/perfil` (`features/profile`); `PATCH /api/users/me`                                           | trocar nome e senha (pede a senha atual)                                                        |
+| Instrutor vê frequência e treinos do aluno | front `/instrutor/alunos/[id]` (`features/instructor`); `GET /api/attendance`, `GET /api/completions` | acompanhar o aluno ao montar a ficha (RF 4)                                                     |
+| Reserva só com matrícula ativa             | `BookingsService`                                                                                     | aluno sem plano ativo não ocupa vaga (RF 5 e 6)                                                 |
+| Limite de tentativas de login e cadastro   | `@nestjs/throttler`, `api/src/modules/auth/auth-throttle.ts` (5 por minuto, por IP e rota)            | proteção contra força bruta; acima do limite a API responde 429                                 |
+| Sessão em cookie httpOnly                  | ver [Autenticação](#autenticação)                                                                     | o token JWT não fica acessível ao JavaScript da página; `Authorization: Bearer` continua aceito |
+| Migrations em produção                     | ver [Schema do banco e migrations](#schema-do-banco-e-migrations)                                     | `synchronize` não é seguro em produção; a imagem Docker aplica as migrations ao subir           |
+
 ## Padrões e fluxo de trabalho
 
 > Regras obrigatórias de código e de processo (para pessoas e agentes de IA): [`AGENTS.md`](AGENTS.md).
@@ -100,6 +131,7 @@ Revise o arquivo gerado e rode `pnpm format` e `pnpm lint` antes de commitar (mi
 - **Formatação:** Prettier único na raiz (`.prettierrc.json`) para front e api. Use `pnpm format` para formatar e `pnpm format:check` para conferir.
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `chore:`…).
 - **Branches:** a `main` é protegida. Todo trabalho entra por Pull Request, e o merge só é liberado com o CI verde.
+- **Agentes:** o front é implementado pelo fluxo `/implementar-front` (`.claude/skills` e `.claude/agents`). O agente `front-reviewer` revisa cada tarefa contra o `AGENTS.md`, abre a PR e faz o merge sozinho quando o CI fica verde; o merge automático é intencional.
 - **CI** (`.github/workflows/ci.yml`), em toda PR para a `main`:
   - formatação, lint e checagem de tipos;
   - testes unitários e e2e da API contra um Postgres de serviço;
