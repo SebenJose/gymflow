@@ -1,10 +1,9 @@
 import { Pencil, Trash2 } from 'lucide-react';
-import Link from 'next/link';
 import type { ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
+import { LinkButton } from '@/components/ui/link-button';
 import type { Workout } from '@/features/workouts';
 import { formatDate } from '@/lib/format';
-import { SECONDARY_LINK_CLASSES } from '../constants/link-classes';
 
 type WorkoutListItemProps = {
   workout: Workout;
@@ -24,11 +23,11 @@ export function WorkoutListItem({ workout, onDelete }: WorkoutListItemProps): Re
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Link href={`/instrutor/fichas/${workout.id}`} className={SECONDARY_LINK_CLASSES}>
+        <LinkButton href={`/instrutor/fichas/${workout.id}`} variant="secondary">
           <Pencil aria-hidden="true" className="size-4" />
           Editar
           <span className="sr-only">{workout.name}</span>
-        </Link>
+        </LinkButton>
         <Button variant="danger" onClick={() => onDelete(workout)}>
           <Trash2 aria-hidden="true" className="size-4" />
           Excluir

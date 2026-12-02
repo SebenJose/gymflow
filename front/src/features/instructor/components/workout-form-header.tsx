@@ -1,8 +1,7 @@
 import { Check } from 'lucide-react';
-import Link from 'next/link';
 import type { ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
-import { SECONDARY_LINK_CLASSES } from '../constants/link-classes';
+import { LinkButton } from '@/components/ui/link-button';
 
 type WorkoutFormHeaderProps = {
   title: string;
@@ -26,9 +25,9 @@ export function WorkoutFormHeader({
         <p className="text-sm break-words text-muted">{subtitle}</p>
       </div>
       <div className="flex items-center gap-3">
-        <Link href={cancelHref} className={SECONDARY_LINK_CLASSES}>
+        <LinkButton href={cancelHref} variant="secondary">
           Cancelar
-        </Link>
+        </LinkButton>
         <Button type="submit" isLoading={isSaving}>
           <Check aria-hidden="true" className="size-4" />
           Salvar ficha
