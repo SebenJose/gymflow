@@ -3,7 +3,7 @@
 import { useAsync, type UseAsyncResult } from '@/lib/use-async';
 import type { Completion } from '../schemas/workout-schema';
 import { listMyCompletions } from '../services/completions-service';
-import { getAcademyToday } from '../utils/academy-date';
+import { getAcademyToday } from '@/lib/academy-time';
 
 // "Hoje" é o dia da academia: a mesma data que a API grava em completedOn.
 export function useTodayCompletions(): UseAsyncResult<Completion[]> {
