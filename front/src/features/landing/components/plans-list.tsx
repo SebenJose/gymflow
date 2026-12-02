@@ -1,3 +1,5 @@
+'use client';
+
 import type { ReactElement } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useActivePlans } from '../hooks/use-landing-plans';
@@ -6,7 +8,7 @@ import { PlansSignupCta } from './plans-signup-cta';
 
 const PLACEHOLDER_KEYS = ['first', 'second', 'third'] as const;
 
-// Erro (inclusive 401 que não levou ao login) cai no CTA de cadastro, sem mensagem de erro.
+// Erro de rede ou lista vazia caem no CTA de cadastro, sem mensagem de erro para o visitante.
 export function PlansList(): ReactElement {
   const { data, isLoading, error } = useActivePlans();
 
