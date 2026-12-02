@@ -181,6 +181,84 @@ describe('Gestão de usuários (e2e)', () => {
     });
   });
 
+  describe('PATCH /users/me', () => {
+    const profile: Credentials = {
+      name: 'Caio',
+      email: 'caio@gymflow.dev',
+      password: 'senha-forte-4',
+    };
+    const NEW_PASSWORD = 'senha-nova-123';
+    let profileToken: string;
+
+    beforeAll(async () => {
+      profileToken = await registerStudent(app, profile);
+    });
+
+    it('200 altera o nome (aparado) sem expor a senha', async () => {
+      const response = await api()
+        .patch('/users/me')
+        .set(auth(profileToken))
+        .send({ name: '  Caio Souza ' })
+        .expect(200);
+
+      expect(bodyOf(response).data).toMatchObject({
+        name: 'Caio Souza',
+        email: profile.email,
+        role: UserRole.Student,
+      });
+      expect(JSON.stringify(response.body)).not.toMatch(/password/i);
+    });
+
+    it('400 com senha atual incorreta (não 401, que deslogaria o usuário)', async () => {
+      const response = await api()
+        .patch('/users/me')
+        .set(auth(profileToken))
+        .send({ currentPassword: 'senha-errada', newPassword: NEW_PASSWORD })
+        .expect(400);
+
+      expect(bodyOf(response).error.message).toBe('Senha atual incorreta');
+    });
+
+    it('400 com nova senha sem a atual, corpo vazio ou nome só com espaços', async () => {
+      await api()
+        .patch('/users/me')
+        .set(auth(profileToken))
+        .send({ newPassword: NEW_PASSWORD })
+        .expect(400);
+      await api().patch('/users/me').set(auth(profileToken)).send({}).expect(400);
+      await api().patch('/users/me').set(auth(profileToken)).send({ name: '   ' }).expect(400);
+    });
+
+    it('400 com campo proibido (role)', async () => {
+      await api()
+        .patch('/users/me')
+        .set(auth(profileToken))
+        .send({ role: UserRole.Admin })
+        .expect(400);
+    });
+
+    it('401 sem token', async () => {
+      await api().patch('/users/me').send({ name: 'Sem Token' }).expect(401);
+    });
+
+    it('200 troca a senha: a nova loga, a antiga não, e o token atual continua válido', async () => {
+      await api()
+        .patch('/users/me')
+        .set(auth(profileToken))
+        .send({ currentPassword: profile.password, newPassword: NEW_PASSWORD })
+        .expect(200);
+
+      await expect(login(app, { ...profile, password: NEW_PASSWORD })).resolves.toEqual(
+        expect.any(String),
+      );
+      await api()
+        .post('/auth/login')
+        .send({ email: profile.email, password: profile.password })
+        .expect(401);
+      await api().get('/users/me').set(auth(profileToken)).expect(200);
+    });
+  });
+
   describe('desativação', () => {
     const inactive: Credentials = {
       name: 'Bia',

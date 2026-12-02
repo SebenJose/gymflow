@@ -37,3 +37,5 @@ export class User {
 
 export type NewUser = Pick<User, 'name' | 'email' | 'passwordHash' | 'role'>;
 export type UserChanges = Partial<Pick<User, 'role' | 'isActive'>>;
+/** Campo ausente ou `undefined` mantém o valor atual. */
+export type ProfileChanges = { name?: string | undefined; passwordHash?: string | undefined };

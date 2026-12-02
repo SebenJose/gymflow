@@ -1,4 +1,9 @@
-import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { QueryFailedError } from 'typeorm';
 import { UserRole } from '../../common/types/user-role.js';
 import type { PasswordHasher } from '../auth/password-hasher.js';
@@ -20,6 +25,8 @@ describe('UsersService', () => {
     findById: vi.fn<UsersRepository['findById']>(),
     findAll: vi.fn<UsersRepository['findAll']>(),
     update: vi.fn<UsersRepository['update']>(),
+    findByIdWithPassword: vi.fn<UsersRepository['findByIdWithPassword']>(),
+    updateProfile: vi.fn<UsersRepository['updateProfile']>(),
   };
   const passwordHasher = {
     hash: vi.fn<PasswordHasher['hash']>(),
@@ -199,6 +206,67 @@ describe('UsersService', () => {
         role: UserRole.Admin,
         isActive: true,
       });
+    });
+  });
+
+  describe('updateProfile', () => {
+    const withPassword = storedUser({ passwordHash: 'stored-hash' });
+
+    beforeEach(() => {
+      repository.findByIdWithPassword.mockResolvedValue(withPassword);
+      repository.updateProfile.mockImplementation((user) => Promise.resolve(user));
+    });
+
+    it('altera só o nome, aparado, sem tocar na senha', async () => {
+      await service.updateProfile('u1', { name: '  Ana Maria ' });
+
+      expect(repository.updateProfile).toHaveBeenCalledWith(withPassword, {
+        name: 'Ana Maria',
+        passwordHash: undefined,
+      });
+      expect(passwordHasher.compare).not.toHaveBeenCalled();
+      expect(passwordHasher.hash).not.toHaveBeenCalled();
+    });
+
+    it('troca a senha quando a senha atual confere', async () => {
+      passwordHasher.compare.mockResolvedValue(true);
+
+      await service.updateProfile('u1', { currentPassword: 'antiga-1', newPassword: 'nova-senha' });
+
+      expect(passwordHasher.compare).toHaveBeenCalledWith('antiga-1', 'stored-hash');
+      expect(passwordHasher.hash).toHaveBeenCalledWith('nova-senha');
+      expect(repository.updateProfile).toHaveBeenCalledWith(withPassword, {
+        name: undefined,
+        passwordHash: 'hashed-password',
+      });
+    });
+
+    it('lança 400 (não 401) quando a senha atual está incorreta', async () => {
+      passwordHasher.compare.mockResolvedValue(false);
+
+      await expect(
+        service.updateProfile('u1', { currentPassword: 'errada', newPassword: 'nova-senha' }),
+      ).rejects.toThrow(new BadRequestException('Senha atual incorreta'));
+      expect(repository.updateProfile).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [{ newPassword: 'nova-senha' }, 'Informe a senha atual para definir uma nova senha'],
+      [{ currentPassword: 'antiga-1' }, 'Informe a nova senha'],
+      [{}, 'Informe ao menos um campo para atualizar'],
+    ])('lança 400 com %o', async (update, message) => {
+      await expect(service.updateProfile('u1', update)).rejects.toThrow(
+        new BadRequestException(message),
+      );
+      expect(repository.findByIdWithPassword).not.toHaveBeenCalled();
+    });
+
+    it('lança 404 quando o usuário não existe', async () => {
+      repository.findByIdWithPassword.mockResolvedValue(null);
+
+      await expect(service.updateProfile('u1', { name: 'Ana' })).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
     });
   });
 });
