@@ -2,10 +2,12 @@
 
 import { useMySubscriptions, type UseMySubscriptionsResult } from '@/features/plans';
 import {
+  getOpenSession,
   listMyCompletions,
   useAcademyToday,
   useMyWorkouts,
   type Completion,
+  type Session,
   type Workout,
 } from '@/features/workouts';
 import { listMyBookings, type Booking } from '@/features/classes';
@@ -22,6 +24,7 @@ export type StudentHomeState = {
   firstName: string | undefined;
   workouts: UseAsyncResult<Workout[]>;
   monthCompletions: UseAsyncResult<Completion[]>;
+  openSession: UseAsyncResult<Session | null>;
   subscription: UseMySubscriptionsResult;
   upcomingClasses: UseAsyncResult<Booking[]>;
 };
@@ -43,6 +46,7 @@ export function useStudentHome(): StudentHomeState {
   const userName = useSessionStore((state) => state.user?.name);
   const workouts = useMyWorkouts();
   const monthCompletions = useAsync(loadMonthCompletions);
+  const openSession = useAsync(getOpenSession);
   const subscription = useMySubscriptions();
   const upcomingClasses = useAsync(loadUpcomingClasses);
 
@@ -51,6 +55,7 @@ export function useStudentHome(): StudentHomeState {
     firstName: userName?.split(' ').at(0),
     workouts,
     monthCompletions,
+    openSession,
     subscription,
     upcomingClasses,
   };

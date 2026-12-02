@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import type { Completion, Workout } from '@/features/workouts';
+import { pickTodayWorkout } from './today-workout';
+
+function workout(id: string): Workout {
+  return {
+    id,
+    name: `Treino ${id}`,
+    notes: null,
+    student: { id: 's1', name: 'Ana' },
+    instructor: null,
+    createdAt: '2026-03-01T00:00:00.000Z',
+    updatedAt: '2026-03-01T00:00:00.000Z',
+    exercises: [
+      {
+        id: `${id}-e1`,
+        position: 0,
+        name: 'Supino',
+        sets: 3,
+        reps: 10,
+        loadKg: null,
+        restSeconds: null,
+        notes: null,
+      },
+    ],
+  };
+}
+
+const completionOf: Completion = {
+  id: 'c1',
+  studentId: 's1',
+  workoutId: 'B',
+  exerciseId: 'B-e1',
+  workoutName: 'Treino B',
+  exerciseName: 'Supino',
+  sets: 3,
+  reps: 10,
+  loadKg: null,
+  completedSets: [],
+  notes: null,
+  completedOn: '2026-03-10',
+  completedAt: '2026-03-10T12:00:00.000Z',
+};
+
+describe('pickTodayWorkout', () => {
+  it('prefere a ficha do treino em aberto', () => {
+    const picked = pickTodayWorkout(
+      [workout('A'), workout('B'), workout('C')],
+      [completionOf],
+      'C',
+    );
+
+    expect(picked).toMatchObject({ workout: { id: 'C' }, isInProgress: true });
+  });
+
+  it('sem treino aberto, escolhe a ficha com exercício concluído hoje', () => {
+    const picked = pickTodayWorkout([workout('A'), workout('B')], [completionOf], null);
+
+    expect(picked).toMatchObject({ workout: { id: 'B' }, completed: 1, isInProgress: false });
+  });
+
+  it('sem nada feito, a primeira ficha', () => {
+    expect(pickTodayWorkout([workout('A'), workout('B')], [], null)?.workout.id).toBe('A');
+  });
+});

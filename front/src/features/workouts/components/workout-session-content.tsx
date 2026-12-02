@@ -5,10 +5,12 @@ import type { ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import { useTrainingSession } from '../hooks/use-training-session';
 import { useWorkoutSession } from '../hooks/use-workout-session';
 import { getWorkoutProgress } from '../utils/progress';
 import { ExerciseRow } from './exercise-row';
 import { CurrentExercisePanel } from './current-exercise-panel';
+import { SessionControls } from './session-controls';
 import { WorkoutDetailSkeleton } from './workout-detail-skeleton';
 import { WorkoutHeader } from './workout-header';
 import { WorkoutNotFound } from './workout-not-found';
@@ -23,6 +25,7 @@ type WorkoutSessionContentProps = {
 // registra as séries feitas e um comentário.
 export function WorkoutSessionContent({ workoutId }: WorkoutSessionContentProps): ReactElement {
   const session = useWorkoutSession(workoutId);
+  const training = useTrainingSession(workoutId);
 
   if (session.error?.statusCode === NOT_FOUND_STATUS) return <WorkoutNotFound />;
   if (session.error !== undefined) {
@@ -44,7 +47,11 @@ export function WorkoutSessionContent({ workoutId }: WorkoutSessionContentProps)
 
   return (
     <div className="flex flex-col gap-6">
-      <WorkoutHeader workout={workout} progress={progress} />
+      <WorkoutHeader
+        workout={workout}
+        progress={progress}
+        actions={<SessionControls workoutId={workout.id} training={training} />}
+      />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <section aria-label="Exercícios">
           {workout.exercises.length === 0 ? (
