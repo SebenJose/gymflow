@@ -1,12 +1,14 @@
 import { type ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import type { Reflector } from '@nestjs/core';
 import type { JwtService } from '@nestjs/jwt';
+import { IS_OPTIONAL_AUTH_KEY } from '../decorators/optional-auth.decorator.js';
+import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
 import type { AuthenticatedRequest } from '../types/auth-user.type.js';
 import { UserRole } from '../types/user-role.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
 
 describe('JwtAuthGuard', () => {
-  const reflector = { getAllAndOverride: vi.fn<() => boolean | undefined>() };
+  const reflector = { getAllAndOverride: vi.fn<(key: string) => boolean | undefined>() };
   const jwtService = { verifyAsync: vi.fn<(token: string) => Promise<object>>() };
   // Os mocks cobrem só os métodos usados pelo guard.
   const guard = new JwtAuthGuard(
@@ -26,12 +28,19 @@ describe('JwtAuthGuard', () => {
     return { headers: authorization === undefined ? {} : { authorization } };
   }
 
+  /** Simula os metadados que `@Public()` e `@OptionalAuth()` gravam na rota. */
+  function markRoute(...keys: string[]): void {
+    reflector.getAllAndOverride.mockImplementation((key) =>
+      keys.includes(key) ? true : undefined,
+    );
+  }
+
   beforeEach(() => {
     vi.resetAllMocks();
   });
 
   it('libera rotas marcadas com @Public() sem exigir token', async () => {
-    reflector.getAllAndOverride.mockReturnValue(true);
+    markRoute(IS_PUBLIC_KEY);
 
     await expect(guard.canActivate(contextFor(requestWith()))).resolves.toBe(true);
     expect(jwtService.verifyAsync).not.toHaveBeenCalled();
@@ -72,5 +81,43 @@ describe('JwtAuthGuard', () => {
     await expect(guard.canActivate(contextFor(request))).resolves.toBe(true);
     expect(jwtService.verifyAsync).toHaveBeenCalledWith('valido');
     expect(request.user).toEqual({ id: 'u1', role: UserRole.Admin });
+  });
+
+  describe('rotas com @OptionalAuth()', () => {
+    beforeEach(() => {
+      markRoute(IS_OPTIONAL_AUTH_KEY);
+    });
+
+    it('libera sem token, como anônimo', async () => {
+      const request = requestWith();
+
+      await expect(guard.canActivate(contextFor(request))).resolves.toBe(true);
+      expect(request.user).toBeUndefined();
+      expect(jwtService.verifyAsync).not.toHaveBeenCalled();
+    });
+
+    it('anexa o usuário quando o token é válido', async () => {
+      jwtService.verifyAsync.mockResolvedValue({ sub: 'u1', role: UserRole.Student });
+      const request = requestWith('Bearer valido');
+
+      await expect(guard.canActivate(contextFor(request))).resolves.toBe(true);
+      expect(request.user).toEqual({ id: 'u1', role: UserRole.Student });
+    });
+
+    it('trata token inválido ou expirado como anônimo, sem 401', async () => {
+      jwtService.verifyAsync.mockRejectedValue(new Error('jwt expired'));
+      const request = requestWith('Bearer expirado');
+
+      await expect(guard.canActivate(contextFor(request))).resolves.toBe(true);
+      expect(request.user).toBeUndefined();
+    });
+
+    it('trata payload em formato inesperado como anônimo', async () => {
+      jwtService.verifyAsync.mockResolvedValue({ sub: 'u1', role: 'superuser' });
+      const request = requestWith('Bearer estranho');
+
+      await expect(guard.canActivate(contextFor(request))).resolves.toBe(true);
+      expect(request.user).toBeUndefined();
+    });
   });
 });
