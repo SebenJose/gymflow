@@ -5,6 +5,8 @@ import type { UserRole } from './user-role.js';
 export type AuthUser = {
   id: string;
   role: UserRole;
+  /** `iat` do token, em segundos; o ActiveUserGuard o compara com o corte de sessões do usuário. */
+  issuedAt?: number;
 };
 
 /** Conteúdo assinado no token de acesso. */

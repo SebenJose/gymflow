@@ -9,14 +9,17 @@ import { IS_OPTIONAL_AUTH_KEY } from '../../common/decorators/optional-auth.deco
 import { IS_PUBLIC_KEY } from '../../common/decorators/public.decorator.js';
 import type { AuthenticatedRequest } from '../../common/types/auth-user.type.js';
 import { UsersService } from '../users/users.service.js';
+import { isSessionRevoked } from './session-validity.js';
 
 const INACTIVE_TOKEN_MESSAGE = 'Conta desativada ou inexistente. Entre novamente';
+export const REVOKED_SESSION_MESSAGE = 'Sua senha foi redefinida. Entre novamente';
 
 /**
  * Roda depois do JwtAuthGuard: o token só prova quem o usuário era ao logar. Aqui o usuário é
  * buscado no banco (uma consulta por chave primária por requisição autenticada), então um
  * token de conta desativada ou removida deixa de valer na hora, e o papel usado pelo
- * RolesGuard é o atual, não o gravado no token.
+ * RolesGuard é o atual, não o gravado no token. Também recusa o token emitido antes do corte
+ * de sessões do usuário (`sessionsValidAfter`, gravado ao redefinir a senha).
  */
 @Injectable()
 export class ActiveUserGuard implements CanActivate {
@@ -32,16 +35,18 @@ export class ActiveUserGuard implements CanActivate {
     }
 
     const user = await this.usersService.findActiveById(request.user.id);
-    if (user !== null) {
+    const revoked =
+      user !== null && isSessionRevoked(request.user.issuedAt, user.sessionsValidAfter);
+    if (user !== null && !revoked) {
       request.user = { id: user.id, role: user.role };
       return true;
     }
-    // Em rota pública ou de login opcional o token é dispensável: conta inativa segue como anônima.
+    // Em rota pública ou de login opcional o token é dispensável: sem ele, segue como anônimo.
     if (this.allowsAnonymous(context)) {
       delete request.user;
       return true;
     }
-    throw new UnauthorizedException(INACTIVE_TOKEN_MESSAGE);
+    throw new UnauthorizedException(revoked ? REVOKED_SESSION_MESSAGE : INACTIVE_TOKEN_MESSAGE);
   }
 
   private allowsAnonymous(context: ExecutionContext): boolean {

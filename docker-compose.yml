@@ -29,12 +29,29 @@ services:
       JWT_SECRET: ${JWT_SECRET:-troque-este-segredo}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
       WEB_URL: http://localhost:3000
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      SMTP_SECURE: 'false'
+      SMTP_USER: ''
+      SMTP_PASSWORD: ''
+      MAIL_FROM: GymFlow <nao-responda@gymflow.dev>
     ports:
       - '3333:3333'
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     profiles: ['full']
+
+  # Caixa de e-mail falsa para dev: recebe o SMTP na 1025 e mostra os e-mails em localhost:8025.
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    restart: unless-stopped
+    ports:
+      - '8025:8025'
+      - '1025:1025'
+    profiles: ['dev', 'full']
 
   front:
     build:
