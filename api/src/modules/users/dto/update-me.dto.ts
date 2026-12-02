@@ -1,12 +1,11 @@
 import { Transform, type TransformFnParams } from 'class-transformer';
 import { IsNotEmpty, IsString, MaxLength, MinLength, ValidateIf } from 'class-validator';
 import { MaxByteLength } from '../../../common/validation/max-byte-length.js';
-
-// Mesmos limites do RegisterDto: o perfil editado precisa continuar válido para o cadastro.
-const NAME_MAX_LENGTH = 120;
-const PASSWORD_MIN_LENGTH = 8;
-// O bcrypt ignora o que passar de 72 bytes, e acentos e emoji ocupam mais de 1 byte cada.
-const PASSWORD_MAX_BYTES = 72;
+import {
+  USER_NAME_MAX_LENGTH,
+  USER_PASSWORD_MAX_BYTES,
+  USER_PASSWORD_MIN_LENGTH,
+} from './user-constraints.js';
 
 /** Ausente = não alterar. `null` não conta como ausente: é rejeitado pelos validadores. */
 function isPresent(_dto: object, value: unknown): boolean {
@@ -25,8 +24,8 @@ export class UpdateMeDto {
   @Transform(trimString)
   @IsString({ message: 'O nome deve ser um texto' })
   @IsNotEmpty({ message: 'O nome é obrigatório' })
-  @MaxLength(NAME_MAX_LENGTH, {
-    message: `O nome deve ter no máximo ${NAME_MAX_LENGTH} caracteres`,
+  @MaxLength(USER_NAME_MAX_LENGTH, {
+    message: `O nome deve ter no máximo ${USER_NAME_MAX_LENGTH} caracteres`,
   })
   name?: string;
 
@@ -37,11 +36,11 @@ export class UpdateMeDto {
 
   @ValidateIf(isPresent)
   @IsString({ message: 'A nova senha deve ser um texto' })
-  @MinLength(PASSWORD_MIN_LENGTH, {
-    message: `A nova senha deve ter no mínimo ${PASSWORD_MIN_LENGTH} caracteres`,
+  @MinLength(USER_PASSWORD_MIN_LENGTH, {
+    message: `A nova senha deve ter no mínimo ${USER_PASSWORD_MIN_LENGTH} caracteres`,
   })
-  @MaxByteLength(PASSWORD_MAX_BYTES, {
-    message: `A nova senha deve ter no máximo ${PASSWORD_MAX_BYTES} bytes (acentos e emoji contam como mais de 1)`,
+  @MaxByteLength(USER_PASSWORD_MAX_BYTES, {
+    message: `A nova senha deve ter no máximo ${USER_PASSWORD_MAX_BYTES} bytes (acentos e emoji contam como mais de 1)`,
   })
   newPassword?: string;
 }
