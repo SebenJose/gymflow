@@ -1,0 +1,69 @@
+import { ExerciseCompletion } from '../../modules/workouts/entities/exercise-completion.entity.js';
+import { WorkoutExercise } from '../../modules/workouts/entities/workout-exercise.entity.js';
+import { Workout } from '../../modules/workouts/entities/workout.entity.js';
+import { SEED_WORKOUTS } from './seed-activities.js';
+import { pick, type SeedContext, type SeedScope } from './seed-context.js';
+import { addDays, atBusinessTime } from './seed-dates.js';
+
+const WORKOUT_TIME = '19:00';
+
+type SeedWorkout = (typeof SEED_WORKOUTS)[number];
+
+export async function seedWorkouts(context: SeedContext): Promise<void> {
+  const { manager, users } = context;
+  for (const seed of SEED_WORKOUTS) {
+    const workout = await manager.save(
+      manager.create(Workout, {
+        studentId: pick(users, seed.student).id,
+        instructorId: pick(users, seed.instructor).id,
+        name: seed.name,
+        notes: seed.notes ?? null,
+      }),
+    );
+    const exercises = await manager.save(
+      seed.exercises.map((exercise, position) =>
+        manager.create(WorkoutExercise, {
+          workoutId: workout.id,
+          position,
+          name: exercise.name,
+          sets: exercise.sets,
+          reps: exercise.reps,
+          loadKg: exercise.loadKg ?? null,
+          restSeconds: exercise.restSeconds ?? null,
+          notes: null,
+        }),
+      ),
+    );
+    await manager.save(buildCompletions(context, seed, workout, exercises));
+  }
+}
+
+/** Histórico de exercícios concluídos nos dias anteriores, com o snapshot do exercício. */
+function buildCompletions(
+  { manager, today }: SeedScope,
+  seed: SeedWorkout,
+  workout: Workout,
+  exercises: readonly WorkoutExercise[],
+): ExerciseCompletion[] {
+  return seed.completedDaysAgo.flatMap(({ daysAgo, positions }) => {
+    const day = addDays(today, -daysAgo);
+    return positions.map((position) => {
+      const exercise = exercises[position];
+      if (exercise === undefined) {
+        throw new Error(`Seed: exercício ${position} não existe em "${seed.name}"`);
+      }
+      return manager.create(ExerciseCompletion, {
+        studentId: workout.studentId,
+        workoutId: workout.id,
+        exerciseId: exercise.id,
+        workoutName: workout.name,
+        exerciseName: exercise.name,
+        sets: exercise.sets,
+        reps: exercise.reps,
+        loadKg: exercise.loadKg,
+        completedOn: day,
+        completedAt: atBusinessTime(day, WORKOUT_TIME),
+      });
+    });
+  });
+}
