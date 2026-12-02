@@ -6,6 +6,7 @@ import type { ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import { PageHeader } from '@/components/ui/page-header';
 import { useMyWorkouts } from '../hooks/use-my-workouts';
 import { useTodayCompletions } from '../hooks/use-today-completions';
 import { getCompletedExerciseIds } from '../utils/progress';
@@ -31,12 +32,10 @@ export function MyWorkoutsView(): ReactElement {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-foreground md:text-[32px]">Meus treinos</h1>
-        <p className="text-sm text-muted">
-          Fichas montadas pelo seu instrutor. Toque em uma para começar.
-        </p>
-      </header>
+      <PageHeader
+        title="Meus treinos"
+        subtitle="Fichas montadas pelo seu instrutor. Toque em uma para começar."
+      />
       {error !== undefined ? (
         <Card>
           <ErrorState message="Não foi possível carregar suas fichas" onRetry={reloadAll} />

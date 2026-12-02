@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import { PageHeader } from '@/components/ui/page-header';
 import { useStudentSearch } from '../hooks/use-student-search';
 import { useStudents } from '../hooks/use-students';
 import { StudentSearch } from './student-search';
@@ -18,14 +19,14 @@ export function StudentsView(): ReactElement {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-foreground md:text-[32px]">Meus alunos</h1>
-        {rows === undefined ? null : (
-          <p className="text-sm text-muted">
-            {rows.length} {rows.length === 1 ? 'aluno acompanhado' : 'alunos acompanhados'}
-          </p>
-        )}
-      </header>
+      <PageHeader
+        title="Meus alunos"
+        subtitle={
+          rows === undefined
+            ? undefined
+            : `${rows.length} ${rows.length === 1 ? 'aluno acompanhado' : 'alunos acompanhados'}`
+        }
+      />
       {error !== undefined ? (
         <Card>
           <ErrorState message="Não foi possível carregar os alunos" onRetry={reload} />
