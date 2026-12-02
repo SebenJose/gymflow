@@ -1,7 +1,6 @@
-import Link from 'next/link';
 import type { ReactElement } from 'react';
-import { initials } from '@/lib/format';
-import { PRIMARY_LINK_CLASSES } from '../constants/link-classes';
+import { Avatar } from '@/components/ui/avatar';
+import { LinkButton } from '@/components/ui/link-button';
 import type { StudentRow as StudentRowData } from '../utils/student-rows';
 
 const WORKOUT_COUNT_FORMATTER = new Intl.NumberFormat('pt-BR');
@@ -19,12 +18,7 @@ export function StudentRow({ row }: StudentRowProps): ReactElement {
     <tr className="border-t border-border">
       <td className="w-full max-w-0 px-3 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <span
-            aria-hidden="true"
-            className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border-strong bg-surface-2 text-xs font-semibold text-foreground sm:size-10"
-          >
-            {initials(student.name)}
-          </span>
+          <Avatar name={student.name} size="sm" bordered className="sm:size-10" />
           <div className="flex min-w-0 flex-col">
             <span className="truncate text-sm font-semibold text-foreground">{student.name}</span>
             <span className="truncate text-sm text-muted">{student.email}</span>
@@ -37,13 +31,13 @@ export function StudentRow({ row }: StudentRowProps): ReactElement {
         {countText}
       </td>
       <td className="px-3 py-3 text-right whitespace-nowrap sm:px-6">
-        <Link
+        <LinkButton
           href={`/instrutor/alunos/${student.id}`}
           aria-label={`Ver fichas de ${student.name}`}
-          className={PRIMARY_LINK_CLASSES}
+          variant="primary"
         >
           Ver fichas
-        </Link>
+        </LinkButton>
       </td>
     </tr>
   );

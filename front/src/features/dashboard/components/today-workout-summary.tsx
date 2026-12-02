@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
+import { LinkButton } from '@/components/ui/link-button';
 import { ProgressBar } from '@/features/workouts';
 import type { TodayWorkout } from '../utils/today-workout';
-import { PrimaryLinkButton } from './primary-link-button';
 
 type TodayWorkoutSummaryProps = {
   summary: TodayWorkout;
@@ -35,7 +35,9 @@ export function TodayWorkoutSummary({ summary }: TodayWorkoutSummaryProps): Reac
         />
       </div>
       <div>
-        <PrimaryLinkButton href={`/treinos/${workout.id}`}>Continuar treino</PrimaryLinkButton>
+        <LinkButton href={`/treinos/${workout.id}`} variant="primary">
+          Continuar treino
+        </LinkButton>
       </div>
     </div>
   );

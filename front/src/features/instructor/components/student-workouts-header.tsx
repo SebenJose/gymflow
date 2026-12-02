@@ -1,8 +1,7 @@
 import { Plus } from 'lucide-react';
-import Link from 'next/link';
 import type { ReactElement, Ref } from 'react';
-import { initials } from '@/lib/format';
-import { PRIMARY_LINK_CLASSES } from '../constants/link-classes';
+import { Avatar } from '@/components/ui/avatar';
+import { LinkButton } from '@/components/ui/link-button';
 import type { Student } from '../schemas/student-schema';
 
 type StudentWorkoutsHeaderProps = {
@@ -34,21 +33,13 @@ export function StudentWorkoutsHeader({
             {workoutCount} {workoutLabel} de treino
           </p>
         </div>
-        <Link
-          href={`/instrutor/fichas/nova?alunoId=${student.id}`}
-          className={PRIMARY_LINK_CLASSES}
-        >
+        <LinkButton href={`/instrutor/fichas/nova?alunoId=${student.id}`} variant="primary">
           <Plus aria-hidden="true" className="size-4" />
           Nova ficha
-        </Link>
+        </LinkButton>
       </header>
       <div className="flex min-w-0 items-center gap-4 rounded-2xl border border-border bg-surface p-5">
-        <span
-          aria-hidden="true"
-          className="flex size-12 shrink-0 items-center justify-center rounded-full border border-border-strong bg-surface-2 text-sm font-semibold text-foreground"
-        >
-          {initials(student.name)}
-        </span>
+        <Avatar name={student.name} size="xl" bordered />
         <div className="flex min-w-0 flex-col">
           <p className="truncate text-base font-semibold text-foreground">{student.name}</p>
           <p className="truncate text-sm text-muted">{student.email}</p>

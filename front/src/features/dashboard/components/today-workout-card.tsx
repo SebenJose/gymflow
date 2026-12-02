@@ -3,11 +3,11 @@ import type { ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import { LinkButton } from '@/components/ui/link-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Completion, Workout } from '@/features/workouts';
 import type { UseAsyncResult } from '@/lib/use-async';
 import { pickTodayWorkout } from '../utils/today-workout';
-import { PrimaryLinkButton } from './primary-link-button';
 import { TodayWorkoutSummary } from './today-workout-summary';
 
 type TodayWorkoutCardProps = {
@@ -62,7 +62,11 @@ export function TodayWorkoutCard({
           icon={Dumbbell}
           title="Nenhuma ficha para hoje"
           description="Seu instrutor ainda não montou uma ficha para você."
-          action={<PrimaryLinkButton href="/aulas">Ver aulas</PrimaryLinkButton>}
+          action={
+            <LinkButton href="/aulas" variant="primary">
+              Ver aulas
+            </LinkButton>
+          }
         />
       </Card>
     );
