@@ -3,7 +3,7 @@ import { workoutListSchema, type Workout } from '@/features/workouts';
 import { studentListSchema, type Student } from '../schemas/student-schema';
 
 export function listStudents(): Promise<Student[]> {
-  return api.get('/users', studentListSchema, { role: 'student' });
+  return api.get('/users', studentListSchema, { role: 'student', isActive: true });
 }
 
 // Usada pela lista de alunos para contar fichas de todos de uma vez (uma chamada só).
