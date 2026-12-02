@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -14,6 +15,9 @@ import { type UserFilter, UsersRepository } from './users.repository.js';
 
 /** Dados de uma conta nova, com a senha ainda em texto puro. */
 export type NewAccount = Pick<User, 'name' | 'email' | 'role'> & { password: string };
+
+/** Edição do próprio perfil; a troca de senha exige a senha atual. */
+export type ProfileUpdate = { name?: string; currentPassword?: string; newPassword?: string };
 
 @Injectable()
 export class UsersService {
@@ -81,6 +85,40 @@ export class UsersService {
       throw new ForbiddenException('Você não pode desativar nem rebaixar a própria conta');
     }
     return this.usersRepository.update(await this.findById(id), changes);
+  }
+
+  /**
+   * Atualiza nome e/ou senha do próprio usuário. Senha atual errada é 400, não 401: o front trata
+   * 401 como sessão expirada e deslogaria o usuário. Trocar a senha não invalida o token atual
+   * (decisão do plano: a sessão em uso continua válida até expirar).
+   */
+  async updateProfile(id: string, update: ProfileUpdate): Promise<User> {
+    const { name, currentPassword, newPassword } = update;
+    if (name === undefined && currentPassword === undefined && newPassword === undefined) {
+      throw new BadRequestException('Informe ao menos um campo para atualizar');
+    }
+    if (newPassword === undefined && currentPassword !== undefined) {
+      throw new BadRequestException('Informe a nova senha');
+    }
+    if (newPassword !== undefined && currentPassword === undefined) {
+      throw new BadRequestException('Informe a senha atual para definir uma nova senha');
+    }
+    const user = await this.usersRepository.findByIdWithPassword(id);
+    if (user === null) {
+      throw new NotFoundException('Usuário não encontrado');
+    }
+    const passwordHash =
+      newPassword === undefined || currentPassword === undefined
+        ? undefined
+        : await this.replacePassword(user, currentPassword, newPassword);
+    return this.usersRepository.updateProfile(user, { name: name?.trim(), passwordHash });
+  }
+
+  private async replacePassword(user: User, current: string, next: string): Promise<string> {
+    if (!(await this.passwordHasher.compare(current, user.passwordHash))) {
+      throw new BadRequestException('Senha atual incorreta');
+    }
+    return this.passwordHasher.hash(next);
   }
 }
 

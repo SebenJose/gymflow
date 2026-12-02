@@ -6,6 +6,7 @@ import type { AuthUser } from '../../common/types/auth-user.type.js';
 import { UserRole } from '../../common/types/user-role.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { QueryUsersDto } from './dto/query-users.dto.js';
+import { UpdateMeDto } from './dto/update-me.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 import { UserResponseDto } from './dto/user-response.dto.js';
 import { UsersService } from './users.service.js';
@@ -17,6 +18,15 @@ export class UsersController {
   @Get('me')
   async findMe(@CurrentUser() user: AuthUser): Promise<UserResponseDto> {
     return new UserResponseDto(await this.usersService.findById(user.id));
+  }
+
+  // Declarada antes de `PATCH /users/:id` para que "me" não seja lido como id.
+  @Patch('me')
+  async updateMe(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: UpdateMeDto,
+  ): Promise<UserResponseDto> {
+    return new UserResponseDto(await this.usersService.updateProfile(user.id, dto));
   }
 
   @Get()
