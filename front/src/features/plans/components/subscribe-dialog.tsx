@@ -37,7 +37,7 @@ export function SubscribeDialog({
       title={plan ? `Contratar o plano ${plan.name}?` : FALLBACK_TITLE}
       footer={
         <>
-          <Button variant="secondary" className="flex-1" onClick={onClose}>
+          <Button variant="secondary" className="flex-1" disabled={isSubmitting} onClick={onClose}>
             Voltar
           </Button>
           <Button className="flex-1" isLoading={isSubmitting} onClick={onConfirm}>
