@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { getAcademyToday, listMyCompletions, type Completion } from '@/features/workouts';
+import { listMyCompletions, type Completion } from '@/features/workouts';
+import { getAcademyToday } from '@/lib/academy-time';
 import { useAsync, type UseAsyncResult } from '@/lib/use-async';
 import type { AttendanceSummary, AttendedClass } from '../schemas/attendance-schema';
 import { getMyAttendance } from '../services/attendance-service';

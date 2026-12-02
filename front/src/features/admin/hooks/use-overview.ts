@@ -1,4 +1,4 @@
-import { getAcademyToday } from '@/features/workouts';
+import { getAcademyToday } from '@/lib/academy-time';
 import { useAsync, type UseAsyncResult } from '@/lib/use-async';
 import { getOccupancyRange } from '../lib/overview-metrics';
 import type { OverviewClass } from '../schemas/overview-class-schema';

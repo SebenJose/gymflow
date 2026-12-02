@@ -2,7 +2,7 @@
 
 import { CircleAlert, Users, Wallet, CalendarDays } from 'lucide-react';
 import type { ReactElement } from 'react';
-import { getAcademyToday } from '@/features/workouts';
+import { getAcademyToday } from '@/lib/academy-time';
 import { formatCents } from '@/lib/format';
 import { useOverview } from '../hooks/use-overview';
 import {
