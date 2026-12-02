@@ -3,18 +3,22 @@ import type { JwtService } from '@nestjs/jwt';
 import { UserRole } from '../../common/types/user-role.js';
 import type { User } from '../users/entities/user.entity.js';
 import type { UsersService } from '../users/users.service.js';
-import { AuthService } from './auth.service.js';
+import { AuthService, INACTIVE_ACCOUNT_MESSAGE } from './auth.service.js';
 import type { PasswordHasher } from './password-hasher.js';
 
 describe('AuthService', () => {
-  const storedUser = {
+  const storedFields = {
     id: 'u1',
     name: 'Ana',
     email: 'ana@gymflow.dev',
     passwordHash: 'hashed-password',
     role: UserRole.Student,
+    isActive: true,
     createdAt: new Date('2026-01-01'),
-  } as User;
+  };
+  // Entidade parcial: o AuthService só lê os campos acima.
+  const storedUser = storedFields as User;
+  const inactiveUser = { ...storedFields, isActive: false } as User;
 
   const usersService = {
     create: vi.fn<UsersService['create']>(),
@@ -42,23 +46,13 @@ describe('AuthService', () => {
   });
 
   describe('register', () => {
-    it('cria um aluno com a senha em hash e o e-mail normalizado', async () => {
-      passwordHasher.hash.mockResolvedValue('hashed-password');
+    it('cria sempre um aluno, delegando nome, e-mail e senha ao UsersService', async () => {
       usersService.create.mockResolvedValue(storedUser);
+      const dto = { name: 'Ana', email: 'ana@gymflow.dev', password: 'senha-forte' };
 
-      const result = await service.register({
-        name: '  Ana ',
-        email: ' Ana@GymFlow.dev ',
-        password: 'senha-forte',
-      });
+      const result = await service.register(dto);
 
-      expect(passwordHasher.hash).toHaveBeenCalledWith('senha-forte');
-      expect(usersService.create).toHaveBeenCalledWith({
-        name: 'Ana',
-        email: 'ana@gymflow.dev',
-        passwordHash: 'hashed-password',
-        role: UserRole.Student,
-      });
+      expect(usersService.create).toHaveBeenCalledWith({ ...dto, role: UserRole.Student });
       expect(jwtService.signAsync).toHaveBeenCalledWith({ sub: 'u1', role: UserRole.Student });
       expect(result.accessToken).toBe('signed-token');
       expect(result.user).not.toHaveProperty('passwordHash');
@@ -115,6 +109,26 @@ describe('AuthService', () => {
         service.login({ email: 'ana@gymflow.dev', password: 'errada' }),
       ).rejects.toBeInstanceOf(UnauthorizedException);
       expect(jwtService.signAsync).not.toHaveBeenCalled();
+    });
+
+    it('lança 401 com mensagem de conta desativada quando a senha confere', async () => {
+      usersService.findByEmailWithPassword.mockResolvedValue(inactiveUser);
+      passwordHasher.compare.mockResolvedValue(true);
+
+      await expect(
+        service.login({ email: 'ana@gymflow.dev', password: 'senha-forte' }),
+      ).rejects.toThrow(new UnauthorizedException(INACTIVE_ACCOUNT_MESSAGE));
+      expect(passwordHasher.compare).toHaveBeenCalledTimes(1);
+      expect(jwtService.signAsync).not.toHaveBeenCalled();
+    });
+
+    it('não revela que a conta está desativada a quem erra a senha', async () => {
+      usersService.findByEmailWithPassword.mockResolvedValue(inactiveUser);
+      passwordHasher.compare.mockResolvedValue(false);
+
+      await expect(service.login({ email: 'ana@gymflow.dev', password: 'errada' })).rejects.toThrow(
+        new UnauthorizedException('E-mail ou senha inválidos'),
+      );
     });
   });
 });

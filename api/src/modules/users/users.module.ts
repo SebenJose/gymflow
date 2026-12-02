@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { BcryptPasswordHasher, PasswordHasher } from '../auth/password-hasher.js';
 import { User } from './entities/user.entity.js';
 import { UsersController } from './users.controller.js';
 import { UsersRepository } from './users.repository.js';
@@ -8,7 +9,13 @@ import { UsersService } from './users.service.js';
 @Module({
   imports: [TypeOrmModule.forFeature([User])],
   controllers: [UsersController],
-  providers: [UsersService, UsersRepository],
-  exports: [UsersService],
+  // O hash de senha é provido aqui porque é o UsersService que cria contas (cadastro público
+  // e cadastro pelo admin); o AuthModule o recebe pelo export para conferir o login.
+  providers: [
+    UsersService,
+    UsersRepository,
+    { provide: PasswordHasher, useClass: BcryptPasswordHasher },
+  ],
+  exports: [UsersService, PasswordHasher],
 })
 export class UsersModule {}

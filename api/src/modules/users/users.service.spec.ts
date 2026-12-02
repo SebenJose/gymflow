@@ -1,86 +1,272 @@
-import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { QueryFailedError } from 'typeorm';
 import { UserRole } from '../../common/types/user-role.js';
-import type { NewUser, User } from './entities/user.entity.js';
+import type { PasswordHasher } from '../auth/password-hasher.js';
+import type { User } from './entities/user.entity.js';
 import type { UsersRepository } from './users.repository.js';
-import { UsersService } from './users.service.js';
+import { type NewAccount, UsersService } from './users.service.js';
 
 describe('UsersService', () => {
-  const newUser: NewUser = {
-    name: 'Ana',
-    email: 'ana@gymflow.dev',
-    passwordHash: 'hash',
-    role: UserRole.Student,
+  const account: NewAccount = {
+    name: '  Ana ',
+    email: ' Ana@GymFlow.dev ',
+    password: 'senha-forte',
+    role: UserRole.Instructor,
   };
+  const admin = { id: 'a1', role: UserRole.Admin };
+  const instructor = { id: 'i1', role: UserRole.Instructor };
   const repository = {
     create: vi.fn<UsersRepository['create']>(),
     findById: vi.fn<UsersRepository['findById']>(),
     findAll: vi.fn<UsersRepository['findAll']>(),
+    update: vi.fn<UsersRepository['update']>(),
+    findByIdWithPassword: vi.fn<UsersRepository['findByIdWithPassword']>(),
+    updateProfile: vi.fn<UsersRepository['updateProfile']>(),
+  };
+  const passwordHasher = {
+    hash: vi.fn<PasswordHasher['hash']>(),
+    compare: vi.fn<PasswordHasher['compare']>(),
   };
   // Só os métodos exercitados pelos testes são mockados.
-  const service = new UsersService(repository as unknown as UsersRepository);
+  const service = new UsersService(repository as unknown as UsersRepository, passwordHasher);
+
+  function storedUser(overrides: Partial<User> = {}): User {
+    // Entidade parcial: os testes só leem os campos abaixo.
+    return {
+      id: 'u1',
+      name: 'Ana',
+      email: 'ana@gymflow.dev',
+      role: UserRole.Student,
+      isActive: true,
+      ...overrides,
+    } as User;
+  }
 
   beforeEach(() => {
     vi.resetAllMocks();
+    passwordHasher.hash.mockResolvedValue('hashed-password');
   });
 
-  it('converte violação de e-mail único em 409', async () => {
-    const driverError = Object.assign(new Error('duplicate key'), { code: '23505' });
-    repository.create.mockRejectedValue(new QueryFailedError('INSERT', [], driverError));
+  describe('create', () => {
+    it('cria com o papel pedido, nome aparado, e-mail normalizado e senha em hash', async () => {
+      const user = storedUser({ role: UserRole.Instructor });
+      repository.create.mockResolvedValue(user);
 
-    await expect(service.create(newUser)).rejects.toBeInstanceOf(ConflictException);
+      await expect(service.create(account)).resolves.toBe(user);
+
+      expect(passwordHasher.hash).toHaveBeenCalledWith('senha-forte');
+      expect(repository.create).toHaveBeenCalledWith({
+        name: 'Ana',
+        email: 'ana@gymflow.dev',
+        passwordHash: 'hashed-password',
+        role: UserRole.Instructor,
+      });
+    });
+
+    it('converte violação de e-mail único em 409', async () => {
+      const driverError = Object.assign(new Error('duplicate key'), { code: '23505' });
+      repository.create.mockRejectedValue(new QueryFailedError('INSERT', [], driverError));
+
+      await expect(service.create(account)).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('repassa outros erros de banco sem alterá-los', async () => {
+      const failure = new Error('connection lost');
+      repository.create.mockRejectedValue(failure);
+
+      await expect(service.create(account)).rejects.toBe(failure);
+    });
   });
 
-  it('repassa outros erros de banco sem alterá-los', async () => {
-    const failure = new Error('connection lost');
-    repository.create.mockRejectedValue(failure);
+  describe('findById', () => {
+    it('lança 404 quando o usuário não existe', async () => {
+      repository.findById.mockResolvedValue(null);
 
-    await expect(service.create(newUser)).rejects.toBe(failure);
+      await expect(service.findById('id-inexistente')).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('retorna o usuário encontrado', async () => {
+      const user = storedUser();
+      repository.findById.mockResolvedValue(user);
+
+      await expect(service.findById('u1')).resolves.toBe(user);
+    });
   });
 
-  it('lança 404 quando o usuário não existe', async () => {
-    repository.findById.mockResolvedValue(null);
+  describe('findActiveById', () => {
+    it('retorna o usuário ativo', async () => {
+      const user = storedUser();
+      repository.findById.mockResolvedValue(user);
 
-    await expect(service.findById('id-inexistente')).rejects.toBeInstanceOf(NotFoundException);
-  });
+      await expect(service.findActiveById('u1')).resolves.toBe(user);
+    });
 
-  it('retorna o usuário encontrado', async () => {
-    const user = { id: 'u1', ...newUser } as User;
-    repository.findById.mockResolvedValue(user);
+    it('retorna null para usuário desativado', async () => {
+      repository.findById.mockResolvedValue(storedUser({ isActive: false }));
 
-    await expect(service.findById('u1')).resolves.toBe(user);
+      await expect(service.findActiveById('u1')).resolves.toBeNull();
+    });
+
+    it('retorna null para usuário inexistente', async () => {
+      repository.findById.mockResolvedValue(null);
+
+      await expect(service.findActiveById('u1')).resolves.toBeNull();
+    });
   });
 
   describe('findAll', () => {
-    const admin = { id: 'a1', role: UserRole.Admin };
-    const instructor = { id: 'i1', role: UserRole.Instructor };
-
-    it('admin lista com o filtro pedido', async () => {
+    beforeEach(() => {
       repository.findAll.mockResolvedValue([]);
+    });
 
-      await service.findAll(admin, UserRole.Instructor);
+    it('admin lista com os filtros pedidos', async () => {
+      await service.findAll(admin, { role: UserRole.Instructor, isActive: false });
 
-      expect(repository.findAll).toHaveBeenCalledWith(UserRole.Instructor);
+      expect(repository.findAll).toHaveBeenCalledWith({
+        role: UserRole.Instructor,
+        isActive: false,
+      });
     });
 
     it('admin sem filtro lista todos os papéis', async () => {
-      repository.findAll.mockResolvedValue([]);
-
       await service.findAll(admin);
 
-      expect(repository.findAll).toHaveBeenCalledWith(undefined);
+      expect(repository.findAll).toHaveBeenCalledWith({});
     });
 
-    it('instrutor só recebe alunos, mesmo sem filtro', async () => {
-      repository.findAll.mockResolvedValue([]);
+    it('instrutor só recebe alunos, mantendo o filtro de situação', async () => {
+      await service.findAll(instructor, { isActive: true });
 
-      await service.findAll(instructor);
-
-      expect(repository.findAll).toHaveBeenCalledWith(UserRole.Student);
+      expect(repository.findAll).toHaveBeenCalledWith({ role: UserRole.Student, isActive: true });
     });
 
     it('lança 403 quando o instrutor pede outro papel', () => {
-      expect(() => service.findAll(instructor, UserRole.Admin)).toThrow(ForbiddenException);
+      expect(() => service.findAll(instructor, { role: UserRole.Admin })).toThrow(
+        ForbiddenException,
+      );
+    });
+  });
+
+  describe('update', () => {
+    it('altera o papel de outro usuário', async () => {
+      const user = storedUser();
+      const updated = storedUser({ role: UserRole.Instructor });
+      repository.findById.mockResolvedValue(user);
+      repository.update.mockResolvedValue(updated);
+
+      await expect(service.update(admin, 'u1', { role: UserRole.Instructor })).resolves.toBe(
+        updated,
+      );
+      expect(repository.update).toHaveBeenCalledWith(user, { role: UserRole.Instructor });
+    });
+
+    it('desativa outro usuário', async () => {
+      const user = storedUser();
+      repository.findById.mockResolvedValue(user);
+      repository.update.mockResolvedValue(storedUser({ isActive: false }));
+
+      await service.update(admin, 'u1', { isActive: false });
+
+      expect(repository.update).toHaveBeenCalledWith(user, { isActive: false });
+    });
+
+    it('lança 404 quando o usuário não existe', async () => {
+      repository.findById.mockResolvedValue(null);
+
+      await expect(service.update(admin, 'u1', { isActive: false })).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(repository.update).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { isActive: false },
+      { role: UserRole.Instructor },
+      { role: UserRole.Admin, isActive: false },
+    ])('lança 403 quando o admin tenta se desativar ou se rebaixar (%o)', async (changes) => {
+      await expect(service.update(admin, admin.id, changes)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(repository.update).not.toHaveBeenCalled();
+    });
+
+    it('permite ao admin alterações em si mesmo que não o tiram do acesso', async () => {
+      const self = storedUser({ id: admin.id, role: UserRole.Admin });
+      repository.findById.mockResolvedValue(self);
+      repository.update.mockResolvedValue(self);
+
+      await service.update(admin, admin.id, { role: UserRole.Admin, isActive: true });
+
+      expect(repository.update).toHaveBeenCalledWith(self, {
+        role: UserRole.Admin,
+        isActive: true,
+      });
+    });
+  });
+
+  describe('updateProfile', () => {
+    const withPassword = storedUser({ passwordHash: 'stored-hash' });
+
+    beforeEach(() => {
+      repository.findByIdWithPassword.mockResolvedValue(withPassword);
+      repository.updateProfile.mockImplementation((user) => Promise.resolve(user));
+    });
+
+    it('altera só o nome, aparado, sem tocar na senha', async () => {
+      await service.updateProfile('u1', { name: '  Ana Maria ' });
+
+      expect(repository.updateProfile).toHaveBeenCalledWith(withPassword, {
+        name: 'Ana Maria',
+        passwordHash: undefined,
+      });
+      expect(passwordHasher.compare).not.toHaveBeenCalled();
+      expect(passwordHasher.hash).not.toHaveBeenCalled();
+    });
+
+    it('troca a senha quando a senha atual confere', async () => {
+      passwordHasher.compare.mockResolvedValue(true);
+
+      await service.updateProfile('u1', { currentPassword: 'antiga-1', newPassword: 'nova-senha' });
+
+      expect(passwordHasher.compare).toHaveBeenCalledWith('antiga-1', 'stored-hash');
+      expect(passwordHasher.hash).toHaveBeenCalledWith('nova-senha');
+      expect(repository.updateProfile).toHaveBeenCalledWith(withPassword, {
+        name: undefined,
+        passwordHash: 'hashed-password',
+      });
+    });
+
+    it('lança 400 (não 401) quando a senha atual está incorreta', async () => {
+      passwordHasher.compare.mockResolvedValue(false);
+
+      await expect(
+        service.updateProfile('u1', { currentPassword: 'errada', newPassword: 'nova-senha' }),
+      ).rejects.toThrow(new BadRequestException('Senha atual incorreta'));
+      expect(repository.updateProfile).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [{ newPassword: 'nova-senha' }, 'Informe a senha atual para definir uma nova senha'],
+      [{ currentPassword: 'antiga-1' }, 'Informe a nova senha'],
+      [{}, 'Informe ao menos um campo para atualizar'],
+    ])('lança 400 com %o', async (update, message) => {
+      await expect(service.updateProfile('u1', update)).rejects.toThrow(
+        new BadRequestException(message),
+      );
+      expect(repository.findByIdWithPassword).not.toHaveBeenCalled();
+    });
+
+    it('lança 404 quando o usuário não existe', async () => {
+      repository.findByIdWithPassword.mockResolvedValue(null);
+
+      await expect(service.updateProfile('u1', { name: 'Ana' })).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
     });
   });
 });

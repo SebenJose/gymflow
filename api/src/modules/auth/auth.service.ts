@@ -4,6 +4,7 @@ import type { JwtPayload } from '../../common/types/auth-user.type.js';
 import { UserRole } from '../../common/types/user-role.js';
 import { UserResponseDto } from '../users/dto/user-response.dto.js';
 import type { User } from '../users/entities/user.entity.js';
+import { normalizeEmail } from '../users/normalize-email.js';
 import { UsersService } from '../users/users.service.js';
 import { AuthResponseDto } from './dto/auth-response.dto.js';
 import type { LoginDto } from './dto/login.dto.js';
@@ -11,6 +12,7 @@ import type { RegisterDto } from './dto/register.dto.js';
 import { PasswordHasher } from './password-hasher.js';
 
 const INVALID_CREDENTIALS_MESSAGE = 'E-mail ou senha inválidos';
+export const INACTIVE_ACCOUNT_MESSAGE = 'Conta desativada. Procure a administração da academia';
 // Senha só usada para gerar o hash fictício; nenhum usuário a possui.
 const DUMMY_PASSWORD = 'gymflow-dummy-password';
 
@@ -32,9 +34,9 @@ export class AuthService implements OnModuleInit {
   /** O cadastro público cria sempre um aluno; instrutores e admins vêm do seed ou do admin. */
   async register(dto: RegisterDto): Promise<AuthResponseDto> {
     const user = await this.usersService.create({
-      name: dto.name.trim(),
-      email: normalizeEmail(dto.email),
-      passwordHash: await this.passwordHasher.hash(dto.password),
+      name: dto.name,
+      email: dto.email,
+      password: dto.password,
       role: UserRole.Student,
     });
     return this.buildResponse(user);
@@ -49,6 +51,10 @@ export class AuthService implements OnModuleInit {
     if (user === null || !isValid) {
       throw new UnauthorizedException(INVALID_CREDENTIALS_MESSAGE);
     }
+    // Só depois de a senha conferir, para não revelar a quem não a sabe que a conta existe.
+    if (!user.isActive) {
+      throw new UnauthorizedException(INACTIVE_ACCOUNT_MESSAGE);
+    }
     return this.buildResponse(user);
   }
 
@@ -62,8 +68,4 @@ export class AuthService implements OnModuleInit {
     const accessToken = await this.jwtService.signAsync(payload);
     return new AuthResponseDto(accessToken, new UserResponseDto(user));
   }
-}
-
-function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
 }
