@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import { getAcademyToday } from '@/lib/academy-time';
 import type { ApiError } from '@/lib/api-error';
 import { useAsync } from '@/lib/use-async';
-import type { DateRange } from '../lib/week';
-import { addDays, toLocalDayKey } from '../lib/week';
+import { addDays, type DateRange } from '../lib/week';
 import type { GymClass } from '../schemas/class-schema';
 import type { Instructor } from '../schemas/instructor-schema';
 import { listClasses } from '../services/classes-service';
@@ -16,7 +16,7 @@ import { useClassForm, type UseClassFormResult } from './use-class-form';
 const LIST_RANGE_DAYS = 30;
 
 function buildListRange(): DateRange {
-  const from = toLocalDayKey(new Date().toISOString());
+  const from = getAcademyToday();
   return { from, to: addDays(from, LIST_RANGE_DAYS) };
 }
 

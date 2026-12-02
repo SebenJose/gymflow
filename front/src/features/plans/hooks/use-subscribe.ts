@@ -26,12 +26,15 @@ export function useSubscribe(onSubscribed: () => void): UseSubscribeResult {
   // Trava síncrona: um segundo clique antes do render não pode disparar outra contratação.
   const isInFlight = useRef(false);
 
+  // Durante o envio o diálogo fica preso ao plano em contratação: não abre outro nem fecha.
   const select = (next: Plan): void => {
+    if (isInFlight.current) return;
     setPlan(next);
     setIsDialogOpen(true);
   };
 
   const close = (): void => {
+    if (isInFlight.current) return;
     setIsDialogOpen(false);
   };
 
