@@ -12,7 +12,8 @@ async function loadActivePlans(): Promise<Plan[]> {
   return plans.filter(isActivePlan);
 }
 
-// Só deve ser montado com sessão hidratada: GET /plans exige JWT.
+// GET /plans é público e devolve só os ativos ao visitante. O filtro fica no cliente para que
+// um admin logado (que recebe também os desativados) veja na landing só os planos ativos.
 export function useActivePlans(): UseAsyncResult<Plan[]> {
   return useAsync(loadActivePlans);
 }

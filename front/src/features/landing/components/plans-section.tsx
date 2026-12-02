@@ -1,18 +1,10 @@
-'use client';
-
 import type { ReactElement } from 'react';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useSessionStore } from '@/stores/session-store';
 import { FadeIn } from './fade-in';
 import { PlansList } from './plans-list';
-import { PlansSignupCta } from './plans-signup-cta';
 
-// Sem sessão a API recusa GET /plans (exige JWT): não há requisição, só o CTA de cadastro.
-// Antes da hidratação ainda não se sabe se há sessão: mostra um placeholder discreto.
+// GET /plans é público: visitante e usuário logado veem a mesma lista de planos ativos,
+// sem depender de a sessão ter sido hidratada.
 export function PlansSection(): ReactElement {
-  const hydrated = useSessionStore((state) => state.hydrated);
-  const isSignedIn = useSessionStore((state) => state.user !== null);
-
   return (
     <section
       id="planos"
@@ -32,9 +24,7 @@ export function PlansSection(): ReactElement {
           </h2>
           <p className="text-muted">Compare os planos e escolha o que combina com a sua rotina.</p>
         </FadeIn>
-        {!hydrated ? <Skeleton className="h-48" /> : null}
-        {hydrated && !isSignedIn ? <PlansSignupCta /> : null}
-        {hydrated && isSignedIn ? <PlansList /> : null}
+        <PlansList />
       </div>
     </section>
   );
