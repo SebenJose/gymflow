@@ -1,0 +1,56 @@
+# Pendências do gymflow
+
+Situação em 2026-12-02. Objetivo: sistema completo (front e API), fiel ao protótipo em `docs/design/gynflow.pen`, incluindo as funcionalidades que o protótipo mostra.
+
+Fora do escopo, por decisão: depoimento fictício na landing e páginas de Termos, Privacidade e FAQ.
+
+## 1. Em revisão (PR aberta)
+
+| PR  | Branch                     | Assunto                                                                   |
+| --- | -------------------------- | ------------------------------------------------------------------------- |
+| #84 | `feat/front-page-header`   | F0-T0 · `PageHeader` e títulos de 24 px                                   |
+| #85 | `feat/api-recuperar-senha` | P2 · recuperar senha por e-mail (Mailpit) e encerrar sessões ao redefinir |
+
+## 2. Começadas, sem commit (worktrees locais em `.claude/worktrees/`)
+
+| Tarefa                                                                  | Branch prevista           | Onde parou                                                                                         |
+| ----------------------------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------- |
+| P1 · dados pessoais (telefone, nascimento, CPF) e meta mensal           | `feat/api-dados-pessoais` | migration gerada e conferida; faltam os testes e2e e a definição de pronto                         |
+| P4a · unidades (multiunidade)                                           | `feat/api-unidades`       | módulo e migration criados; falta conferir a migration num banco temporário, e2e, seed de unidades |
+| F0-T1 · shell mobile (abas inferiores, cabeçalho, menu) e 403 com toast | `feat/front-shell-mobile` | `nav-config` e parte do shell feitos; falta terminar o shell, a verificação visual e os checks     |
+
+## 3. API — ainda não começadas
+
+Cada PR tem uma migration própria, gerada num banco temporário e conferida com um segundo generate ("No changes").
+
+| Onda | PR                                                               | Branch                        | Depende de                 |
+| ---- | ---------------------------------------------------------------- | ----------------------------- | -------------------------- |
+| A2   | P5 · aulas por unidade, com sala                                 | `feat/api-aulas-unidade-sala` | P4a                        |
+| A2   | P7 · ficha completa (foco, objetivo, frequência, reordenar)      | `feat/api-ficha-completa`     | —                          |
+| A2   | P8a · séries por exercício e nota do aluno                       | `feat/api-series-e-notas`     | —                          |
+| A3   | P9 · sessão de treino (iniciar, pausar, finalizar, duração)      | `feat/api-sessao-treino`      | P8a                        |
+| A3   | P12 · foto de perfil                                             | `feat/api-foto-perfil`        | P1                         |
+| A3   | P3 · cancelar reserva até 2h antes                               | `feat/api-prazo-cancelamento` | —                          |
+| A4   | P6a · matrícula na unidade e busca por CPF                       | `feat/api-matricula-unidade`  | P4a, P1                    |
+| A4   | P10 · planos: status rascunho, benefícios, "Mais popular"        | `feat/api-planos-beneficios`  | —                          |
+| A4   | P11 · avaliações físicas                                         | `feat/api-avaliacoes`         | —                          |
+| A5   | P6b · aluno troca e cancela o plano (vale no próximo vencimento) | `feat/api-troca-cancelamento` | P6a, P10                   |
+| A5   | P14 · busca global ⌘K                                            | `feat/api-busca-global`       | P1, P4a                    |
+| A6   | P15 · relatórios do admin (tendências, dicas, CSV)               | `feat/api-relatorios-admin`   | P5, P6a, P12               |
+| A7   | P13 · notificações (sino)                                        | `feat/api-notificacoes`       | P5, P6b, P7, P8a, P11, P12 |
+
+Decisões que valem para essas PRs: CPF obrigatório para contratar plano; "Mais popular" é escolhido pelo admin; redefinir a senha encerra as sessões (já na #85).
+
+## 4. Front — ainda não começadas
+
+- **F0-T2** · estados de carregamento, vazio e erro e fotos de fundo no login e no cadastro (`feat/front-estados-auth`). Começa depois da #84.
+- **F0-T3** · breadcrumbs aninhados com o título da página (`feat/front-breadcrumbs`). Começa depois da F0-T1.
+- **F1 em diante** · cada tela refeita uma vez, já igual ao protótipo e com a funcionalidade nova da API correspondente (unidades, sala, séries, sessão de treino, avaliações, notificações, busca, troca de plano, relatórios). Desvios que sobraram da #84: botões "Agendar aula"/"Começar treino" no Início; KPIs, sequência e meta no Histórico; exportar, filtros, colunas e paginação em Meus alunos; KPIs em Fichas do aluno.
+
+Toda tarefa de tela compara a captura do app com o PNG do protótipo, e a PR lista os desvios intencionais.
+
+## 5. Verificação final
+
+- Conferir 390 px sem rolagem horizontal e foco visível por teclado em todas as telas.
+- Cookie `Secure` no Safari com o compose (limitação documentada).
+- Rodar na `main` final: `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build` e `pnpm --filter @gymflow/api test:e2e`.
