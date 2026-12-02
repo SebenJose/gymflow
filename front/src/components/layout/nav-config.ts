@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   type LucideIcon,
   User,
+  UserCog,
   Users,
 } from 'lucide-react';
 import { USER_ROLES, type UserRole } from '@/lib/roles';
@@ -39,6 +40,7 @@ export const NAV_ITEMS: Record<UserRole, readonly NavItem[]> = {
     { label: 'Visão geral', href: '/admin', icon: LayoutDashboard },
     { label: 'Planos', href: '/admin/planos', icon: CreditCard },
     { label: 'Matrículas', href: '/admin/matriculas', icon: IdCard },
+    { label: 'Usuários', href: '/admin/usuarios', icon: UserCog },
     { label: 'Aulas', href: '/equipe/aulas', icon: CalendarDays },
     { label: 'Perfil', href: '/perfil', icon: User },
   ],
