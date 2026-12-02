@@ -6,6 +6,7 @@ import request, { type Response } from 'supertest';
 import { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../../src/app.module.js';
+import { SESSION_COOKIE_NAME } from '../../src/common/http/session-cookie.js';
 import { UserRole } from '../../src/common/types/user-role.js';
 import { AUTH_THROTTLER_OPTIONS } from '../../src/modules/auth/auth-throttle.js';
 import { PasswordHasher } from '../../src/modules/auth/password-hasher.js';
@@ -14,7 +15,7 @@ import { assertTestDatabase } from './e2e-database.js';
 
 export type ResponseBody = {
   success: boolean;
-  data: Record<string, unknown> & { accessToken?: unknown; user?: unknown };
+  data: Record<string, unknown> & { user?: unknown };
   error: { statusCode: number; message: string; details?: string[] };
 };
 
@@ -102,11 +103,33 @@ export async function login(
     .post('/auth/login')
     .send({ email, password })
     .expect(200);
-  const token = bodyOf(response).data.accessToken;
-  if (typeof token !== 'string') {
-    throw new Error('login sem accessToken');
+  return sessionTokenOf(response);
+}
+
+/** Linha `Set-Cookie` que grava (ou apaga) o cookie de sessão; erro se a resposta não a tiver. */
+export function sessionSetCookieOf(response: Response): string {
+  const line = response
+    .get('Set-Cookie')
+    ?.find((cookie) => cookie.startsWith(`${SESSION_COOKIE_NAME}=`));
+  if (line === undefined) {
+    throw new Error(`resposta sem o cookie ${SESSION_COOKIE_NAME}`);
+  }
+  return line;
+}
+
+/** JWT gravado no cookie de sessão; as suítes o usam como Bearer ou de volta no cookie. */
+export function sessionTokenOf(response: Response): string {
+  const [pair = ''] = sessionSetCookieOf(response).split(';');
+  const token = pair.slice(`${SESSION_COOKIE_NAME}=`.length);
+  if (token === '') {
+    throw new Error('cookie de sessão sem token');
   }
   return token;
+}
+
+/** Valor do cabeçalho `Cookie` de uma requisição autenticada só pelo cookie de sessão. */
+export function sessionCookie(token: string): string {
+  return `${SESSION_COOKIE_NAME}=${token}`;
 }
 
 export async function registerStudent(

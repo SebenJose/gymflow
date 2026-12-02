@@ -1,14 +1,35 @@
 import { INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { UserRole } from '../src/common/types/user-role.js';
 import { AUTH_THROTTLE_LIMIT, AUTH_THROTTLE_MESSAGE } from '../src/modules/auth/auth-throttle.js';
-import { ADMIN, bodyOf, createE2eApp, login as loginAs } from './support/e2e-app.js';
+import { expiresInToMs } from '../src/modules/auth/jwt-expires-in.js';
+import { SESSION_COOKIE_NAME } from '../src/common/http/session-cookie.js';
+import {
+  ADMIN,
+  bodyOf,
+  createE2eApp,
+  login as loginAs,
+  sessionCookie,
+  sessionSetCookieOf,
+  sessionTokenOf,
+} from './support/e2e-app.js';
 
 const SAO_PAULO_UTC_OFFSET_MINUTES = 180;
 const ONE_MINUTE_MS = 60_000;
 const PASSWORD_MAX_BYTES = 72;
 const STUDENT = { name: 'Ana Aluna', email: 'ana@gymflow.dev', password: 'senha-forte-123' };
+const MS_PER_SECOND = 1000;
+
+/** Confere os atributos de segurança do cookie de sessão gravado na resposta. */
+function expectSessionCookieAttributes(setCookie: string): void {
+  expect(setCookie).toMatch(/; HttpOnly(;|$)/);
+  expect(setCookie).toMatch(/; SameSite=Lax(;|$)/);
+  expect(setCookie).toMatch(/; Path=\/api(;|$)/);
+  // Fora de produção (o e2e roda com NODE_ENV=test ou development) o cookie não exige HTTPS.
+  expect(setCookie).not.toMatch(/; Secure(;|$)/);
+}
 
 describe('Auth e usuários (e2e)', () => {
   let app: INestApplication<App>;
@@ -36,7 +57,8 @@ describe('Auth e usuários (e2e)', () => {
         success: true,
         data: { user: { email: STUDENT.email, role: UserRole.Student } },
       });
-      expect(typeof bodyOf(response).data.accessToken).toBe('string');
+      expect(bodyOf(response).data).not.toHaveProperty('accessToken');
+      expectSessionCookieAttributes(sessionSetCookieOf(response));
       expect(bodyOf(response).data.user).not.toHaveProperty('passwordHash');
       expect(bodyOf(response).data.user).not.toHaveProperty('password');
     });
@@ -68,8 +90,24 @@ describe('Auth e usuários (e2e)', () => {
   });
 
   describe('POST /auth/login', () => {
-    it('200 retorna o token com credenciais válidas', async () => {
-      await expect(login(STUDENT.email, STUDENT.password)).resolves.toEqual(expect.any(String));
+    it('200 grava a sessão em cookie httpOnly e devolve só o usuário', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send({ email: STUDENT.email, password: STUDENT.password })
+        .expect(200);
+
+      expect(response.body).toMatchObject({
+        success: true,
+        data: { user: { email: STUDENT.email } },
+      });
+      expect(Object.keys(bodyOf(response).data)).toEqual(['user']);
+      const setCookie = sessionSetCookieOf(response);
+      expectSessionCookieAttributes(setCookie);
+      // O cookie vence junto com o token (JWT_EXPIRES_IN muda entre o .env e o CI).
+      const expiresIn = app.get(ConfigService).getOrThrow<string>('JWT_EXPIRES_IN');
+      const maxAgeSeconds = Math.floor(expiresInToMs(expiresIn) / MS_PER_SECOND);
+      expect(setCookie).toMatch(new RegExp(`; Max-Age=${maxAgeSeconds}(;|$)`));
+      expect(sessionTokenOf(response)).toMatch(/^[\w-]+\.[\w-]+\.[\w-]+$/);
     });
 
     it('401 com senha errada', async () => {
@@ -122,6 +160,57 @@ describe('Auth e usuários (e2e)', () => {
 
       const createdAt = Date.parse(String(bodyOf(response).data.createdAt));
       expect(Math.abs(Date.now() - createdAt)).toBeLessThan(ONE_MINUTE_MS);
+    });
+  });
+
+  describe('Sessão em cookie', () => {
+    it('200 em GET /users/me só com o cookie de sessão', async () => {
+      const token = await login(STUDENT.email, STUDENT.password);
+
+      const response = await request(app.getHttpServer())
+        .get('/users/me')
+        .set('Cookie', sessionCookie(token))
+        .expect(200);
+
+      expect(bodyOf(response).data).toMatchObject({ email: STUDENT.email });
+    });
+
+    it('401 com cookie de sessão inválido, mesmo com Bearer válido junto', async () => {
+      const token = await login(STUDENT.email, STUDENT.password);
+
+      await request(app.getHttpServer())
+        .get('/users/me')
+        .set('Cookie', sessionCookie('token-falso'))
+        .set('Authorization', `Bearer ${token}`)
+        .expect(401);
+    });
+
+    it('Bearer continua aceito para clientes de API', async () => {
+      const token = await login(STUDENT.email, STUDENT.password);
+
+      await request(app.getHttpServer())
+        .get('/users/me')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+    });
+
+    it('204 no logout, que expira o cookie; depois, sem cookie, 401', async () => {
+      const token = await login(STUDENT.email, STUDENT.password);
+
+      const response = await request(app.getHttpServer())
+        .post('/auth/logout')
+        .set('Cookie', sessionCookie(token))
+        .expect(204);
+
+      const setCookie = sessionSetCookieOf(response);
+      expect(setCookie.startsWith(`${SESSION_COOKIE_NAME}=;`)).toBe(true);
+      expect(setCookie).toMatch(/; Expires=Thu, 01 Jan 1970 00:00:00 GMT(;|$)/);
+      expectSessionCookieAttributes(setCookie);
+      await request(app.getHttpServer()).get('/users/me').expect(401);
+    });
+
+    it('204 no logout mesmo sem sessão aberta', async () => {
+      await request(app.getHttpServer()).post('/auth/logout').expect(204);
     });
   });
 
