@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { ReactElement, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
-export type LinkButtonVariant = 'primary' | 'secondary';
+export type LinkButtonVariant = 'primary' | 'secondary' | 'ghost';
 
 type LinkButtonProps = {
   href: string;
@@ -19,6 +19,7 @@ const BASE_CLASSES =
 const VARIANT_CLASSES: Record<LinkButtonVariant, string> = {
   primary: 'bg-primary text-primary-foreground hover:bg-primary/90',
   secondary: 'border border-border-strong bg-surface text-foreground hover:bg-surface-2',
+  ghost: 'text-foreground hover:bg-surface',
 };
 
 export function LinkButton({

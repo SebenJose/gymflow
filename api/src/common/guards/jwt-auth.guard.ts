@@ -79,7 +79,15 @@ export class JwtAuthGuard implements CanActivate {
     } catch {
       return undefined;
     }
-    return isJwtPayload(payload) ? { id: payload.sub, role: payload.role } : undefined;
+    if (!isJwtPayload(payload)) {
+      return undefined;
+    }
+    const issuedAt = issuedAtOf(payload);
+    return {
+      id: payload.sub,
+      role: payload.role,
+      ...(issuedAt === undefined ? {} : { issuedAt }),
+    };
   }
 }
 
@@ -104,4 +112,9 @@ function isJwtPayload(value: unknown): value is JwtPayload {
     'role' in value &&
     isUserRole(value.role)
   );
+}
+
+/** `iat` (segundos) que o `jsonwebtoken` grava ao assinar; ausente se o token não o tiver. */
+function issuedAtOf(payload: object): number | undefined {
+  return 'iat' in payload && typeof payload.iat === 'number' ? payload.iat : undefined;
 }

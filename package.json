@@ -12,6 +12,7 @@
     "test": "pnpm -r run test",
     "db:up": "docker compose up -d db",
     "db:down": "docker compose down",
+    "mail:up": "docker compose --profile dev up -d mailpit",
     "seed": "pnpm --filter @gymflow/api seed",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
