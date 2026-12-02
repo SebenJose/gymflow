@@ -11,3 +11,10 @@ export const profileSchema = z.object({
 });
 
 export type Profile = z.infer<typeof profileSchema>;
+
+// Corpo de PATCH /users/me: só os campos que mudaram. A API rejeita campos fora desta lista.
+export type ProfileUpdate = {
+  name?: string;
+  currentPassword?: string;
+  newPassword?: string;
+};

@@ -1,5 +1,7 @@
+import { Pencil } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Avatar } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { formatDate } from '@/lib/format';
 import { ROLE_LABEL } from '@/lib/roles';
@@ -7,10 +9,11 @@ import type { Profile } from '../schemas/profile-schema';
 
 type ProfileCardProps = {
   profile: Profile;
+  onEdit: () => void;
 };
 
 // Nome e e-mail longos quebram linha em vez de cortar: o dado precisa ser legível por inteiro.
-export function ProfileCard({ profile }: ProfileCardProps): ReactElement {
+export function ProfileCard({ profile, onEdit }: ProfileCardProps): ReactElement {
   const fields = [
     { label: 'Nome completo', value: profile.name },
     { label: 'E-mail', value: profile.email },
@@ -35,6 +38,12 @@ export function ProfileCard({ profile }: ProfileCardProps): ReactElement {
           </div>
         ))}
       </dl>
+      <div className="flex justify-end">
+        <Button variant="secondary" onClick={onEdit}>
+          <Pencil aria-hidden="true" className="size-4" />
+          Editar perfil
+        </Button>
+      </div>
     </Card>
   );
 }
