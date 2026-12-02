@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
+import { Avatar } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
-import { formatDate, initials } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import { ROLE_LABEL } from '@/lib/roles';
 import type { Profile } from '../schemas/profile-schema';
 
@@ -20,12 +21,7 @@ export function ProfileCard({ profile }: ProfileCardProps): ReactElement {
   return (
     <Card className="flex flex-col gap-8">
       <div className="flex items-center gap-4">
-        <span
-          aria-hidden="true"
-          className="flex size-16 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xl font-semibold text-foreground"
-        >
-          {initials(profile.name)}
-        </span>
+        <Avatar name={profile.name} size="lg" />
         <div className="min-w-0">
           <h2 className="text-lg font-semibold break-words text-foreground">{profile.name}</h2>
           <p className="text-sm text-muted">{ROLE_LABEL[profile.role]}</p>
