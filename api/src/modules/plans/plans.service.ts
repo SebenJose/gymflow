@@ -20,18 +20,18 @@ const PLAN_IN_USE_MESSAGE = 'O plano possui matrículas e não pode ser removido
 export class PlansService {
   constructor(private readonly plansRepository: PlansRepository) {}
 
-  /** Quem não é admin só vê os planos disponíveis para contratação. */
-  findAll(user: AuthUser, includeInactive: boolean): Promise<Plan[]> {
-    if (includeInactive && user.role !== UserRole.Admin) {
+  /** Quem não é admin (inclusive o visitante anônimo) só vê os planos disponíveis. */
+  findAll(user: AuthUser | undefined, includeInactive: boolean): Promise<Plan[]> {
+    if (includeInactive && !isAdmin(user)) {
       throw new ForbiddenException('Apenas administradores veem planos desativados');
     }
     return this.plansRepository.findAll(!includeInactive);
   }
 
   /** Plano desativado é tratado como inexistente para quem não é admin. */
-  async findOne(user: AuthUser, id: string): Promise<Plan> {
+  async findOne(user: AuthUser | undefined, id: string): Promise<Plan> {
     const plan = await this.plansRepository.findById(id);
-    if (plan === null || (!plan.isActive && user.role !== UserRole.Admin)) {
+    if (plan === null || (!plan.isActive && !isAdmin(user))) {
       throw new NotFoundException(PLAN_NOT_FOUND_MESSAGE);
     }
     return plan;
@@ -73,4 +73,8 @@ export class PlansService {
       throw error;
     }
   }
+}
+
+function isAdmin(user: AuthUser | undefined): boolean {
+  return user?.role === UserRole.Admin;
 }

@@ -50,6 +50,18 @@ describe('PlansService', () => {
       expect(() => service.findAll(student, true)).toThrow(ForbiddenException);
       expect(repository.findAll).not.toHaveBeenCalled();
     });
+
+    it('visitante anônimo lista só os ativos', async () => {
+      repository.findAll.mockResolvedValue([activePlan]);
+
+      await expect(service.findAll(undefined, false)).resolves.toEqual([activePlan]);
+      expect(repository.findAll).toHaveBeenCalledWith(true);
+    });
+
+    it('lança 403 quando o visitante anônimo pede os desativados', () => {
+      expect(() => service.findAll(undefined, true)).toThrow(ForbiddenException);
+      expect(repository.findAll).not.toHaveBeenCalled();
+    });
   });
 
   describe('findOne', () => {
@@ -63,6 +75,18 @@ describe('PlansService', () => {
       repository.findById.mockResolvedValue(inactivePlan);
 
       await expect(service.findOne(student, 'p2')).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('esconde plano desativado do visitante anônimo', async () => {
+      repository.findById.mockResolvedValue(inactivePlan);
+
+      await expect(service.findOne(undefined, 'p2')).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('mostra plano ativo ao visitante anônimo', async () => {
+      repository.findById.mockResolvedValue(activePlan);
+
+      await expect(service.findOne(undefined, 'p1')).resolves.toBe(activePlan);
     });
 
     it('mostra plano desativado ao admin', async () => {

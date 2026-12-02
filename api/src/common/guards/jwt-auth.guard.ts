@@ -6,13 +6,20 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
+import { IS_OPTIONAL_AUTH_KEY } from '../decorators/optional-auth.decorator.js';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
 import type { AuthenticatedRequest, AuthUser, JwtPayload } from '../types/auth-user.type.js';
 import { isUserRole } from '../types/user-role.js';
 
 const BEARER_PREFIX = 'Bearer ';
+const MISSING_TOKEN_MESSAGE = 'Token de acesso ausente';
+const INVALID_TOKEN_MESSAGE = 'Token de acesso inválido ou expirado';
 
-/** Exige um token JWT válido em toda rota que não for marcada com `@Public()`. */
+/**
+ * Exige um token JWT válido em toda rota que não for marcada com `@Public()`.
+ * Em rotas `@OptionalAuth()`, anexa o usuário se o token for válido e, caso contrário,
+ * deixa o acesso seguir como anônimo.
+ */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(
@@ -21,37 +28,62 @@ export class JwtAuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const isPublic = this.reflector.getAllAndOverride<boolean | undefined>(IS_PUBLIC_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
-    if (isPublic === true) {
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+
+    if (this.hasMetadata(context, IS_OPTIONAL_AUTH_KEY)) {
+      const user = await this.tryAuthenticate(request);
+      if (user !== undefined) {
+        request.user = user;
+      }
+      return true;
+    }
+    if (this.hasMetadata(context, IS_PUBLIC_KEY)) {
       return true;
     }
 
-    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    const header = request.headers.authorization;
-    if (header === undefined || !header.startsWith(BEARER_PREFIX)) {
-      throw new UnauthorizedException('Token de acesso ausente');
+    const token = bearerToken(request);
+    if (token === undefined) {
+      throw new UnauthorizedException(MISSING_TOKEN_MESSAGE);
     }
-
-    request.user = await this.verify(header.slice(BEARER_PREFIX.length));
+    const user = await this.verify(token);
+    if (user === undefined) {
+      throw new UnauthorizedException(INVALID_TOKEN_MESSAGE);
+    }
+    request.user = user;
     return true;
   }
 
-  private async verify(token: string): Promise<AuthUser> {
+  private hasMetadata(context: ExecutionContext, key: string): boolean {
+    const value = this.reflector.getAllAndOverride<boolean | undefined>(key, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    return value === true;
+  }
+
+  /** Um token ruim numa rota de auth opcional não é erro: o visitante só perde a identidade. */
+  private async tryAuthenticate(request: AuthenticatedRequest): Promise<AuthUser | undefined> {
+    const token = bearerToken(request);
+    return token === undefined ? undefined : this.verify(token);
+  }
+
+  private async verify(token: string): Promise<AuthUser | undefined> {
     let payload: unknown;
     try {
       payload = await this.jwtService.verifyAsync<object>(token);
     } catch {
-      throw new UnauthorizedException('Token de acesso inválido ou expirado');
+      return undefined;
     }
-
-    if (!isJwtPayload(payload)) {
-      throw new UnauthorizedException('Token de acesso inválido ou expirado');
-    }
-    return { id: payload.sub, role: payload.role };
+    return isJwtPayload(payload) ? { id: payload.sub, role: payload.role } : undefined;
   }
+}
+
+function bearerToken(request: AuthenticatedRequest): string | undefined {
+  const header = request.headers.authorization;
+  if (header === undefined || !header.startsWith(BEARER_PREFIX)) {
+    return undefined;
+  }
+  return header.slice(BEARER_PREFIX.length);
 }
 
 function isJwtPayload(value: unknown): value is JwtPayload {
