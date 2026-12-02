@@ -2,29 +2,17 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ApiError } from '@/lib/api-error';
+import { toErrorMessage } from '@/lib/error-message';
 import { useAsync } from '@/lib/use-async';
 import { toast } from '@/stores/toast-store';
 import type { Plan } from '../schemas/plan-schema';
 import { listAllPlans, updatePlan } from '../services/plans-admin-service';
-import { toErrorMessage } from '@/lib/error-message';
+import { mergeSavedPlans, type PlansSnapshot, type SavedPlan } from '../utils/merge-saved-plans';
 import { usePlanDeletion, type UsePlanDeletionResult } from './use-plan-deletion';
 import { usePlanForm, type UsePlanFormResult } from './use-plan-form';
 
 const TOGGLE_FALLBACK_MESSAGE = 'Não foi possível alterar a situação do plano.';
 const TOGGLE_ERROR_TITLE = 'Não foi possível alterar o plano';
-
-// Cada carga leva o número da requisição que a pediu (ordem de envio, não de chegada).
-type PlansSnapshot = {
-  requestedSeq: number;
-  plans: Plan[];
-};
-
-// Plano salvo por id. `savedAfterRequest` é o número da última carga pedida até o salvamento:
-// só uma carga pedida depois disso (que já reflete o salvamento) pode substituí-lo.
-type SavedPlan = {
-  plan: Plan;
-  savedAfterRequest: number;
-};
 
 export type UsePlansAdminResult = {
   plans: Plan[] | undefined;
@@ -76,18 +64,13 @@ export function usePlansAdmin(onDeleted: (planId: string) => void): UsePlansAdmi
 
   const plans = useMemo(() => {
     if (snapshot === undefined) return undefined;
-    return snapshot.plans
-      .map((plan) => {
-        const saved = savedById.get(plan.id);
-        const isOverridden =
-          saved !== undefined && saved.savedAfterRequest >= snapshot.requestedSeq;
-        return isOverridden ? saved.plan : plan;
-      })
-      .filter((plan) => !removedIds.has(plan.id));
+    return mergeSavedPlans(snapshot, savedById, removedIds);
   }, [snapshot, savedById, removedIds]);
 
+  // Enquanto o diálogo do plano salva, o switch não grava de novo: duas gravações em voo sobre o mesmo plano
+  // chegariam fora de ordem. Pelo mesmo motivo o botão Editar fica desabilitado durante a alternância.
   const toggleActive = async (plan: Plan): Promise<void> => {
-    if (togglingRef.current.has(plan.id)) return;
+    if (form.isSaving || togglingRef.current.has(plan.id)) return;
     togglingRef.current.add(plan.id);
     setTogglingIds((previous) => new Set(previous).add(plan.id));
     try {
