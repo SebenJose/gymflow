@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
-import { getAcademyToday } from '@/features/workouts';
+import { getAcademyToday } from '@/lib/academy-time';
 import { useListFocus } from '../hooks/use-list-focus';
 import { useSubscriptionActions } from '../hooks/use-subscription-actions';
 import { useSubscriptionsAdmin } from '../hooks/use-subscriptions-admin';
