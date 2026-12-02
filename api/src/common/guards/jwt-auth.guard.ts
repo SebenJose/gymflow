@@ -8,6 +8,8 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { IS_OPTIONAL_AUTH_KEY } from '../decorators/optional-auth.decorator.js';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
+import { readCookie } from '../http/cookies.js';
+import { SESSION_COOKIE_NAME } from '../http/session-cookie.js';
 import type { AuthenticatedRequest, AuthUser, JwtPayload } from '../types/auth-user.type.js';
 import { isUserRole } from '../types/user-role.js';
 
@@ -16,6 +18,9 @@ const MISSING_TOKEN_MESSAGE = 'Token de acesso ausente';
 const INVALID_TOKEN_MESSAGE = 'Token de acesso inválido ou expirado';
 
 /**
+ * O token vem do cookie de sessão `httpOnly` (front) ou, na falta dele, do cabeçalho
+ * `Authorization: Bearer` (clientes de API e ferramentas). Com os dois, vale o cookie.
+ *
  * Exige um token JWT válido em toda rota que não for marcada com `@Public()`.
  * Em rotas `@OptionalAuth()`, anexa o usuário se o token for válido e, caso contrário,
  * deixa o acesso seguir como anônimo.
@@ -41,7 +46,7 @@ export class JwtAuthGuard implements CanActivate {
       return true;
     }
 
-    const token = bearerToken(request);
+    const token = accessTokenOf(request);
     if (token === undefined) {
       throw new UnauthorizedException(MISSING_TOKEN_MESSAGE);
     }
@@ -63,7 +68,7 @@ export class JwtAuthGuard implements CanActivate {
 
   /** Um token ruim numa rota de auth opcional não é erro: o visitante só perde a identidade. */
   private async tryAuthenticate(request: AuthenticatedRequest): Promise<AuthUser | undefined> {
-    const token = bearerToken(request);
+    const token = accessTokenOf(request);
     return token === undefined ? undefined : this.verify(token);
   }
 
@@ -76,6 +81,10 @@ export class JwtAuthGuard implements CanActivate {
     }
     return isJwtPayload(payload) ? { id: payload.sub, role: payload.role } : undefined;
   }
+}
+
+function accessTokenOf(request: AuthenticatedRequest): string | undefined {
+  return readCookie(request.headers.cookie, SESSION_COOKIE_NAME) ?? bearerToken(request);
 }
 
 function bearerToken(request: AuthenticatedRequest): string | undefined {

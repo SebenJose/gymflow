@@ -50,6 +50,10 @@ pnpm dev            # front em :3000 e api em :3333/api
 
 `pnpm test` roda os testes unitários. `pnpm --filter @gymflow/api test:e2e` (com `pnpm db:up`) usa um banco próprio, `gymflow_test`, criado automaticamente e esvaziado a cada suíte; o banco de desenvolvimento não é tocado. Para usar outro, defina `E2E_DATABASE_URL` no ambiente ou no `.env` da raiz (o ambiente tem prioridade; o nome precisa terminar em `_test`).
 
+### Autenticação
+
+`POST /api/auth/login` e `POST /api/auth/register` devolvem `{ user }` e gravam o JWT no cookie `gymflow_session` (`HttpOnly`, `SameSite=Lax`, `Path=/api`, `Secure` só com `NODE_ENV=production`), que expira junto com o token (`JWT_EXPIRES_IN`). O front envia o cookie com `credentials: 'include'`; o CORS só aceita a origem `WEB_URL`. `POST /api/auth/logout` (204) apaga o cookie. Clientes de API e ferramentas podem usar `Authorization: Bearer <token>` no lugar do cookie (o token é o valor do `Set-Cookie`); se os dois vierem, vale o cookie.
+
 ### Dados de exemplo
 
 Com o banco vazio, `pnpm seed` cria planos, matrículas com mensalidades (pagas, pendentes e uma em atraso), fichas de treino, exercícios concluídos, aulas passadas e futuras (uma lotada) e presenças registradas. As datas são relativas ao dia em que o seed roda. Se o banco já tiver usuários, o seed não altera nada.
