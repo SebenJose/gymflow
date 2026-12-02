@@ -7,5 +7,5 @@ export { useMyWorkouts } from './hooks/use-my-workouts';
 export { useTodayCompletions } from './hooks/use-today-completions';
 export { MyWorkoutsView } from './components/my-workouts-view';
 export { WorkoutSessionView } from './components/workout-session-view';
-export { listMyCompletions } from './services/completions-service';
+export { listMyCompletions, listStudentCompletions } from './services/completions-service';
 export { useAcademyToday } from './hooks/use-academy-today';
