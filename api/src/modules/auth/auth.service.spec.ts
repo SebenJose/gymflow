@@ -55,6 +55,7 @@ describe('AuthService', () => {
       expect(usersService.create).toHaveBeenCalledWith({ ...dto, role: UserRole.Student });
       expect(jwtService.signAsync).toHaveBeenCalledWith({ sub: 'u1', role: UserRole.Student });
       expect(result.accessToken).toBe('signed-token');
+      expect(result.user).toMatchObject({ id: 'u1', email: 'ana@gymflow.dev' });
       expect(result.user).not.toHaveProperty('passwordHash');
     });
   });

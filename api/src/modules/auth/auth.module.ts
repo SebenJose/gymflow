@@ -11,6 +11,7 @@ import { AUTH_THROTTLER_OPTIONS } from './auth-throttle.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { parseExpiresIn } from './jwt-expires-in.js';
+import { SessionCookie } from './session-cookie.js';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { parseExpiresIn } from './jwt-expires-in.js';
   controllers: [AuthController],
   providers: [
     AuthService,
+    SessionCookie,
     // A ordem importa: o JWT identifica o usuário, o ActiveUserGuard confere no banco que ele
     // segue ativo (e com qual papel) e só então o RolesGuard checa o papel.
     { provide: APP_GUARD, useClass: JwtAuthGuard },

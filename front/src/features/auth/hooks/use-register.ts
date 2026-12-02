@@ -16,7 +16,7 @@ export type UseRegisterResult = {
 
 export function useRegister(): UseRegisterResult {
   const router = useRouter();
-  const setSession = useSessionStore((state) => state.setSession);
+  const signIn = useSessionStore((state) => state.signIn);
   const [serverError, setServerError] = useState<AuthFormError | undefined>(undefined);
   const form = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
@@ -30,7 +30,7 @@ export function useRegister(): UseRegisterResult {
     setServerError(undefined);
     try {
       const session = await register(values);
-      setSession(session.accessToken, session.user);
+      signIn(session.user);
       router.replace(ROLE_HOME[session.user.role]);
     } catch (cause: unknown) {
       setServerError(toAuthFormError(cause));

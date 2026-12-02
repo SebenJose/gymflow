@@ -1,28 +1,22 @@
 import { z } from 'zod';
 import { api } from '@/lib/api-client';
 import { ApiError } from '@/lib/api-error';
-import { USER_ROLES } from '@/lib/roles';
+import { sessionUserSchema } from '@/stores/session-store';
 import type { LoginInput } from '../schemas/login-schema';
 import type { RegisterInput } from '../schemas/register-schema';
 
 const LOGIN_PATH = '/auth/login';
 const REGISTER_PATH = '/auth/register';
+const LOGOUT_PATH = '/auth/logout';
 
 const UNEXPECTED_ERROR_MESSAGE = 'Não foi possível concluir. Tente novamente.';
 const INVALID_CREDENTIALS_MESSAGE = 'E-mail ou senha incorretos. Confira e tente de novo.';
 const EMAIL_IN_USE_MESSAGE = 'Este e-mail já está cadastrado.';
 const INVALID_DATA_MESSAGE = 'Revise os dados informados.';
 
-const authUserSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  email: z.string(),
-  role: z.enum(USER_ROLES),
-});
-
+// O JWT vai no cookie httpOnly da resposta: o corpo traz só o usuário.
 const authResponseSchema = z.object({
-  accessToken: z.string(),
-  user: authUserSchema,
+  user: sessionUserSchema,
 });
 
 export type AuthResponse = z.infer<typeof authResponseSchema>;
@@ -38,6 +32,11 @@ export function login(input: LoginInput): Promise<AuthResponse> {
 
 export function register(input: RegisterInput): Promise<AuthResponse> {
   return api.post(REGISTER_PATH, authResponseSchema, input);
+}
+
+// A API limpa o cookie e responde 204. Quem chama decide o que fazer se falhar.
+export function logout(): Promise<void> {
+  return api.post(LOGOUT_PATH, z.undefined());
 }
 
 // Traduz o erro da API para a mensagem exibida no formulário. Erros de rede (status 0) e

@@ -3,7 +3,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import { ErrorState } from '@/components/ui/error-state';
 import { AppShell } from './app-shell';
-import { useSessionValidation } from './use-session-validation';
+import { useSessionValidation } from '@/lib/use-session-validation';
 
 type SessionGateProps = {
   children: ReactNode;
