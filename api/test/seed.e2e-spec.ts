@@ -52,6 +52,20 @@ describe('Seed (e2e)', () => {
     await loginAs('carla@gymflow.dev');
   });
 
+  it('cria duas unidades, a principal como padrão, e liga os instrutores', async () => {
+    const units = await http().get('/units').expect(200);
+    expect(bodyOf(units).data).toMatchObject([
+      { name: 'Unidade Principal', isDefault: true },
+      { name: 'Unidade Centro', isDefault: false },
+    ]);
+
+    const carlaUnits = await http()
+      .get('/users/me/units')
+      .set(...auth(await loginAs('carla@gymflow.dev')))
+      .expect(200);
+    expect(bodyOf(carlaUnits).data).toHaveLength(2);
+  });
+
   it('lista só os planos ativos para o aluno', async () => {
     const response = await http()
       .get('/plans')
