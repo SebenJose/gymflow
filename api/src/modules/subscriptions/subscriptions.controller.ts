@@ -5,6 +5,7 @@ import { Roles } from '../../common/decorators/roles.decorator.js';
 import type { AuthUser } from '../../common/types/auth-user.type.js';
 import { UserRole } from '../../common/types/user-role.js';
 import { AdminSubscriptionResponseDto } from './dto/admin-subscription-response.dto.js';
+import { ChangePlanDto } from './dto/change-plan.dto.js';
 import { CreateSubscriptionDto } from './dto/create-subscription.dto.js';
 import { DEFAULT_PAGE_SIZE, PageSubscriptionsDto } from './dto/page-subscriptions.dto.js';
 import { QuerySubscriptionsDto } from './dto/query-subscriptions.dto.js';
@@ -79,5 +80,16 @@ export class SubscriptionsController {
     @Body() dto: UpdateSubscriptionStatusDto,
   ): Promise<SubscriptionResponseDto> {
     return toResponse(await this.subscriptionsService.changeStatus(id, dto.status));
+  }
+
+  /** Troca de plano com nova vigência: responde a matrícula nova (201). */
+  @Post(':id/plan-change')
+  @Roles([UserRole.Admin])
+  async changePlan(
+    @CurrentUser() admin: AuthUser,
+    @IdParam() id: string,
+    @Body() dto: ChangePlanDto,
+  ): Promise<SubscriptionResponseDto> {
+    return toResponse(await this.subscriptionsService.changePlan(admin, id, dto.planId));
   }
 }

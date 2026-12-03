@@ -1,0 +1,123 @@
+import { INestApplication } from '@nestjs/common';
+import request, { type Test } from 'supertest';
+import { App } from 'supertest/types.js';
+import { DataSource } from 'typeorm';
+import {
+  ADMIN,
+  bodyOf,
+  createE2eApp,
+  createTestPlan,
+  login,
+  registerStudent,
+  subscribeStudent,
+} from './support/e2e-app.js';
+
+const MISSING_ID = '00000000-0000-4000-8000-000000000000';
+
+type InvoiceRow = { status: string; late: boolean };
+
+describe('Troca de plano da matrícula (e2e)', () => {
+  let app: INestApplication<App>;
+  let adminToken: string;
+  let studentToken: string;
+  let currentPlanId: string;
+  let nextPlanId: string;
+  let subscriptionId: string;
+
+  const changePlan = (id: string, planId: unknown, token = adminToken): Test =>
+    request(app.getHttpServer())
+      .post(`/subscriptions/${id}/plan-change`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ planId });
+  const sql = (query: string, parameters: unknown[]): Promise<unknown> =>
+    app.get(DataSource).query(query, parameters);
+
+  async function invoicesOf(id: string): Promise<InvoiceRow[]> {
+    const rows = await sql(
+      `SELECT "status", "due_date" < CURRENT_DATE AS "late" FROM "invoices"
+       WHERE "subscription_id" = $1 ORDER BY "due_date"`,
+      [id],
+    );
+    if (!Array.isArray(rows)) {
+      throw new Error('consulta sem linhas');
+    }
+    return rows.map((row: unknown) => ({
+      status: String(Reflect.get(Object(row), 'status')),
+      late: Reflect.get(Object(row), 'late') === true,
+    }));
+  }
+
+  beforeAll(async () => {
+    app = await createE2eApp();
+    adminToken = await login(app, ADMIN);
+    currentPlanId = await createTestPlan(app, adminToken);
+    nextPlanId = await createTestPlan(app, adminToken);
+    studentToken = await registerStudent(app, {
+      name: 'Gil',
+      email: 'gil.troca@gymflow.dev',
+      password: 'senha-forte-123',
+    });
+    subscriptionId = await subscribeStudent(app, studentToken, currentPlanId);
+    // A primeira mensalidade (vence no dia da contratação) passa a estar atrasada.
+    await sql(
+      `UPDATE "invoices" SET "due_date" = "due_date" - 5
+       WHERE "subscription_id" = $1
+         AND "due_date" = (SELECT MIN("due_date") FROM "invoices" WHERE "subscription_id" = $1)`,
+      [subscriptionId],
+    );
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('400 com plano inválido, 404 com matrícula ou plano inexistentes', async () => {
+    await changePlan(subscriptionId, 'abc').expect(400);
+    await changePlan(subscriptionId, undefined).expect(400);
+    await changePlan(MISSING_ID, nextPlanId).expect(404);
+    await changePlan(subscriptionId, MISSING_ID).expect(404);
+  });
+
+  it('409 para o mesmo plano e 400 para plano que não está ativo', async () => {
+    await changePlan(subscriptionId, currentPlanId).expect(409);
+    const draftPlanId = await createTestPlan(app, adminToken);
+    await request(app.getHttpServer())
+      .patch(`/plans/${draftPlanId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'inactive' })
+      .expect(200);
+
+    await changePlan(subscriptionId, draftPlanId).expect(400);
+  });
+
+  it('401 sem token e 403 para aluno', async () => {
+    await request(app.getHttpServer())
+      .post(`/subscriptions/${subscriptionId}/plan-change`)
+      .send({ planId: nextPlanId })
+      .expect(401);
+    await changePlan(subscriptionId, nextPlanId, studentToken).expect(403);
+  });
+
+  it('201 encerra a atual, mantém a vencida cobrada e cria a nova no plano escolhido', async () => {
+    const response = await changePlan(subscriptionId, nextPlanId).expect(201);
+    const created = bodyOf(response).data;
+
+    expect(created.id).not.toBe(subscriptionId);
+    expect(created).toMatchObject({ status: 'active', plan: { id: nextPlanId } });
+    const old = await request(app.getHttpServer())
+      .get(`/subscriptions/${subscriptionId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(bodyOf(old).data.status).toBe('cancelled');
+    const invoices = await invoicesOf(subscriptionId);
+    expect(invoices.filter((invoice) => invoice.late)).toEqual([{ status: 'pending', late: true }]);
+    expect(invoices.filter((invoice) => !invoice.late).map(({ status }) => status)).toEqual([
+      'cancelled',
+      'cancelled',
+    ]);
+  });
+
+  it('409 para matrícula já encerrada', async () => {
+    await changePlan(subscriptionId, currentPlanId).expect(409);
+  });
+});
