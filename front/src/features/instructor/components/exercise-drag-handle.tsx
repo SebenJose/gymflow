@@ -1,6 +1,7 @@
 import { GripVertical } from 'lucide-react';
 import type { KeyboardEvent, ReactElement } from 'react';
 import { ICON_BUTTON_CLASSES } from '../constants/exercise-table';
+import { ScreenReaderMoveButtons } from './screen-reader-move-buttons';
 import type { ExerciseReorder } from './exercise-field-row';
 
 type ExerciseDragHandleProps = {
@@ -24,16 +25,19 @@ export function ExerciseDragHandle({
   };
 
   return (
-    <button
-      type="button"
-      data-drag-handle
-      aria-label={`Mover exercício ${index + 1} de ${count}. Use as setas para cima e para baixo`}
-      disabled={count <= 1}
-      onPointerDown={onDragStart}
-      onKeyDown={handleKeyDown}
-      className={`${ICON_BUTTON_CLASSES} cursor-grab touch-none active:cursor-grabbing`}
-    >
-      <GripVertical aria-hidden="true" className="size-4" />
-    </button>
+    <>
+      <ScreenReaderMoveButtons index={index} count={count} onMove={onMove} />
+      <button
+        type="button"
+        data-drag-handle
+        aria-label={`Mover exercício ${index + 1} de ${count}. Use as setas para cima e para baixo`}
+        disabled={count <= 1}
+        onPointerDown={onDragStart}
+        onKeyDown={handleKeyDown}
+        className={`${ICON_BUTTON_CLASSES} cursor-grab touch-none active:cursor-grabbing`}
+      >
+        <GripVertical aria-hidden="true" className="size-4" />
+      </button>
+    </>
   );
 }

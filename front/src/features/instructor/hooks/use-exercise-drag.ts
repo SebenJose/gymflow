@@ -14,7 +14,7 @@ type MoveRow = (from: number, to: number) => void;
 // (no toque a alça bloqueia a rolagem do navegador).
 const EDGE_PX = 64;
 const SCROLL_STEP_PX = 12;
-// Quadros de espera pela troca no DOM; depois disso o índice do DOM vale (a lista mudou por fora).
+// Quadros de espera pela troca no DOM; passado isso, o arraste termina onde está.
 const MAX_PENDING_FRAMES = 10;
 
 function edgeScrollDelta(clientY: number): number {
@@ -48,8 +48,14 @@ function runDrag(
       return;
     }
     // Espera a troca anterior aparecer no DOM antes de medir de novo.
-    if (pending !== undefined && domIndex !== pending && waited++ < MAX_PENDING_FRAMES) {
-      frame = requestAnimationFrame(step);
+    if (pending !== undefined && domIndex !== pending) {
+      // Sem a troca no DOM, medir de novo repetiria o movimento sobre o estado já mudado.
+      if (waited++ < MAX_PENDING_FRAMES) {
+        frame = requestAnimationFrame(step);
+        return;
+      }
+      stop();
+      onIndex(-1);
       return;
     }
     pending = undefined;
