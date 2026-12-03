@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
+import { StudentAssessmentsSection } from '@/features/assessments';
 import { StudentAttendanceSection } from '@/features/attendance';
 import { useStudent } from '../hooks/use-student';
 import { useStudentWorkouts } from '../hooks/use-student-workouts';
@@ -65,7 +66,8 @@ export function StudentWorkoutsContent({ studentId }: StudentWorkoutsContentProp
     <div className="flex flex-col gap-6">
       <StudentWorkoutsHeader student={student.data} headingRef={headingRef} />
       <StudentWorkoutsList workouts={visibleWorkouts} onDelete={deletion.request} />
-      {/* A key recria a seção ao trocar de aluno: a carga de frequência não muda sozinha. */}
+      {/* A key recria as seções ao trocar de aluno: as cargas não mudam sozinhas. */}
+      <StudentAssessmentsSection key={`assessments-${studentId}`} studentId={studentId} />
       <StudentAttendanceSection key={studentId} studentId={studentId} />
       <DeleteWorkoutDialog
         isOpen={deletion.isDialogOpen}
