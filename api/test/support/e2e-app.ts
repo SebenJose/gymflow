@@ -10,6 +10,7 @@ import { SESSION_COOKIE_NAME } from '../../src/common/http/session-cookie.js';
 import { UserRole } from '../../src/common/types/user-role.js';
 import { AUTH_THROTTLER_OPTIONS } from '../../src/modules/auth/auth-throttle.js';
 import { PasswordHasher } from '../../src/modules/auth/password-hasher.js';
+import { Unit } from '../../src/modules/units/entities/unit.entity.js';
 import { User } from '../../src/modules/users/entities/user.entity.js';
 import { assertTestDatabase } from './e2e-database.js';
 
@@ -37,7 +38,13 @@ export type E2eAppOptions = {
   authThrottling?: boolean;
 };
 
-/** Sobe a app com o banco limpo e um admin cadastrado (não há cadastro público de admin). */
+/** Nome da unidade padrão criada pelo `createE2eApp` (como a migration faz em produção). */
+export const DEFAULT_UNIT_NAME = 'Unidade Principal';
+
+/**
+ * Sobe a app com o banco limpo, a unidade padrão e um admin cadastrado (não há cadastro
+ * público de admin).
+ */
 export async function createE2eApp({ authThrottling = false }: E2eAppOptions = {}): Promise<
   INestApplication<App>
 > {
@@ -54,6 +61,7 @@ export async function createE2eApp({ authThrottling = false }: E2eAppOptions = {
   await app.init();
 
   await truncateAll(app);
+  await createDefaultUnit(app);
   await createStaffUser(app, ADMIN, UserRole.Admin);
   return app;
 }
@@ -64,6 +72,21 @@ export async function truncateAll(app: INestApplication<App>): Promise<void> {
   assertTestDatabase(await currentDatabaseName(dataSource));
   const tables = dataSource.entityMetadatas.map((entity) => `"${entity.tableName}"`).join(', ');
   await dataSource.query(`TRUNCATE TABLE ${tables} CASCADE`);
+}
+
+/** Cria a unidade padrão, que o `truncateAll` apaga; devolve o id. */
+export async function createDefaultUnit(app: INestApplication<App>): Promise<string> {
+  const unit = await app
+    .get(DataSource)
+    .getRepository(Unit)
+    .save({ name: DEFAULT_UNIT_NAME, isDefault: true });
+  return unit.id;
+}
+
+/** Id da unidade padrão atual (os specs a usam como unidade das aulas e matrículas). */
+export async function defaultUnitId(app: INestApplication<App>): Promise<string> {
+  const unit = await app.get(DataSource).getRepository(Unit).findOneByOrFail({ isDefault: true });
+  return unit.id;
 }
 
 async function currentDatabaseName(dataSource: DataSource): Promise<string> {

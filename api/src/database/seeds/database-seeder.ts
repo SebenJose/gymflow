@@ -7,6 +7,7 @@ import { seedClasses } from './seed-classes.js';
 import type { SeedContext, SeedScope } from './seed-context.js';
 import { seedPlans } from './seed-plans.js';
 import { seedSubscriptions } from './seed-subscriptions.js';
+import { seedUnits } from './seed-units.js';
 import { seedUsers } from './seed-users.js';
 import { seedWorkouts } from './seed-workouts.js';
 
@@ -30,10 +31,12 @@ export class DatabaseSeeder {
     }
     await this.dataSource.transaction(async (manager) => {
       const scope: SeedScope = { manager, today: this.clock.today() };
+      const users = await seedUsers(scope, this.passwordHasher);
       const context: SeedContext = {
         ...scope,
-        users: await seedUsers(scope, this.passwordHasher),
+        users,
         plans: await seedPlans(scope),
+        units: await seedUnits({ ...scope, users }),
       };
       await seedSubscriptions(context);
       await seedWorkouts(context);
