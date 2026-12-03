@@ -14,6 +14,8 @@ type MoveRow = (from: number, to: number) => void;
 // (no toque a alça bloqueia a rolagem do navegador).
 const EDGE_PX = 64;
 const SCROLL_STEP_PX = 12;
+// Quadros de espera pela troca no DOM; depois disso o índice do DOM vale (a lista mudou por fora).
+const MAX_PENDING_FRAMES = 10;
 
 function edgeScrollDelta(clientY: number): number {
   if (clientY < EDGE_PX) return -SCROLL_STEP_PX;
@@ -34,18 +36,35 @@ function runDrag(
   const { list, row, pointerId } = session;
   let lastY: number | undefined;
   let frame = 0;
+  let pending: number | undefined;
+  let waited = 0;
 
   const step = (): void => {
-    if (lastY !== undefined && list.children[session.current] === row) {
+    // O índice vem do DOM a cada quadro: outra linha pode ser removida no meio do arraste.
+    const domIndex = Array.prototype.indexOf.call(list.children, row);
+    if (domIndex < 0) {
+      stop();
+      onIndex(-1);
+      return;
+    }
+    // Espera a troca anterior aparecer no DOM antes de medir de novo.
+    if (pending !== undefined && domIndex !== pending && waited++ < MAX_PENDING_FRAMES) {
+      frame = requestAnimationFrame(step);
+      return;
+    }
+    pending = undefined;
+    waited = 0;
+    session.current = domIndex;
+    if (lastY !== undefined) {
       const rows = Array.from(list.children, (child) => child.getBoundingClientRect());
       const target = dragTargetIndex(lastY, rows, session.current);
       if (target !== session.current) {
         onMove(session.current, target);
-        session.current = target;
+        pending = target;
         onIndex(target);
       }
+      window.scrollBy(0, edgeScrollDelta(lastY));
     }
-    if (lastY !== undefined) window.scrollBy(0, edgeScrollDelta(lastY));
     frame = requestAnimationFrame(step);
   };
   const handleMove = (event: globalThis.PointerEvent): void => {

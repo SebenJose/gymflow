@@ -21,7 +21,7 @@ export function ExerciseFieldCell({
 
   return (
     <div className={`flex min-w-0 flex-col gap-1.5 ${className}`}>
-      <label htmlFor={id} className="text-xs font-medium text-muted md:sr-only">
+      <label htmlFor={id} className="text-xs font-medium text-muted xl:sr-only">
         {label}
       </label>
       {children({

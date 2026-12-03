@@ -25,8 +25,8 @@ const NUMERIC_FIELDS: readonly {
   { name: 'restSeconds', label: 'Descanso (segundos)', inputMode: 'numeric', unit: 's' },
 ];
 
-// Mobile: duas colunas; a partir de md, a grade da tabela.
-const ROW_CLASSES = `grid grid-cols-2 items-start gap-3 border-t border-border px-4 py-4 transition-colors md:px-6 md:py-3 ${EXERCISE_TRACK_CLASSES}`;
+// Mobile: duas colunas; a partir de xl, a grade (abaixo disso as colunas ficam estreitas demais) da tabela.
+const ROW_CLASSES = `grid grid-cols-2 items-start gap-3 border-t border-border px-4 py-4 transition-colors xl:px-6 xl:py-3 ${EXERCISE_TRACK_CLASSES}`;
 
 // Reordenar a linha: arrastar pela alça ou mover pelo teclado.
 export type ExerciseReorder = {
@@ -63,7 +63,7 @@ export function ExerciseFieldRow({
       <ExerciseFieldCell
         label="Exercício"
         error={rowErrors?.name?.message}
-        className="col-span-2 md:col-span-1"
+        className="col-span-2 xl:col-span-1"
       >
         {(controlProps) => (
           <input
@@ -96,7 +96,7 @@ export function ExerciseFieldRow({
       <ExerciseFieldCell
         label="Observação"
         error={rowErrors?.notes?.message}
-        className="col-span-2 md:col-span-1"
+        className="col-span-2 xl:col-span-1"
       >
         {(controlProps) => (
           <input
@@ -109,7 +109,7 @@ export function ExerciseFieldRow({
       </ExerciseFieldCell>
 
       {/* No celular, a lixeira sobe para a linha da alça. */}
-      <div className="col-span-1 flex h-10 items-center justify-end max-md:col-start-2 max-md:row-start-1">
+      <div className="col-span-1 flex h-10 items-center justify-end max-xl:col-start-2 max-xl:row-start-1">
         <button
           type="button"
           aria-label={`Remover exercício ${index + 1}`}

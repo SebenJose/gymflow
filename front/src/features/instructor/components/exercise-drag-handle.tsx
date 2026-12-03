@@ -17,9 +17,10 @@ export function ExerciseDragHandle({
 }: ExerciseDragHandleProps): ReactElement {
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
     const to = event.key === 'ArrowUp' ? index - 1 : event.key === 'ArrowDown' ? index + 1 : index;
-    if (to === index || to < 0 || to >= count) return;
+    if (to === index) return;
+    // Nas pontas a seta não move nada, mas também não deve rolar a página.
     event.preventDefault();
-    onMove(to);
+    if (to >= 0 && to < count) onMove(to);
   };
 
   return (
