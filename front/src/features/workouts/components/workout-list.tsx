@@ -9,7 +9,7 @@ type WorkoutListProps = {
 
 export function WorkoutList({ workouts, completedIds }: WorkoutListProps): ReactElement {
   return (
-    <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
       {workouts.map((workout) => (
         <li key={workout.id}>
           <WorkoutCard workout={workout} completedIds={completedIds} />
