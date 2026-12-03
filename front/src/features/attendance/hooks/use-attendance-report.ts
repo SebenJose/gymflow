@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { Completion } from '@/features/workouts';
+import type { Completion, Session } from '@/features/workouts';
 import { getAcademyToday } from '@/lib/academy-time';
 import { useAsync, type UseAsyncResult } from '@/lib/use-async';
 import type {
@@ -23,12 +23,14 @@ export type AttendanceReport = {
   summary: AttendanceSummary;
   classes: AttendedClass[];
   completions: Completion[];
+  sessions: Session[];
 };
 
 // Quem busca os dados (aluno logado ou um aluno visto pelo instrutor) recebe o período já calculado.
 export type AttendanceSource = (range: DateRange) => Promise<{
   attendance: AttendanceHistory;
   completions: Completion[];
+  sessions: Session[];
 }>;
 
 export type UseAttendanceResult = UseAsyncResult<AttendanceReport> & {
@@ -42,13 +44,14 @@ async function loadAttendanceReport(
   months: PeriodMonths,
 ): Promise<AttendanceReport> {
   const today = getAcademyToday();
-  const { attendance, completions } = await source(getPeriodRange(today, months));
+  const { attendance, completions, sessions } = await source(getPeriodRange(today, months));
   return {
     today,
     monthKeys: getMonthKeys(today, months),
     summary: attendance.summary,
     classes: attendance.classes,
     completions,
+    sessions,
   };
 }
 

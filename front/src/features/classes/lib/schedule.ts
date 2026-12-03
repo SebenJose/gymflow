@@ -18,6 +18,11 @@ export function groupClassesByDay(
     .filter((group) => group.classes.length > 0);
 }
 
+/** A API informa o prazo (`cancellableUntil`); o front só compara, sem repetir a regra. */
+export function canCancelBooking(gymClass: GymClass, now: Date): boolean {
+  return now <= new Date(gymClass.cancellableUntil);
+}
+
 /** Aula que já começou não tem ação, mesmo se o aluno estava inscrito. */
 export function getReservationStatus(
   gymClass: GymClass,

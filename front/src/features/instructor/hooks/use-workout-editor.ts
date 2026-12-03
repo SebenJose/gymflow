@@ -30,7 +30,6 @@ export type UseWorkoutEditorResult = {
   onSubmit: (event?: BaseSyntheticEvent) => Promise<void>;
   isSaving: boolean;
   saveError: ApiError | undefined;
-  isEditing: boolean;
   cancelHref: string;
 };
 
@@ -120,7 +119,6 @@ export function useWorkoutEditor(mode: WorkoutEditorMode): UseWorkoutEditorResul
     onSubmit,
     isSaving,
     saveError,
-    isEditing: mode.kind === 'edit',
     cancelHref: studentPagePath(mode.kind === 'create' ? mode.studentId : mode.workout.student.id),
   };
 }
