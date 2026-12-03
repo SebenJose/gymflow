@@ -1,5 +1,6 @@
 import { api } from '@/lib/api-client';
 import { completionListSchema, completionSchema, type Completion } from '../schemas/workout-schema';
+import type { CompleteExerciseBody } from '../utils/complete-exercise-payload';
 
 export type CompletionRange = {
   from: string;
@@ -10,8 +11,13 @@ function exerciseCompletionsPath(workoutId: string, exerciseId: string): string 
   return `/workouts/${encodeURIComponent(workoutId)}/exercises/${encodeURIComponent(exerciseId)}/completions`;
 }
 
-export function completeExercise(workoutId: string, exerciseId: string): Promise<Completion> {
-  return api.post(exerciseCompletionsPath(workoutId, exerciseId), completionSchema);
+// Sem `body`, a API grava as séries que a ficha prescreve.
+export function completeExercise(
+  workoutId: string,
+  exerciseId: string,
+  body?: CompleteExerciseBody,
+): Promise<Completion> {
+  return api.post(exerciseCompletionsPath(workoutId, exerciseId), completionSchema, body);
 }
 
 // Desfaz só a conclusão de hoje; a API responde 404 se não houver nada para desfazer.
