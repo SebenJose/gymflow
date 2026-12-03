@@ -1,8 +1,8 @@
 import { z } from 'zod';
+import { API_BASE_URL } from '@/lib/api-base-url';
 import { ApiError } from '@/lib/api-error';
 import { endSessionIfCurrent, useSessionStore } from '@/stores/session-store';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3333/api';
 const NETWORK_ERROR_MESSAGE = 'Não foi possível conectar ao servidor';
 const UNEXPECTED_RESPONSE_MESSAGE = 'Resposta inesperada do servidor.';
 // Sem limite, uma API que aceita a conexão e não responde deixaria a tela carregando para sempre.
@@ -76,8 +76,10 @@ async function request<T>(
   { method, query, body }: RequestOptions,
 ): Promise<T> {
   const { sessionVersion } = useSessionStore.getState();
+  // FormData (upload) leva o próprio Content-Type, com o boundary: o navegador monta.
+  const isForm = body instanceof FormData;
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
 
   const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
   // O cookie de sessão (httpOnly) só vai junto com credentials: 'include'.
@@ -85,7 +87,7 @@ async function request<T>(
     method,
     headers,
     credentials: 'include',
-    body: body === undefined ? null : JSON.stringify(body),
+    body: isForm ? body : body === undefined ? null : JSON.stringify(body),
     signal,
   });
 
