@@ -84,9 +84,7 @@ export class ClassesService {
       ...(instructorId !== undefined && {
         instructorId: instructorId === null ? null : await this.instructorIdOf(instructorId),
       }),
-      ...(unitId !== undefined && {
-        unitId: (await this.unitsService.findActiveOrDefault(user, unitId)).id,
-      }),
+      ...(unitId !== undefined && { unitId: await this.unitIdFor(user, id, unitId) }),
       ...(startsAt !== undefined && { startsAt: this.futureDate(startsAt) }),
     };
 
@@ -103,6 +101,16 @@ export class ClassesService {
     if (!(await this.classesRepository.delete(id))) {
       throw new NotFoundException(CLASS_NOT_FOUND);
     }
+  }
+
+  /**
+   * Reenviar a unidade atual mantém a aula onde está, mesmo com a unidade desativada (a aula
+   * continua editável); só a troca exige unidade ativa, conferida de novo na transação.
+   */
+  private async unitIdFor(user: AuthUser, classId: string, unitId: string): Promise<string> {
+    const current = await this.findOne(classId);
+    if (current.unitId === unitId) return unitId;
+    return (await this.unitsService.findActiveOrDefault(user, unitId)).id;
   }
 
   /** Usuário inexistente responde 404; usuário que não é instrutor, 400. */

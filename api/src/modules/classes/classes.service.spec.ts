@@ -9,7 +9,7 @@ import type { User } from '../users/entities/user.entity.js';
 import type { UsersService } from '../users/users.service.js';
 import type { ClassesRepository } from './classes.repository.js';
 import { ClassesService } from './classes.service.js';
-import type { GymClass } from './entities/gym-class.entity.js';
+import { GymClass } from './entities/gym-class.entity.js';
 
 describe('ClassesService', () => {
   const admin: AuthUser = { id: 'a1', role: UserRole.Admin };
@@ -187,6 +187,17 @@ describe('ClassesService', () => {
 
       expect(unitsService.findActiveOrDefault).toHaveBeenCalledWith(admin, 'u2');
       expect(repository.update).toHaveBeenCalledWith('c1', { unitId: 'u2', room: null });
+    });
+
+    it('reenviar a unidade atual não exige que ela esteja ativa', async () => {
+      repository.findById.mockResolvedValue(
+        Object.assign(new GymClass(), { id: 'c1', unitId: 'u2' }),
+      );
+
+      await service.update(admin, 'c1', { unitId: 'u2', room: 'Sala 3' });
+
+      expect(unitsService.findActiveOrDefault).not.toHaveBeenCalled();
+      expect(repository.update).toHaveBeenCalledWith('c1', { unitId: 'u2', room: 'Sala 3' });
     });
 
     it('remove o responsável quando instructorId é null', async () => {

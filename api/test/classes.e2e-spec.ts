@@ -562,6 +562,47 @@ describe('Aulas coletivas (e2e)', () => {
       }
     });
 
+    it('aula numa unidade desativada continua editável, mesmo reenviando a unidade', async () => {
+      const closingId = await createUnit('Unidade em Reforma');
+      await assignInstructorUnits(app, adminToken, instructorId, [mainUnitId, closingId]);
+      const created = await http()
+        .post('/classes')
+        .set(...auth(instructorToken))
+        .send({ ...base, startsAt: inDays(3), unitId: closingId })
+        .expect(201);
+      const classId = String(bodyOf(created).data.id);
+      await http()
+        .patch(`/units/${closingId}`)
+        .set(...auth(adminToken))
+        .send({ isActive: false })
+        .expect(200);
+
+      for (const [token, room] of [
+        [instructorToken, 'Sala 3'],
+        [adminToken, 'Sala 4'],
+      ] as const) {
+        const edited = await http()
+          .patch(`/classes/${classId}`)
+          .set(...auth(token))
+          .send({ unitId: closingId, room })
+          .expect(200);
+        expect(bodyOf(edited).data).toMatchObject({ unit: { id: closingId }, room });
+      }
+
+      // Mover outra aula para a unidade desativada continua proibido.
+      const other = await http()
+        .post('/classes')
+        .set(...auth(adminToken))
+        .send({ ...base, startsAt: inDays(3) })
+        .expect(201);
+      await http()
+        .patch(`/classes/${String(bodyOf(other).data.id)}`)
+        .set(...auth(adminToken))
+        .send({ unitId: closingId })
+        .expect(400);
+      await assignInstructorUnits(app, adminToken, instructorId, [mainUnitId]);
+    });
+
     it('409 ao remover unidade que tem aula', async () => {
       await http()
         .delete(`/units/${downtownId}`)
