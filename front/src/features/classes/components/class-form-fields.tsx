@@ -12,12 +12,15 @@ import {
   CLASS_MIN_DURATION_MINUTES,
 } from '../schemas/class-form-schema';
 import type { Instructor } from '../schemas/instructor-schema';
+import type { UnitOption } from '../schemas/unit-schema';
+import { ClassPlaceFields } from './class-place-fields';
 
 const NO_INSTRUCTOR_LABEL = 'Sem instrutor';
 
 type ClassFormFieldsProps = {
   form: UseFormReturn<ClassFormValues>;
   instructors: readonly Instructor[];
+  units: readonly UnitOption[];
   isDisabled: boolean;
 };
 
@@ -25,6 +28,7 @@ type ClassFormFieldsProps = {
 export function ClassFormFields({
   form,
   instructors,
+  units,
   isDisabled,
 }: ClassFormFieldsProps): ReactElement {
   const {
@@ -58,6 +62,8 @@ export function ClassFormFields({
           </Select>
         )}
       </Field>
+
+      <ClassPlaceFields form={form} units={units} isDisabled={isDisabled} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Data" error={errors.date?.message}>

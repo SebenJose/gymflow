@@ -3,17 +3,29 @@
 import { Plus } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
+import type { GymClass } from '../schemas/class-schema';
 import { useClassesStaff } from '../hooks/use-classes-staff';
-import { instructorOptionsFor } from '../utils/class-form-values';
+import { instructorOptionsFor, unitOptionsFor } from '../utils/class-form-values';
+import { ClassEditActions } from './class-edit-actions';
 import { ClassFormDialog } from './class-form-dialog';
 import { DeleteClassDialog } from './delete-class-dialog';
 import { RosterDialog } from './roster-dialog';
 import { StaffClassesContent } from './staff-classes-content';
+import { StaffWeekToolbar } from './staff-week-toolbar';
 
 // Container da gestão de aulas da equipe: liga os hooks aos componentes.
 export function StaffClassesScreen(): ReactElement {
   const staff = useClassesStaff();
-  const { form, deletion, rosterTarget } = staff;
+  const { week, form, deletion, rosterTarget } = staff;
+  const editing = form.editingClass;
+
+  // Inscritos e exclusão abrem o próprio diálogo: o de edição fecha antes, sem empilhar.
+  const leaveEditFor =
+    (action: (gymClass: GymClass) => void) =>
+    (gymClass: GymClass): void => {
+      form.close();
+      action(gymClass);
+    };
 
   return (
     <div className="flex flex-col gap-8">
@@ -22,12 +34,10 @@ export function StaffClassesScreen(): ReactElement {
           <h1 className="text-[28px] font-semibold tracking-[-0.8px] text-foreground md:text-2xl">
             Aulas coletivas
           </h1>
-          <p className="text-[15px] text-muted">
-            Aulas dos próximos 30 dias, com vagas e inscritos.
-          </p>
+          <p className="text-[15px] text-muted">Grade semanal e limite de vagas de cada turma.</p>
         </div>
         <Button
-          onClick={form.openCreate}
+          onClick={staff.openCreate}
           className="shrink-0 self-start whitespace-nowrap sm:self-auto"
         >
           <Plus aria-hidden="true" className="size-4" />
@@ -35,15 +45,31 @@ export function StaffClassesScreen(): ReactElement {
         </Button>
       </header>
 
+      <StaffWeekToolbar
+        week={{
+          label: week.weekLabel,
+          onPrevious: week.goToPreviousWeek,
+          onNext: week.goToNextWeek,
+        }}
+        unitFilter={{ units: staff.units, value: week.unitId, onChange: week.changeUnit }}
+      />
       <StaffClassesContent staff={staff} />
 
       <ClassFormDialog
-        isOpen={form.isOpen}
-        isEditing={form.isEditing}
-        form={form.form}
-        instructors={instructorOptionsFor(staff.instructors, form.editingClass?.instructor ?? null)}
-        submission={{ isPending: form.isSaving, error: form.saveError, submit: form.submit }}
-        onClose={form.close}
+        form={form}
+        options={{
+          instructors: instructorOptionsFor(staff.instructors, editing?.instructor ?? null),
+          units: unitOptionsFor(staff.units, editing?.unit),
+        }}
+        actions={
+          editing === undefined ? undefined : (
+            <ClassEditActions
+              gymClass={editing}
+              onRoster={leaveEditFor(staff.openRoster)}
+              onDelete={leaveEditFor(deletion.request)}
+            />
+          )
+        }
       />
       <DeleteClassDialog
         isOpen={deletion.isDialogOpen}

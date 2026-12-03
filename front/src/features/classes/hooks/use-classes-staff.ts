@@ -1,55 +1,54 @@
 'use client';
 
-import { useCallback, useState } from 'react';
-import { getAcademyToday } from '@/lib/academy-time';
-import type { ApiError } from '@/lib/api-error';
+import { useState } from 'react';
 import { useAsync } from '@/lib/use-async';
-import { addDays, type DateRange } from '../lib/week';
+import { useSessionStore } from '@/stores/session-store';
 import type { GymClass } from '../schemas/class-schema';
 import type { Instructor } from '../schemas/instructor-schema';
-import { listClasses } from '../services/classes-service';
-import { listInstructors } from '../services/classes-staff-service';
+import type { UnitOption } from '../schemas/unit-schema';
+import { listInstructors, listMyUnits, listUnits } from '../services/classes-staff-service';
 import { useClassDeletion, type UseClassDeletionResult } from './use-class-deletion';
 import { useClassForm, type UseClassFormResult } from './use-class-form';
-
-// Janela da gestão: de hoje para frente, para a tabela não crescer com o histórico.
-const LIST_RANGE_DAYS = 30;
-
-function buildListRange(): DateRange {
-  const from = getAcademyToday();
-  return { from, to: addDays(from, LIST_RANGE_DAYS) };
-}
+import { ALL_UNITS, useStaffWeek, type UseStaffWeekResult } from './use-staff-week';
 
 export type UseClassesStaffResult = {
-  classes: GymClass[] | undefined;
-  error: ApiError | undefined;
-  reload: () => void;
+  week: UseStaffWeekResult;
   instructors: readonly Instructor[];
+  // Admin escolhe entre todas as unidades ativas; o instrutor, entre as unidades em que atua.
+  units: readonly UnitOption[];
   form: UseClassFormResult;
   deletion: UseClassDeletionResult;
   rosterTarget: GymClass | undefined;
+  openCreate: () => void;
   openRoster: (gymClass: GymClass) => void;
   closeRoster: () => void;
 };
 
-// Compõe a lista, os instrutores, o formulário, a exclusão e a aula aberta no roster da tela de aulas da equipe.
+// Compõe a semana, as opções do formulário, o formulário, a exclusão e a aula aberta no roster.
 export function useClassesStaff(): UseClassesStaffResult {
-  const [range] = useState<DateRange>(buildListRange);
-  const loadClasses = useCallback(() => listClasses(range), [range]);
-  const list = useAsync(loadClasses);
+  const isInstructor = useSessionStore((state) => state.user?.role === 'instructor');
+  const week = useStaffWeek();
   const instructors = useAsync(listInstructors);
-  const form = useClassForm(list.reload);
-  const deletion = useClassDeletion(list.reload);
+  const units = useAsync(isInstructor ? listMyUnits : listUnits);
+  const form = useClassForm(week.reload);
+  const deletion = useClassDeletion(week.reload);
   const [rosterTarget, setRosterTarget] = useState<GymClass | undefined>(undefined);
+  const unitOptions = units.data ?? [];
+
+  // A aula nova já vem na unidade filtrada; sem filtro, na primeira da lista (a padrão).
+  const openCreate = (): void => {
+    const unitId = week.unitId === ALL_UNITS ? unitOptions[0]?.id : week.unitId;
+    form.openCreate({ unitId: unitId ?? '' });
+  };
 
   return {
-    classes: list.data,
-    error: list.error,
-    reload: list.reload,
+    week,
     instructors: instructors.data ?? [],
+    units: unitOptions,
     form,
     deletion,
     rosterTarget,
+    openCreate,
     openRoster: setRosterTarget,
     closeRoster: () => setRosterTarget(undefined),
   };

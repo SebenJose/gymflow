@@ -10,6 +10,9 @@ export const gymClassSchema = z.object({
   name: z.string(),
   description: z.string().nullable(),
   instructor: personSchema.nullable(),
+  unit: z.object({ id: z.string(), name: z.string() }),
+  // Sala ou espaço da unidade ("Sala 2", "Box"); opcional na API.
+  room: z.string().nullable(),
   startsAt: z.iso.datetime(),
   endsAt: z.iso.datetime(),
   durationMinutes: z.number().int(),

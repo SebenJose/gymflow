@@ -1,6 +1,7 @@
 import type { GymClass } from '../schemas/class-schema';
 import type { ClassFormValues } from '../schemas/class-form-schema';
 import type { Instructor } from '../schemas/instructor-schema';
+import type { UnitOption } from '../schemas/unit-schema';
 import type { ClassPayload } from '../services/classes-staff-service';
 import { toLocalDayKey } from '../lib/week';
 import { toIsoWithLocalOffset, toLocalTimeInput } from './class-datetime';
@@ -10,6 +11,8 @@ export function classToFormValues(gymClass: GymClass): ClassFormValues {
     name: gymClass.name,
     description: gymClass.description ?? '',
     instructorId: gymClass.instructor?.id ?? '',
+    unitId: gymClass.unit.id,
+    room: gymClass.room ?? '',
     date: toLocalDayKey(gymClass.startsAt),
     time: toLocalTimeInput(gymClass.startsAt),
     durationMinutes: gymClass.durationMinutes,
@@ -22,6 +25,8 @@ export function toClassPayload(values: ClassFormValues, startsAt: Date): ClassPa
     name: values.name,
     description: values.description === '' ? null : values.description,
     instructorId: values.instructorId === '' ? undefined : values.instructorId,
+    unitId: values.unitId,
+    room: values.room === '' ? null : values.room,
     startsAt: toIsoWithLocalOffset(startsAt),
     durationMinutes: values.durationMinutes,
     capacity: values.capacity,
@@ -37,4 +42,15 @@ export function instructorOptionsFor(
     return instructors;
   }
   return [...instructors, current];
+}
+
+// A lista traz só unidades ativas: a unidade (desativada) de uma aula em edição entra como opção.
+export function unitOptionsFor(
+  units: readonly UnitOption[],
+  current: GymClass['unit'] | undefined,
+): readonly UnitOption[] {
+  if (current === undefined || units.some((unit) => unit.id === current.id)) {
+    return units;
+  }
+  return [...units, current];
 }

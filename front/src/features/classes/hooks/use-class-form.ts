@@ -28,7 +28,8 @@ export type UseClassFormResult = {
   saveError: string | undefined;
   // Aula em edição, para o diálogo oferecer o instrutor atual mesmo fora da lista.
   editingClass: GymClass | undefined;
-  openCreate: () => void;
+  // `defaults` pré-preenche a aula nova (ex.: a unidade filtrada na grade).
+  openCreate: (defaults?: Partial<ClassFormValues>) => void;
   openEdit: (gymClass: GymClass) => void;
   close: () => void;
   submit: (event?: BaseSyntheticEvent) => Promise<void>;
@@ -48,8 +49,8 @@ export function useClassForm(onSaved: () => void): UseClassFormResult {
   // Trava síncrona: um segundo envio antes do render não cria/edita duas vezes e não permite fechar.
   const isInFlight = useRef(false);
 
-  const openCreate = (): void => {
-    form.reset(CLASS_FORM_DEFAULT_VALUES);
+  const openCreate = (defaults: Partial<ClassFormValues> = {}): void => {
+    form.reset({ ...CLASS_FORM_DEFAULT_VALUES, ...defaults });
     setEditingClass(undefined);
     setSaveError(undefined);
     setIsOpen(true);

@@ -7,6 +7,8 @@ const gymClass: GymClass = {
   name: 'Spinning',
   description: null,
   instructor: null,
+  unit: { id: 'u1', name: 'Unidade Principal' },
+  room: null,
   startsAt: '2026-03-10T21:00:00.000Z',
   endsAt: '2026-03-10T21:45:00.000Z',
   durationMinutes: 45,

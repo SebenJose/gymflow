@@ -8,16 +8,22 @@ import {
   type RosterEntry,
 } from '../schemas/class-schema';
 import { instructorSchema, type Instructor } from '../schemas/instructor-schema';
+import { unitOptionSchema, type UnitOption } from '../schemas/unit-schema';
 
 const CLASSES_PATH = '/classes';
 const USERS_PATH = '/users';
+const UNITS_PATH = '/units';
+const MY_UNITS_PATH = '/users/me/units';
 const FORBIDDEN_STATUS = 403;
 
-// Corpo de POST/PATCH. `description: null` limpa a descrição; `instructorId` ausente fica sem instrutor.
+// Corpo de POST/PATCH. `description: null` limpa a descrição, `room: null` limpa a sala;
+// `instructorId` ausente fica sem instrutor.
 export type ClassPayload = {
   name: string;
   description: string | null;
   instructorId: string | undefined;
+  unitId: string;
+  room: string | null;
   startsAt: string;
   durationMinutes: number;
   capacity: number;
@@ -50,6 +56,16 @@ export function markAttendance(
 ): Promise<RosterEntry> {
   const path = `${classPath(classId)}/bookings/${encodeURIComponent(bookingId)}`;
   return api.patch(path, rosterEntrySchema, { attended });
+}
+
+// Unidades ativas da rede, a padrão primeiro (admin escolhe qualquer uma).
+export function listUnits(): Promise<UnitOption[]> {
+  return api.get(UNITS_PATH, z.array(unitOptionSchema));
+}
+
+// Unidades em que o instrutor logado atua: só nelas ele pode dar aula.
+export function listMyUnits(): Promise<UnitOption[]> {
+  return api.get(MY_UNITS_PATH, z.array(unitOptionSchema));
 }
 
 // Só admin enxerga todos os usuários. Para instrutor a API responde 403: a lista fica vazia
