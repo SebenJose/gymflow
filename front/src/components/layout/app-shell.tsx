@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { X } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
-import { Skeleton } from '@/components/ui/skeleton';
+import { NotificationBell } from '@/features/notifications';
 import { GlobalSearch } from '@/features/search';
 import { cn } from '@/lib/cn';
 import { ROLE_CRUMB_LABEL } from '@/lib/roles';
@@ -12,7 +12,9 @@ import { MobileHeader } from './mobile-header';
 import { ShellMain } from './shell-main';
 import { findActiveNavItem, getAllowedRoles, NAV_ITEMS } from './nav-config';
 import { Sidebar } from './sidebar';
+import { SidebarSkeleton } from './sidebar-skeleton';
 import { Topbar } from './topbar';
+import { useIsDesktop } from './use-is-desktop';
 import { useShellTrail } from './use-shell-trail';
 import { useMobileMenu, MOBILE_MENU_ID } from './use-mobile-menu';
 import { useSessionGuard } from './use-session-guard';
@@ -20,8 +22,6 @@ import { useSessionGuard } from './use-session-guard';
 type AppShellProps = {
   children: ReactNode;
 };
-
-const SKELETON_NAV_ROWS = 6;
 
 const SIDEBAR_BASE_CLASSES =
   'fixed top-0 left-0 z-50 flex h-dvh w-[248px] shrink-0 flex-col border-r border-border bg-section duration-200 md:sticky md:visible md:translate-x-0';
@@ -35,9 +35,11 @@ export function AppShell({ children }: AppShellProps): ReactElement {
   const pathname = usePathname();
   const guard = useSessionGuard(getAllowedRoles(pathname));
   const { isOpen, panelRef, buttonRef, open, close } = useMobileMenu();
+  const isDesktop = useIsDesktop();
 
   const user = guard.status === 'authorized' ? guard.user : undefined;
   const navItems = user === undefined ? undefined : NAV_ITEMS[user.role];
+  const bell = user === undefined ? null : <NotificationBell />;
   const activeItem = navItems === undefined ? undefined : findActiveNavItem(navItems, pathname);
   const trail = useShellTrail(activeItem);
   const bottomItems = navItems?.filter((item) => item.inBottomBar === true) ?? [];
@@ -69,12 +71,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
             onNavigate={close}
           />
         ) : (
-          <div className="flex flex-col gap-2 p-4">
-            <Skeleton className="mb-4 h-7 w-32" />
-            {Array.from({ length: SKELETON_NAV_ROWS }, (_, index) => (
-              <Skeleton key={index} className="h-9 w-full" />
-            ))}
-          </div>
+          <SidebarSkeleton />
         )}
       </aside>
       <div inert={isOpen} className="flex min-w-0 flex-1 flex-col">
@@ -83,10 +80,12 @@ export function AppShell({ children }: AppShellProps): ReactElement {
           isMenuOpen={isOpen}
           menuButtonRef={buttonRef}
           onMenuOpen={open}
+          notifications={isDesktop ? null : bell}
         />
         <Topbar
           crumbLabel={user === undefined ? undefined : ROLE_CRUMB_LABEL[user.role]}
           trail={trail}
+          notifications={isDesktop ? bell : null}
           search={
             user === undefined || navItems === undefined ? null : (
               <GlobalSearch role={user.role} pages={navItems} />

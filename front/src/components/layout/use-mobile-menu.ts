@@ -1,10 +1,8 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { DESKTOP_MEDIA_QUERY } from './use-is-desktop';
 
 export const MOBILE_MENU_ID = 'mobile-menu';
-
-// Mesmo ponto em que o Tailwind passa a usar a variante md: (sidebar fixa vira estática).
-const DESKTOP_MEDIA_QUERY = '(min-width: 768px)';
 
 export type MobileMenu = {
   isOpen: boolean;
