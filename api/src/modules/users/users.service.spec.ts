@@ -5,9 +5,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { QueryFailedError } from 'typeorm';
+import type { Clock } from '../../common/clock/clock.js';
 import { UserRole } from '../../common/types/user-role.js';
 import type { PasswordHasher } from '../auth/password-hasher.js';
-import type { User } from './entities/user.entity.js';
+import { type User, USER_CPF_UNIQUE_INDEX } from './entities/user.entity.js';
 import type { UsersRepository } from './users.repository.js';
 import { type NewAccount, UsersService } from './users.service.js';
 
@@ -27,13 +28,20 @@ describe('UsersService', () => {
     update: vi.fn<UsersRepository['update']>(),
     findByIdWithPassword: vi.fn<UsersRepository['findByIdWithPassword']>(),
     updateProfile: vi.fn<UsersRepository['updateProfile']>(),
+    updateWorkoutGoal: vi.fn<UsersRepository['updateWorkoutGoal']>(),
   };
   const passwordHasher = {
     hash: vi.fn<PasswordHasher['hash']>(),
     compare: vi.fn<PasswordHasher['compare']>(),
   };
+  const clock: Clock = { now: () => new Date('2026-12-02T12:00:00Z'), today: () => '2026-12-02' };
   // Só os métodos exercitados pelos testes são mockados.
-  const service = new UsersService(repository as unknown as UsersRepository, passwordHasher);
+  const service = new UsersService(repository as unknown as UsersRepository, passwordHasher, clock);
+
+  function uniqueViolation(constraint: string): QueryFailedError {
+    const driverError = Object.assign(new Error('duplicate key'), { code: '23505', constraint });
+    return new QueryFailedError('INSERT', [], driverError);
+  }
 
   function storedUser(overrides: Partial<User> = {}): User {
     // Entidade parcial: os testes só leem os campos abaixo.
@@ -69,10 +77,35 @@ describe('UsersService', () => {
     });
 
     it('converte violação de e-mail único em 409', async () => {
-      const driverError = Object.assign(new Error('duplicate key'), { code: '23505' });
-      repository.create.mockRejectedValue(new QueryFailedError('INSERT', [], driverError));
+      repository.create.mockRejectedValue(uniqueViolation('UQ_users_email'));
 
-      await expect(service.create(account)).rejects.toBeInstanceOf(ConflictException);
+      await expect(service.create(account)).rejects.toThrow(
+        new ConflictException('E-mail já cadastrado'),
+      );
+    });
+
+    it('repassa os dados pessoais ao repositório', async () => {
+      repository.create.mockResolvedValue(storedUser());
+      const personalData = { phone: '11987654321', birthDate: '1990-05-20', cpf: '52998224725' };
+
+      await service.create({ ...account, ...personalData });
+
+      expect(repository.create).toHaveBeenCalledWith(expect.objectContaining(personalData));
+    });
+
+    it('converte violação do CPF único em 409 "CPF já cadastrado"', async () => {
+      repository.create.mockRejectedValue(uniqueViolation(USER_CPF_UNIQUE_INDEX));
+
+      await expect(service.create({ ...account, cpf: '52998224725' })).rejects.toThrow(
+        new ConflictException('CPF já cadastrado'),
+      );
+    });
+
+    it('lança 400 com nascimento fora da faixa de idade, sem gravar', async () => {
+      await expect(service.create({ ...account, birthDate: '2020-01-01' })).rejects.toThrow(
+        new BadRequestException('Informe uma data de nascimento válida'),
+      );
+      expect(repository.create).not.toHaveBeenCalled();
     });
 
     it('repassa outros erros de banco sem alterá-los', async () => {
@@ -195,6 +228,33 @@ describe('UsersService', () => {
       expect(repository.update).not.toHaveBeenCalled();
     });
 
+    it('altera os dados pessoais de outro usuário', async () => {
+      const user = storedUser();
+      repository.findById.mockResolvedValue(user);
+      repository.update.mockResolvedValue(user);
+      const changes = { phone: null, birthDate: '1990-05-20', cpf: '52998224725' };
+
+      await service.update(admin, 'u1', changes);
+
+      expect(repository.update).toHaveBeenCalledWith(user, changes);
+    });
+
+    it('lança 400 com nascimento no futuro, sem gravar', async () => {
+      await expect(service.update(admin, 'u1', { birthDate: '2026-12-03' })).rejects.toThrow(
+        new BadRequestException('Informe uma data de nascimento válida'),
+      );
+      expect(repository.update).not.toHaveBeenCalled();
+    });
+
+    it('converte violação do CPF único em 409', async () => {
+      repository.findById.mockResolvedValue(storedUser());
+      repository.update.mockRejectedValue(uniqueViolation(USER_CPF_UNIQUE_INDEX));
+
+      await expect(service.update(admin, 'u1', { cpf: '52998224725' })).rejects.toThrow(
+        new ConflictException('CPF já cadastrado'),
+      );
+    });
+
     it('permite ao admin alterações em si mesmo que não o tiram do acesso', async () => {
       const self = storedUser({ id: admin.id, role: UserRole.Admin });
       repository.findById.mockResolvedValue(self);
@@ -241,6 +301,41 @@ describe('UsersService', () => {
       });
     });
 
+    it('altera só os dados pessoais, sem tocar no nome nem na senha', async () => {
+      await service.updateProfile('u1', { phone: '1133334444', cpf: '52998224725' });
+
+      expect(repository.updateProfile).toHaveBeenCalledWith(withPassword, {
+        name: undefined,
+        passwordHash: undefined,
+        phone: '1133334444',
+        cpf: '52998224725',
+      });
+    });
+
+    it('aceita null para apagar o telefone', async () => {
+      await service.updateProfile('u1', { phone: null });
+
+      expect(repository.updateProfile).toHaveBeenCalledWith(
+        withPassword,
+        expect.objectContaining({ phone: null }),
+      );
+    });
+
+    it('lança 400 com nascimento de quem teria menos de 10 anos', async () => {
+      await expect(service.updateProfile('u1', { birthDate: '2016-12-03' })).rejects.toThrow(
+        new BadRequestException('Informe uma data de nascimento válida'),
+      );
+      expect(repository.updateProfile).not.toHaveBeenCalled();
+    });
+
+    it('converte violação do CPF único em 409', async () => {
+      repository.updateProfile.mockRejectedValue(uniqueViolation(USER_CPF_UNIQUE_INDEX));
+
+      await expect(service.updateProfile('u1', { cpf: '52998224725' })).rejects.toThrow(
+        new ConflictException('CPF já cadastrado'),
+      );
+    });
+
     it('lança 400 (não 401) quando a senha atual está incorreta', async () => {
       passwordHasher.compare.mockResolvedValue(false);
 
@@ -267,6 +362,43 @@ describe('UsersService', () => {
       await expect(service.updateProfile('u1', { name: 'Ana' })).rejects.toBeInstanceOf(
         NotFoundException,
       );
+    });
+  });
+
+  describe('updateWorkoutGoal', () => {
+    it('define a meta do aluno', async () => {
+      const student = storedUser();
+      const updated = storedUser({ monthlyWorkoutGoal: 12 });
+      repository.findById.mockResolvedValue(student);
+      repository.updateWorkoutGoal.mockResolvedValue(updated);
+
+      await expect(service.updateWorkoutGoal('u1', 12)).resolves.toBe(updated);
+      expect(repository.updateWorkoutGoal).toHaveBeenCalledWith(student, 12);
+    });
+
+    it('remove a meta com null', async () => {
+      const student = storedUser({ monthlyWorkoutGoal: 12 });
+      repository.findById.mockResolvedValue(student);
+      repository.updateWorkoutGoal.mockResolvedValue(student);
+
+      await service.updateWorkoutGoal('u1', null);
+
+      expect(repository.updateWorkoutGoal).toHaveBeenCalledWith(student, null);
+    });
+
+    it('lança 400 quando o alvo não é aluno', async () => {
+      repository.findById.mockResolvedValue(storedUser({ role: UserRole.Instructor }));
+
+      await expect(service.updateWorkoutGoal('u1', 12)).rejects.toThrow(
+        new BadRequestException('A meta só pode ser definida para alunos'),
+      );
+      expect(repository.updateWorkoutGoal).not.toHaveBeenCalled();
+    });
+
+    it('lança 404 quando o usuário não existe', async () => {
+      repository.findById.mockResolvedValue(null);
+
+      await expect(service.updateWorkoutGoal('u1', 12)).rejects.toBeInstanceOf(NotFoundException);
     });
   });
 });

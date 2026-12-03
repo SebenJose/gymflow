@@ -4,6 +4,7 @@ import { Repository, type SelectQueryBuilder } from 'typeorm';
 import type { UserRole } from '../../common/types/user-role.js';
 import {
   type NewUser,
+  type PersonalDataChanges,
   type ProfileChanges,
   User,
   type UserChanges,
@@ -40,31 +41,55 @@ export class UsersRepository {
     return this.withPassword().where('user.id = :id', { id }).getOne();
   }
 
-  create(data: NewUser): Promise<User> {
-    return this.repository.save(this.repository.create(data));
+  create({ phone, birthDate, cpf, ...account }: NewUser): Promise<User> {
+    return this.repository.save(
+      this.repository.create({ ...account, ...definedPersonalData({ phone, birthDate, cpf }) }),
+    );
   }
 
   /** Só os campos informados mudam; os ausentes mantêm o valor atual. */
-  update(user: User, { role, isActive }: UserChanges): Promise<User> {
+  update(user: User, { role, isActive, ...personalData }: UserChanges): Promise<User> {
     return this.repository.save(
       this.repository.merge(user, {
         ...(role === undefined ? {} : { role }),
         ...(isActive === undefined ? {} : { isActive }),
+        ...definedPersonalData(personalData),
       }),
     );
   }
 
   /** Só os campos informados mudam; os ausentes mantêm o valor atual. */
-  updateProfile(user: User, { name, passwordHash }: ProfileChanges): Promise<User> {
+  updateProfile(
+    user: User,
+    { name, passwordHash, ...personalData }: ProfileChanges,
+  ): Promise<User> {
     return this.repository.save(
       this.repository.merge(user, {
         ...(name === undefined ? {} : { name }),
         ...(passwordHash === undefined ? {} : { passwordHash }),
+        ...definedPersonalData(personalData),
       }),
     );
+  }
+
+  updateWorkoutGoal(user: User, monthlyWorkoutGoal: number | null): Promise<User> {
+    return this.repository.save(this.repository.merge(user, { monthlyWorkoutGoal }));
   }
 
   private withPassword(): SelectQueryBuilder<User> {
     return this.repository.createQueryBuilder('user').addSelect('user.passwordHash');
   }
+}
+
+/** O `merge` do TypeORM copiaria `undefined` por cima do valor atual; só `null` apaga. */
+function definedPersonalData({
+  phone,
+  birthDate,
+  cpf,
+}: PersonalDataChanges): Partial<Pick<User, 'phone' | 'birthDate'>> & { cpf?: string } {
+  return {
+    ...(phone === undefined ? {} : { phone }),
+    ...(birthDate === undefined ? {} : { birthDate }),
+    ...(cpf === undefined ? {} : { cpf }),
+  };
 }
