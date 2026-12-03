@@ -4,11 +4,7 @@ import { useState } from 'react';
 import type { Completion, Session } from '@/features/workouts';
 import { getAcademyToday } from '@/lib/academy-time';
 import { useAsync, type UseAsyncResult } from '@/lib/use-async';
-import type {
-  AttendanceHistory,
-  AttendanceSummary,
-  AttendedClass,
-} from '../schemas/attendance-schema';
+import type { AttendanceHistory, AttendedClass } from '../schemas/attendance-schema';
 import {
   DEFAULT_PERIOD_MONTHS,
   LONGEST_PERIOD_MONTHS,
@@ -21,7 +17,6 @@ import {
 // olha para trás. O período escolhido só recorta o gráfico e as atividades, sem nova carga.
 export type AttendanceReport = {
   today: string;
-  summary: AttendanceSummary;
   classes: AttendedClass[];
   completions: Completion[];
   sessions: Session[];
@@ -46,7 +41,6 @@ async function loadAttendanceReport(source: AttendanceSource): Promise<Attendanc
   const { attendance, completions, sessions } = await source(range);
   return {
     today,
-    summary: attendance.summary,
     classes: attendance.classes,
     completions,
     sessions,
