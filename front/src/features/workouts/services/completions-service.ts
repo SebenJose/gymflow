@@ -2,8 +2,9 @@ import { api } from '@/lib/api-client';
 import { completionListSchema, completionSchema, type Completion } from '../schemas/workout-schema';
 import type { CompleteExerciseBody } from '../utils/complete-exercise-payload';
 
+// Sem `from`, a API devolve desde a primeira conclusão (histórico completo até `to`).
 export type CompletionRange = {
-  from: string;
+  from?: string | undefined;
   to: string;
 };
 
