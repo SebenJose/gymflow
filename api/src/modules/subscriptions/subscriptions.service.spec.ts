@@ -4,6 +4,7 @@ import type { Clock } from '../../common/clock/clock.js';
 import type { AuthUser } from '../../common/types/auth-user.type.js';
 import { UserRole } from '../../common/types/user-role.js';
 import type { Plan } from '../plans/entities/plan.entity.js';
+import { PlanStatus } from '../plans/plan-status.js';
 import type { PlansService } from '../plans/plans.service.js';
 import type { Unit } from '../units/entities/unit.entity.js';
 import type { UnitsService } from '../units/units.service.js';
@@ -34,6 +35,7 @@ describe('SubscriptionsService', () => {
     findByStudent: vi.fn<SubscriptionsRepository['findByStudent']>(),
     createWithInvoices: vi.fn<SubscriptionsRepository['createWithInvoices']>(),
     updateStatus: vi.fn<SubscriptionsRepository['updateStatus']>(),
+    replacePlan: vi.fn<SubscriptionsRepository['replacePlan']>(),
     findInvoiceById: vi.fn<SubscriptionsRepository['findInvoiceById']>(),
     markInvoicePaid: vi.fn<SubscriptionsRepository['markInvoicePaid']>(),
   };
@@ -340,6 +342,82 @@ describe('SubscriptionsService', () => {
         'sub1',
         SubscriptionStatus.Suspended,
         now,
+      );
+    });
+  });
+
+  describe('changePlan', () => {
+    const annual = {
+      id: 'p2',
+      status: PlanStatus.Active,
+      monthlyPriceCents: 7990,
+      durationMonths: 12,
+    } as Plan;
+    const current = (status: SubscriptionStatus): Subscription =>
+      ({ id: 'sub1', studentId: 's1', planId: 'p1', unitId: 'u2', status }) as Subscription;
+    const replaced = { id: 'sub2' } as Subscription;
+
+    it('encerra a atual e cria a nova hoje, na mesma unidade e situação', async () => {
+      repository.findById
+        .mockResolvedValueOnce(current(SubscriptionStatus.Suspended))
+        .mockResolvedValueOnce(replaced);
+      plansService.findOne.mockResolvedValue(annual);
+      repository.replacePlan.mockResolvedValue({ outcome: 'replaced', id: 'sub2' });
+
+      await expect(service.changePlan(admin, 'sub1', 'p2')).resolves.toBe(replaced);
+      const [change, data, invoices] = repository.replacePlan.mock.calls[0] ?? [];
+      expect(change).toEqual({ id: 'sub1', changedAt: now, today: '2026-01-31' });
+      expect(data).toMatchObject({
+        studentId: 's1',
+        planId: 'p2',
+        unitId: 'u2',
+        status: SubscriptionStatus.Suspended,
+        startDate: '2026-01-31',
+        monthlyPriceCents: 7990,
+      });
+      expect(invoices).toHaveLength(12);
+      expect(plansService.findOne).toHaveBeenCalledWith(admin, 'p2');
+    });
+
+    it('recusa matrícula cancelada (409)', async () => {
+      repository.findById.mockResolvedValue(current(SubscriptionStatus.Cancelled));
+
+      await expect(service.changePlan(admin, 'sub1', 'p2')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(repository.replacePlan).not.toHaveBeenCalled();
+    });
+
+    it('recusa o mesmo plano (409)', async () => {
+      repository.findById.mockResolvedValue(current(SubscriptionStatus.Active));
+
+      await expect(service.changePlan(admin, 'sub1', 'p1')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+    });
+
+    it('recusa plano que não está ativo (400)', async () => {
+      repository.findById.mockResolvedValue(current(SubscriptionStatus.Active));
+      plansService.findOne.mockResolvedValue({ id: 'p3', status: PlanStatus.Inactive } as Plan);
+
+      await expect(service.changePlan(admin, 'sub1', 'p2')).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(repository.replacePlan).not.toHaveBeenCalled();
+    });
+
+    it('traduz unidade desativada (400) e cancelamento concorrente (409)', async () => {
+      repository.findById.mockResolvedValue(current(SubscriptionStatus.Active));
+      plansService.findOne.mockResolvedValue(annual);
+      repository.replacePlan.mockResolvedValueOnce({ outcome: 'inactive-unit' });
+
+      await expect(service.changePlan(admin, 'sub1', 'p2')).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+
+      repository.replacePlan.mockResolvedValueOnce({ outcome: 'already-cancelled' });
+      await expect(service.changePlan(admin, 'sub1', 'p2')).rejects.toBeInstanceOf(
+        ConflictException,
       );
     });
   });
