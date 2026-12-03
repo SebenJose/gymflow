@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Plan, Subscription } from '../schemas/plan-schema';
-import { accessUntilIfCancelled, planAction, signedAmount } from './plan-change';
+import { accessUntilIfCancelled, changeBlockOf, planAction, signedAmount } from './plan-change';
 
 const plan = (name: string, monthlyPriceCents: number): Plan => ({
   id: name,
@@ -79,5 +79,15 @@ describe('signedAmount', () => {
     expect(signedAmount(4667, format)).toBe('+46.67');
     expect(signedAmount(-4000, format)).toBe('−40.00');
     expect(signedAmount(0, format)).toBe('0.00');
+  });
+});
+
+describe('changeBlockOf', () => {
+  it('suspensa ou com mensalidade vencida bloqueia; em dia, não', () => {
+    const current = subscription(['2026-11-05', '2026-12-05']);
+    expect(changeBlockOf(current, '2026-11-05')).toBeUndefined();
+    expect(changeBlockOf(current, '2026-11-06')).toBe('late');
+    expect(changeBlockOf({ ...current, status: 'suspended' }, '2026-11-01')).toBe('suspended');
+    expect(changeBlockOf(current, null)).toBeUndefined();
   });
 });

@@ -32,3 +32,22 @@ export function signedAmount(cents: number, format: (value: number) => string): 
   if (cents === 0) return format(0);
   return `${cents > 0 ? '+' : '−'}${format(Math.abs(cents))}`;
 }
+
+export type ChangeBlock = 'suspended' | 'late';
+
+/**
+ * Por que o aluno não pode trocar nem cancelar sozinho (a API responde 409 nos dois casos):
+ * matrícula suspensa ou mensalidade vencida sem pagamento.
+ */
+export function changeBlockOf(
+  subscription: Subscription,
+  today: string | null,
+): ChangeBlock | undefined {
+  if (subscription.status === 'suspended') return 'suspended';
+  const isLate =
+    today !== null &&
+    subscription.invoices.some(
+      (invoice) => invoice.status === 'pending' && invoice.dueDate < today,
+    );
+  return isLate ? 'late' : undefined;
+}

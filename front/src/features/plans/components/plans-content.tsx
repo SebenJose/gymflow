@@ -2,15 +2,17 @@ import type { ReactElement } from 'react';
 import { useAcademyToday } from '@/features/workouts';
 import type { UsePlansScreenResult } from '../hooks/use-plans-screen';
 import type { Plan } from '../schemas/plan-schema';
-import { accessUntilIfCancelled } from '../utils/plan-change';
+import { accessUntilIfCancelled, changeBlockOf, type ChangeBlock } from '../utils/plan-change';
 import { CancelPlanDialog } from './cancel-plan-dialog';
 import { ChangePlanDialog } from './change-plan-dialog';
 import { CurrentSubscription } from './current-subscription';
 import { PlanGrid } from './plan-grid';
 import { SubscribeDialog } from './subscribe-dialog';
 
-const SUSPENDED_NOTICE =
-  'Sua matrícula está suspensa. Para trocar ou cancelar o plano, fale com a recepção.';
+const BLOCK_NOTICE: Record<ChangeBlock, string> = {
+  suspended: 'Sua matrícula está suspensa. Para trocar ou cancelar o plano, fale com a recepção.',
+  late: 'Há mensalidade em atraso. Para trocar ou cancelar o plano, regularize o pagamento ou fale com a recepção.',
+};
 
 type PlansContentProps = {
   screen: UsePlansScreenResult;
@@ -22,8 +24,8 @@ export function PlansContent({ screen, plans }: PlansContentProps): ReactElement
   const today = useAcademyToday();
   const { openSubscription, endingSubscription, isLoading } = screen.subscriptions;
   const shown = openSubscription ?? endingSubscription;
-  const isActive = openSubscription?.status === 'active';
-  const isSuspended = openSubscription?.status === 'suspended';
+  const block = openSubscription === undefined ? undefined : changeBlockOf(openSubscription, today);
+  const canCancel = openSubscription?.status === 'active' && block === undefined;
 
   return (
     <div className="flex flex-col gap-8">
@@ -32,9 +34,9 @@ export function PlansContent({ screen, plans }: PlansContentProps): ReactElement
           <CurrentSubscription
             subscription={shown}
             focusRef={screen.currentPlanRef}
-            onCancel={isActive ? screen.cancellation.open : undefined}
+            onCancel={canCancel ? screen.cancellation.open : undefined}
           />
-          {isSuspended ? <p className="text-sm text-muted">{SUSPENDED_NOTICE}</p> : null}
+          {block === undefined ? null : <p className="text-sm text-muted">{BLOCK_NOTICE[block]}</p>}
         </div>
       )}
       <PlanGrid
@@ -45,7 +47,7 @@ export function PlansContent({ screen, plans }: PlansContentProps): ReactElement
             : { planId: openSubscription.plan.id, priceCents: openSubscription.monthlyPriceCents }
         }
         // A ação depende da situação atual: durante uma recarga ela ainda é incerta.
-        isDisabled={isLoading || isSuspended}
+        isDisabled={isLoading || block !== undefined}
         onSelect={screen.selectPlan}
       />
       <SubscribeDialog
