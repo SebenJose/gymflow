@@ -6,8 +6,9 @@ import { ActionMenuList, type ActionMenuItem } from '@/components/ui/action-menu
 import { ICON_BUTTON_CLASSES } from '../constants/exercise-table';
 import type { ExerciseReorder } from './exercise-field-row';
 
-// Janela em que um click pertence ao pointerdown anterior (já tratado como toque ou arraste).
-const CLICK_AFTER_POINTER_MS = 1000;
+// Janela em que um click de ponteiro é o eco de um toque já tratado pelo arraste (alguns
+// navegadores mandam esse click ao botão, outros à lista que tinha a captura).
+const CLICK_AFTER_TAP_MS = 300;
 
 type ExerciseDragHandleProps = {
   index: number;
@@ -25,10 +26,10 @@ export function ExerciseDragHandle({
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
-  // Clique de ponteiro já tratado pelo arraste (soltar sem arrastar): o onClick seguinte, se vier,
-  // não deve abrir/fechar de novo. Cliques sem ponteiro (teclado, voz, tecnologias assistivas)
-  // chegam só pelo onClick.
-  const lastPointerDownAt = useRef(0);
+  // Toque (soltar sem arrastar) já tratado pelo arraste: o onClick que vier logo depois não deve
+  // abrir/fechar de novo. Cliques sem ponteiro (teclado, voz, tecnologias assistivas) chegam só
+  // pelo onClick.
+  const lastTapAt = useRef(Number.NEGATIVE_INFINITY);
   const wasOpenOnPress = useRef(false);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
@@ -60,20 +61,17 @@ export function ExerciseDragHandle({
         aria-controls={isMenuOpen ? menuId : undefined}
         disabled={count <= 1}
         onPointerDown={(event) => {
-          lastPointerDownAt.current = event.timeStamp;
           // Fecha ao pressionar: se virar arraste, o menu não vai junto com a linha.
           wasOpenOnPress.current = isMenuOpen;
           setIsMenuOpen(false);
-          onDragStart(event, () => setIsMenuOpen(!wasOpenOnPress.current));
+          onDragStart(event, () => {
+            lastTapAt.current = performance.now();
+            setIsMenuOpen(!wasOpenOnPress.current);
+          });
         }}
         onClick={(event) => {
           const isPointerClick = event.detail > 0;
-          if (
-            isPointerClick &&
-            event.timeStamp - lastPointerDownAt.current < CLICK_AFTER_POINTER_MS
-          ) {
-            return;
-          }
+          if (isPointerClick && performance.now() - lastTapAt.current < CLICK_AFTER_TAP_MS) return;
           setIsMenuOpen((open) => !open);
         }}
         onKeyDown={handleKeyDown}

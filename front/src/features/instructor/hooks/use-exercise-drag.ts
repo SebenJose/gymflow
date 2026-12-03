@@ -27,6 +27,14 @@ type DragSession = {
 // Um arraste por vez. A captura do ponteiro fica na lista (<ol>), que não sai do DOM; a linha
 // arrastada é reordenada pelo React e perderia a captura. Só eventos do ponteiro que começou
 // contam, e o destino só é calculado depois que a troca anterior já apareceu no DOM.
+// Espera a troca anterior aparecer no DOM antes de medir de novo: sem ela, medir repetiria o
+// movimento sobre o estado já mudado. Passado o prazo, a lista mudou por fora e vale o DOM.
+function isWaitingForDom(pending: number | undefined, domIndex: number, since: number): boolean {
+  return (
+    pending !== undefined && domIndex !== pending && performance.now() - since < MAX_PENDING_MS
+  );
+}
+
 function runDrag(
   session: DragSession,
   onMove: MoveRow,
@@ -48,13 +56,7 @@ function runDrag(
       onIndex(-1);
       return;
     }
-    // Espera a troca anterior aparecer no DOM antes de medir de novo.
-    // Sem a troca no DOM, medir de novo repetiria o movimento sobre o estado já mudado.
-    if (
-      pending !== undefined &&
-      domIndex !== pending &&
-      performance.now() - pendingSince < MAX_PENDING_MS
-    ) {
+    if (isWaitingForDom(pending, domIndex, pendingSince)) {
       frame = requestAnimationFrame(step);
       return;
     }
@@ -81,7 +83,11 @@ function runDrag(
   let isTap = true;
   const handleMove = (event: globalThis.PointerEvent): void => {
     if (event.pointerId !== pointerId) return;
-    if (isBeyondTapSlop(event, session)) isTap = false;
+    if (isTap && isBeyondTapSlop(event, session)) {
+      isTap = false;
+      // Só agora é arraste: o destaque não pisca num clique simples.
+      onIndex(session.current);
+    }
     // Enquanto pode ser um clique, nada se move.
     if (!isTap) lastY = event.clientY;
   };
@@ -162,7 +168,6 @@ export function useExerciseDrag(
       if (error instanceof DOMException) return;
       throw error;
     }
-    setDraggingIndex(index);
   };
 
   return { draggingIndex, startDrag };
