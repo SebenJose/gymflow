@@ -27,7 +27,7 @@ export function PlansList(): ReactElement {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-6">
       {data.map((plan) => (
         <PlanCard key={plan.id} plan={plan} />
       ))}

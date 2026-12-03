@@ -1,6 +1,9 @@
 import type { ReactElement } from 'react';
+import { cn } from '@/lib/cn';
 import { STEPS } from '../constants/landing-content';
+import { LANDING_CONTAINER_CLASSES } from '../constants/landing-layout';
 import { FadeIn } from './fade-in';
+import { SectionHeading } from './section-heading';
 
 const STAGGER_STEP_S = 0.08;
 
@@ -9,32 +12,30 @@ export function StepsSection(): ReactElement {
     <section
       id="como-funciona"
       aria-labelledby="steps-title"
-      className="border-t border-border py-20 md:py-28"
+      className="border-y border-border bg-section py-20 md:py-24"
     >
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-5 md:px-10">
-        <FadeIn className="flex max-w-2xl flex-col gap-4">
-          <p className="font-mono text-xs font-semibold tracking-[0.18em] text-primary uppercase">
-            02 — Como funciona
-          </p>
-          <h2
-            id="steps-title"
-            className="text-3xl font-semibold tracking-tight text-foreground md:text-4xl"
-          >
-            Do cadastro ao primeiro treino em minutos.
-          </h2>
-        </FadeIn>
-        <ol className="grid grid-cols-1 gap-8 md:grid-cols-4 md:gap-6">
+      <div className={`flex flex-col gap-14 ${LANDING_CONTAINER_CLASSES}`}>
+        <SectionHeading
+          eyebrow="01 — Como funciona"
+          title="Do cadastro ao primeiro treino em minutos."
+          titleId="steps-title"
+        />
+        <ol className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((step, index) => (
             <li key={step.title}>
               <FadeIn
                 delay={index * STAGGER_STEP_S}
-                className="flex h-full flex-col gap-3 border-t-2 border-border pt-5"
+                className={cn(
+                  'flex h-full flex-col gap-4 border-t-2 pt-6',
+                  // O primeiro passo é o ponto de partida: só ele leva a borda de destaque.
+                  index === 0 ? 'border-primary' : 'border-border',
+                )}
               >
-                <span className="font-mono text-xs text-primary">
+                <span className="font-mono text-sm font-semibold text-primary">
                   {String(index + 1).padStart(2, '0')}
                 </span>
-                <h3 className="text-lg font-semibold text-foreground">{step.title}</h3>
-                <p className="text-sm text-muted">{step.description}</p>
+                <h3 className="text-xl font-semibold text-foreground">{step.title}</h3>
+                <p className="text-[15px] leading-[1.55] text-muted">{step.description}</p>
               </FadeIn>
             </li>
           ))}
