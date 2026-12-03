@@ -58,7 +58,7 @@ Ordem sugerida dentro de cada trilha: tarefas que não esperam API nova primeiro
 - **Para C4:** na tela do treino, o link "← Meus treinos" acima do título repete o breadcrumb; o protótipo não tem esse link. Tirar ao refazer a tela.
 - **Largura do conteúdo (fora da lista, pedido do José):** o conteúdo do shell deixou de ficar centralizado em 1112 px e passa a ocupar a largura ao lado da barra lateral, alinhado à esquerda, até 1600 px, com 32 px de margem. Em 1440 px quase nada muda (o protótipo foi desenhado nessa largura); a diferença aparece em telas maiores. A lista de fichas do aluno ganha 3 colunas a partir de 1536 px.
 - **Barra lateral e sair (fora da lista, pedido do José):** o rótulo "MENU" saiu da barra lateral. Sair da conta agora pede confirmação ("Sair da conta?"). O `Dialog` passou a renderizar no `<body>` (`BodyPortal`): aberto de dentro da barra lateral, ele ficava preso nela, porque a barra usa `translate` e isso prende o `position: fixed`.
-- **Ações sem confirmação ainda:** a troca de papel em Usuários é aplicada direto ao escolher no select (promover alguém a admin num clique). A tela não está em nenhuma trilha; fica para uma PR à parte.
+- **Ações sem confirmação ainda:** o atalho de ativar/desativar plano saiu da tabela na B3 (#118); a situação agora só muda ao salvar o painel. Falta a troca de papel em Usuários, aplicada direto ao escolher no select (promover alguém a admin num clique). A tela não está em nenhuma trilha; fica para uma PR à parte.
 
 ## Trilha A — Bruno (aulas, unidades e instrutor)
 
@@ -116,7 +116,6 @@ Cada tarefa que tem API e front vira duas PRs, uma para cada. A PR da API traz o
 
 | Data       | De   | Para            | Achado                                                                                                                                                                                                                                                                                               |
 | ---------- | ---- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-03 | José | Fernando        | Em Gestão de planos (B3), o botão de ativar/desativar plano (ícone de olho) muda a situação sem confirmação. Desativar tira o plano da contratação; vale uma confirmação como a de excluir.                                                                                                          |
 | 2026-12-03 | José | Bruno, Fernando | O conteúdo do shell agora ocupa a largura ao lado da barra lateral (até 1600 px, alinhado à esquerda). Nas telas novas, não centralizem a página com `mx-auto`/`max-w-*`; confiram em 1440 e 1920 px e, em grades de cartões, usem `2xl:` para mais colunas quando os cartões ficarem largos demais. |
 | 2026-12-03 | José | Bruno, Fernando | Página nova com nível abaixo do menu (ex.: detalhe de aula ou de matrícula) usa `useBreadcrumbTrail([...])` para aparecer na trilha e no título mobile, como em `workout-edit-content.tsx`.                                                                                                          |
 
