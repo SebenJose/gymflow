@@ -1,4 +1,4 @@
-import type { CallHandler, ExecutionContext } from '@nestjs/common';
+import { type CallHandler, type ExecutionContext, StreamableFile } from '@nestjs/common';
 import { firstValueFrom, of } from 'rxjs';
 import { ResponseEnvelopeInterceptor } from './response-envelope.interceptor.js';
 
@@ -24,5 +24,14 @@ describe('ResponseEnvelopeInterceptor', () => {
     const result = await firstValueFrom(interceptor.intercept(context, handlerOf(undefined)));
 
     expect(result).toEqual({ success: true, data: null });
+  });
+
+  it('deixa arquivos (StreamableFile) passarem sem envelope', async () => {
+    const file = new StreamableFile(Buffer.from('img'));
+    const interceptor = new ResponseEnvelopeInterceptor<StreamableFile>();
+
+    const result = await firstValueFrom(interceptor.intercept(context, handlerOf(file)));
+
+    expect(result).toBe(file);
   });
 });

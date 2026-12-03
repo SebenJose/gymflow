@@ -4,6 +4,7 @@ import type { Clock } from '../../common/clock/clock.js';
 import type { AuthUser } from '../../common/types/auth-user.type.js';
 import { UserRole } from '../../common/types/user-role.js';
 import type { Plan } from '../plans/entities/plan.entity.js';
+import { PlanStatus } from '../plans/plan-status.js';
 import type { PlansService } from '../plans/plans.service.js';
 import type { Unit } from '../units/entities/unit.entity.js';
 import type { UnitsService } from '../units/units.service.js';
@@ -11,6 +12,7 @@ import type { User } from '../users/entities/user.entity.js';
 import type { UsersService } from '../users/users.service.js';
 import type { Invoice } from './entities/invoice.entity.js';
 import type { Subscription } from './entities/subscription.entity.js';
+import { SubscriptionSituation } from './subscription-situation.js';
 import { InvoiceStatus, SubscriptionStatus } from './subscription-status.js';
 import type { SubscriptionsRepository } from './subscriptions.repository.js';
 import { SubscriptionsService } from './subscriptions.service.js';
@@ -28,9 +30,12 @@ describe('SubscriptionsService', () => {
   const repository = {
     findById: vi.fn<SubscriptionsRepository['findById']>(),
     findAll: vi.fn<SubscriptionsRepository['findAll']>(),
+    findPage: vi.fn<SubscriptionsRepository['findPage']>(),
+    summarize: vi.fn<SubscriptionsRepository['summarize']>(),
     findByStudent: vi.fn<SubscriptionsRepository['findByStudent']>(),
     createWithInvoices: vi.fn<SubscriptionsRepository['createWithInvoices']>(),
     updateStatus: vi.fn<SubscriptionsRepository['updateStatus']>(),
+    replacePlan: vi.fn<SubscriptionsRepository['replacePlan']>(),
     findInvoiceById: vi.fn<SubscriptionsRepository['findInvoiceById']>(),
     markInvoicePaid: vi.fn<SubscriptionsRepository['markInvoicePaid']>(),
   };
@@ -144,6 +149,54 @@ describe('SubscriptionsService', () => {
 
       await expect(service.subscribe(student, enrollment)).rejects.toBeInstanceOf(
         ConflictException,
+      );
+    });
+  });
+
+  describe('lista do admin', () => {
+    // Hoje é 2026-01-31: vencida antes de 2026-01-01 é inadimplência.
+    const cutoffs = { today: '2026-01-31', overdueBefore: '2026-01-01' };
+    const withInvoices = (dueDate: string): Subscription =>
+      ({
+        id: 'sub1',
+        status: SubscriptionStatus.Active,
+        invoices: [{ status: InvoiceStatus.Pending, dueDate }],
+      }) as Subscription;
+
+    it('classifica cada matrícula pelas mensalidades, com o corte de hoje', async () => {
+      repository.findAll.mockResolvedValue([
+        withInvoices('2026-01-15'),
+        withInvoices('2025-12-01'),
+      ]);
+
+      const items = await service.findAll({ unitId: 'u1' });
+
+      expect(repository.findAll).toHaveBeenCalledWith({ unitId: 'u1' }, cutoffs);
+      expect(items.map((item) => item.situation)).toEqual([
+        SubscriptionSituation.Pending,
+        SubscriptionSituation.Overdue,
+      ]);
+    });
+
+    it('devolve a página classificada e o total', async () => {
+      repository.findPage.mockResolvedValue([[withInvoices('2026-02-28')], 41]);
+
+      const page = await service.findPage({}, { page: 3, pageSize: 20 });
+
+      expect(repository.findPage).toHaveBeenCalledWith({}, cutoffs, { page: 3, pageSize: 20 });
+      expect(page.total).toBe(41);
+      expect(page.items[0]?.situation).toBe(SubscriptionSituation.Active);
+    });
+
+    it('resume contando as canceladas dos últimos 30 dias', async () => {
+      const summary = { active: 3, pending: 1, overdue: 1, cancelledRecently: 2 };
+      repository.summarize.mockResolvedValue(summary);
+
+      await expect(service.summarize({ planId: 'p1' })).resolves.toBe(summary);
+      expect(repository.summarize).toHaveBeenCalledWith(
+        { planId: 'p1' },
+        cutoffs,
+        new Date('2026-01-01T15:00:00Z'),
       );
     });
   });
@@ -285,7 +338,87 @@ describe('SubscriptionsService', () => {
 
       await service.changeStatus('sub1', SubscriptionStatus.Suspended);
 
-      expect(repository.updateStatus).toHaveBeenCalledWith('sub1', SubscriptionStatus.Suspended);
+      expect(repository.updateStatus).toHaveBeenCalledWith(
+        'sub1',
+        SubscriptionStatus.Suspended,
+        now,
+      );
+    });
+  });
+
+  describe('changePlan', () => {
+    const annual = {
+      id: 'p2',
+      status: PlanStatus.Active,
+      monthlyPriceCents: 7990,
+      durationMonths: 12,
+    } as Plan;
+    const current = (status: SubscriptionStatus): Subscription =>
+      ({ id: 'sub1', studentId: 's1', planId: 'p1', unitId: 'u2', status }) as Subscription;
+    const replaced = { id: 'sub2' } as Subscription;
+
+    it('encerra a atual e cria a nova hoje, na mesma unidade e situação', async () => {
+      repository.findById
+        .mockResolvedValueOnce(current(SubscriptionStatus.Suspended))
+        .mockResolvedValueOnce(replaced);
+      plansService.findOne.mockResolvedValue(annual);
+      repository.replacePlan.mockResolvedValue({ outcome: 'replaced', id: 'sub2' });
+
+      await expect(service.changePlan(admin, 'sub1', 'p2')).resolves.toBe(replaced);
+      const [change, data, invoices] = repository.replacePlan.mock.calls[0] ?? [];
+      expect(change).toEqual({ id: 'sub1', changedAt: now, today: '2026-01-31' });
+      expect(data).toMatchObject({
+        studentId: 's1',
+        planId: 'p2',
+        unitId: 'u2',
+        status: SubscriptionStatus.Suspended,
+        startDate: '2026-01-31',
+        monthlyPriceCents: 7990,
+      });
+      expect(invoices).toHaveLength(12);
+      expect(plansService.findOne).toHaveBeenCalledWith(admin, 'p2');
+    });
+
+    it('recusa matrícula cancelada (409)', async () => {
+      repository.findById.mockResolvedValue(current(SubscriptionStatus.Cancelled));
+
+      await expect(service.changePlan(admin, 'sub1', 'p2')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(repository.replacePlan).not.toHaveBeenCalled();
+    });
+
+    it('recusa o mesmo plano (409)', async () => {
+      repository.findById.mockResolvedValue(current(SubscriptionStatus.Active));
+
+      await expect(service.changePlan(admin, 'sub1', 'p1')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+    });
+
+    it('recusa plano que não está ativo (400)', async () => {
+      repository.findById.mockResolvedValue(current(SubscriptionStatus.Active));
+      plansService.findOne.mockResolvedValue({ id: 'p3', status: PlanStatus.Inactive } as Plan);
+
+      await expect(service.changePlan(admin, 'sub1', 'p2')).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(repository.replacePlan).not.toHaveBeenCalled();
+    });
+
+    it('traduz unidade desativada (400) e cancelamento concorrente (409)', async () => {
+      repository.findById.mockResolvedValue(current(SubscriptionStatus.Active));
+      plansService.findOne.mockResolvedValue(annual);
+      repository.replacePlan.mockResolvedValueOnce({ outcome: 'inactive-unit' });
+
+      await expect(service.changePlan(admin, 'sub1', 'p2')).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+
+      repository.replacePlan.mockResolvedValueOnce({ outcome: 'already-cancelled' });
+      await expect(service.changePlan(admin, 'sub1', 'p2')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
     });
   });
 
