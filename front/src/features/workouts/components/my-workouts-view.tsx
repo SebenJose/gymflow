@@ -2,6 +2,7 @@
 
 import { Dumbbell } from 'lucide-react';
 import Link from 'next/link';
+import { NextAssessmentNote } from '@/features/assessments';
 import type { ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -32,10 +33,13 @@ export function MyWorkoutsView(): ReactElement {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Meus treinos"
-        subtitle="Fichas montadas pelo seu instrutor. Toque em uma para começar."
-      />
+      <div className="flex flex-col gap-2">
+        <PageHeader
+          title="Meus treinos"
+          subtitle="Fichas montadas pelo seu instrutor. Toque em uma para começar."
+        />
+        <NextAssessmentNote />
+      </div>
       {error !== undefined ? (
         <Card>
           <ErrorState message="Não foi possível carregar suas fichas" onRetry={reloadAll} />
