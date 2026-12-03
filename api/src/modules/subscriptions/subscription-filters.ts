@@ -1,4 +1,5 @@
 import type { SelectQueryBuilder } from 'typeorm';
+import { containsPattern } from '../../common/database/escape-like.js';
 import type { Subscription } from './entities/subscription.entity.js';
 import { type BillingCutoffs, SubscriptionSituation } from './subscription-situation.js';
 import { InvoiceStatus, SubscriptionStatus } from './subscription-status.js';
@@ -88,12 +89,7 @@ function applySearch(query: SelectQueryBuilder<Subscription>, search: string): v
     alternatives.push('"student"."cpf" LIKE :cpfPrefix');
   }
   query.andWhere(`(${alternatives.join(' OR ')})`, {
-    contains: `%${escapeLike(search)}%`,
+    contains: containsPattern(search),
     cpfPrefix: `${cpfDigits}%`,
   });
-}
-
-/** `%`, `_` e `\` digitados pelo usuário valem como texto, não como curinga do LIKE. */
-function escapeLike(text: string): string {
-  return text.replace(/[\\%_]/g, (character) => `\\${character}`);
 }
