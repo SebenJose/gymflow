@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
-import { dragTargetIndex } from '../utils/drag-target';
+import { dragTargetIndex, edgeScrollDelta, isBeyondTapSlop } from '../utils/drag-target';
 
 export type UseExerciseDragResult = {
   draggingIndex: number | undefined;
@@ -10,33 +10,16 @@ export type UseExerciseDragResult = {
 
 type MoveRow = (from: number, to: number) => void;
 
-// Perto da borda da tela, a página rola sozinha para o arraste alcançar linhas fora da vista
-// (no toque a alça bloqueia a rolagem do navegador).
-const EDGE_PX = 64;
-// Embaixo a faixa é maior: no celular a barra de navegação fixa cobre os últimos ~64 px.
-const BOTTOM_EDGE_PX = 140;
-const SCROLL_STEP_PX = 12;
 // Espera pela troca no DOM. Passado isso a lista mudou por fora: vale o índice do DOM, sem
 // repetir o movimento (o arraste continua).
 const MAX_PENDING_MS = 1000;
-// Até esse deslocamento, soltar conta como clique na alça, não como arraste.
-const TAP_SLOP_PX = 6;
-
-// Só rola se ainda houver lista escondida além daquela borda.
-function edgeScrollDelta(clientY: number, list: Element): number {
-  const { top, bottom } = list.getBoundingClientRect();
-  if (clientY < EDGE_PX && top < 0) return -SCROLL_STEP_PX;
-  if (clientY > window.innerHeight - BOTTOM_EDGE_PX && bottom > window.innerHeight) {
-    return SCROLL_STEP_PX;
-  }
-  return 0;
-}
 
 type DragSession = {
   list: HTMLOListElement;
   row: Element;
   pointerId: number;
   current: number;
+  startX: number;
   startY: number;
   onTap: () => void;
 };
@@ -98,7 +81,7 @@ function runDrag(
   let isTap = true;
   const handleMove = (event: globalThis.PointerEvent): void => {
     if (event.pointerId !== pointerId) return;
-    if (Math.abs(event.clientY - session.startY) > TAP_SLOP_PX) isTap = false;
+    if (isBeyondTapSlop(event, session)) isTap = false;
     // Enquanto pode ser um clique, nada se move.
     if (!isTap) lastY = event.clientY;
   };
@@ -158,7 +141,15 @@ export function useExerciseDrag(
     event.currentTarget.focus({ preventScroll: true });
     try {
       stopActive.current = runDrag(
-        { list, row, pointerId: event.pointerId, current: index, startY: event.clientY, onTap },
+        {
+          list,
+          row,
+          pointerId: event.pointerId,
+          current: index,
+          startX: event.clientX,
+          startY: event.clientY,
+          onTap,
+        },
         (from, to) => moveRef.current(from, to),
         (next) => {
           if (next >= 0) return setDraggingIndex(next);

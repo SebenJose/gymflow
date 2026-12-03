@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dragTargetIndex } from './drag-target';
+import { dragTargetIndex, isBeyondTapSlop } from './drag-target';
 
 // Três linhas de 60 px: meios em 30, 90 e 150.
 const ROWS = [
@@ -22,5 +22,15 @@ describe('dragTargetIndex', () => {
   it('prende nas pontas quando o ponteiro sai da lista', () => {
     expect(dragTargetIndex(-500, ROWS, 1)).toBe(0);
     expect(dragTargetIndex(900, ROWS, 1)).toBe(2);
+  });
+});
+
+describe('isBeyondTapSlop', () => {
+  const start = { startX: 100, startY: 100 };
+
+  it('tremida pequena ainda é clique; deslocamento lateral ou vertical vira arraste', () => {
+    expect(isBeyondTapSlop({ clientX: 103, clientY: 102 }, start)).toBe(false);
+    expect(isBeyondTapSlop({ clientX: 140, clientY: 100 }, start)).toBe(true);
+    expect(isBeyondTapSlop({ clientX: 100, clientY: 60 }, start)).toBe(true);
   });
 });

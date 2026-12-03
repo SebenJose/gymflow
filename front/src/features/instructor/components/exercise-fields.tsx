@@ -25,7 +25,8 @@ export function ExerciseFields({ exercises }: ExerciseFieldsProps): ReactElement
   return (
     <section
       aria-labelledby="exercises-heading"
-      className="overflow-hidden rounded-2xl border border-border bg-surface"
+      // Sem overflow-hidden: cortaria o menu "Mover" da última linha (os filhos têm o mesmo fundo).
+      className="rounded-2xl border border-border bg-surface"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
         <div className="flex items-center gap-3">
