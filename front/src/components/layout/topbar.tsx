@@ -1,33 +1,34 @@
 import { ChevronRight } from 'lucide-react';
-import type { ReactElement } from 'react';
+import { Fragment, type ReactElement } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
+import type { BreadcrumbItem } from '@/stores/breadcrumb-store';
+import { TrailItem } from './trail-item';
 
 type TopbarProps = {
   crumbLabel: string | undefined;
-  pageTitle: string | undefined;
+  // Níveis depois do papel ("Gestão de planos" ou "Meus treinos › Treino A"); o último é a página.
+  trail: readonly BreadcrumbItem[];
 };
 
 // Só desktop: no mobile o cabeçalho é o MobileHeader. A linha inferior vai só até a área de conteúdo.
-export function Topbar({ crumbLabel, pageTitle }: TopbarProps): ReactElement {
+export function Topbar({ crumbLabel, trail }: TopbarProps): ReactElement {
   return (
     <header className="hidden h-16 shrink-0 items-center px-10 md:flex">
       <div className="flex h-full w-full items-center border-b border-border">
         {crumbLabel === undefined ? (
           <Skeleton className="h-4 w-40" />
         ) : (
-          <nav aria-label="Trilha de navegação">
+          <nav aria-label="Trilha de navegação" className="min-w-0">
             <ol className="flex items-center gap-2 text-sm">
-              <li className="text-muted">{crumbLabel}</li>
-              {pageTitle === undefined ? null : (
-                <>
-                  <li aria-hidden className="text-muted">
+              <li className="shrink-0 text-muted">{crumbLabel}</li>
+              {trail.map((item, index) => (
+                <Fragment key={`${index}-${item.label}`}>
+                  <li aria-hidden className="shrink-0 text-muted">
                     <ChevronRight className="size-4" />
                   </li>
-                  <li aria-current="page" className="text-foreground">
-                    {pageTitle}
-                  </li>
-                </>
-              )}
+                  <TrailItem item={item} isCurrent={index === trail.length - 1} />
+                </Fragment>
+              ))}
             </ol>
           </nav>
         )}
