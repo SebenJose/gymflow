@@ -4,8 +4,8 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
  * Unidade e sala da aula. O schema foi gerado pelo `migration:generate`; o preenchimento das
  * aulas existentes foi acrescentado à mão (a coluna nasce nula e só depois vira NOT NULL).
  */
-export class AddClassUnitAndRoom1796260300000 implements MigrationInterface {
-  name = 'AddClassUnitAndRoom1796260300000';
+export class AddClassUnitAndRoom1796319457121 implements MigrationInterface {
+  name = 'AddClassUnitAndRoom1796319457121';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`ALTER TABLE "classes" ADD "unit_id" uuid`);
