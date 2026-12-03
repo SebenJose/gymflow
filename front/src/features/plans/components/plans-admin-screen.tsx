@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
 import { usePlansAdmin } from '../hooks/use-plans-admin';
 import { DeletePlanDialog } from './delete-plan-dialog';
-import { PlanFormDialog } from './plan-form-dialog';
+import { PlanFormPanel } from './plan-form-panel';
 import { PlansAdminContent } from './plans-admin-content';
 
 // Container da gestão de planos: liga os hooks aos componentes e cuida do foco.
@@ -14,12 +14,18 @@ export function PlansAdminScreen(): ReactElement {
   const [lastDeletedId, setLastDeletedId] = useState<string | undefined>(undefined);
   const createButtonRef = useRef<HTMLButtonElement>(null);
   const admin = usePlansAdmin((planId) => setLastDeletedId(planId));
+  const { form, deletion } = admin;
 
   useEffect(() => {
     if (lastDeletedId !== undefined) createButtonRef.current?.focus();
   }, [lastDeletedId]);
 
-  const { form, deletion } = admin;
+  // Ao fechar o painel (cancelar, Esc ou salvar), o foco que estava nele volta para "Novo plano".
+  const wasOpen = useRef(form.isOpen);
+  useEffect(() => {
+    if (wasOpen.current && !form.isOpen) createButtonRef.current?.focus();
+    wasOpen.current = form.isOpen;
+  }, [form.isOpen]);
 
   return (
     <div className="flex flex-col gap-8">
@@ -42,15 +48,23 @@ export function PlansAdminScreen(): ReactElement {
         </Button>
       </header>
 
-      <PlansAdminContent admin={admin} />
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+        {form.isOpen ? (
+          <div className="lg:order-last">
+            <PlanFormPanel
+              key={form.editingPlan?.id ?? 'novo'}
+              editingName={form.editingPlan?.name}
+              form={form.form}
+              submission={{ isPending: form.isSaving, error: form.saveError, submit: form.submit }}
+              onClose={form.close}
+            />
+          </div>
+        ) : null}
+        <div className={form.isOpen ? '' : 'lg:col-span-2'}>
+          <PlansAdminContent admin={admin} />
+        </div>
+      </div>
 
-      <PlanFormDialog
-        isOpen={form.isOpen}
-        isEditing={form.isEditing}
-        form={form.form}
-        submission={{ isPending: form.isSaving, error: form.saveError, submit: form.submit }}
-        onClose={form.close}
-      />
       <DeletePlanDialog
         isOpen={deletion.isDialogOpen}
         planName={deletion.target?.name ?? ''}

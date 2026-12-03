@@ -42,7 +42,7 @@ export function PlanFormFields({ form, isDisabled }: PlanFormFieldsProps): React
       </Field>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label="Mensalidade (R$)" error={errors.monthlyPrice?.message}>
+        <Field label="Preço mensal (R$)" error={errors.monthlyPrice?.message}>
           {(controlProps) => (
             <Input
               {...controlProps}
