@@ -1,5 +1,6 @@
 export const CLASS_NAME_MAX_LENGTH = 80;
 export const CLASS_DESCRIPTION_MAX_LENGTH = 500;
+export const CLASS_ROOM_MAX_LENGTH = 40;
 export const CLASS_MIN_DURATION_MINUTES = 10;
 export const CLASS_MAX_DURATION_MINUTES = 240;
 export const CLASS_MAX_CAPACITY = 200;

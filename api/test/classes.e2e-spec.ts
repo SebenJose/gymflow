@@ -6,10 +6,13 @@ import { UserRole } from '../src/common/types/user-role.js';
 import { GymClass } from '../src/modules/classes/entities/gym-class.entity.js';
 import {
   ADMIN,
+  assignInstructorUnits,
   bodyOf,
   createE2eApp,
   createStaffUser,
   createTestPlan,
+  DEFAULT_UNIT_NAME,
+  defaultUnitId,
   login,
   registerStudent,
   subscribeStudent,
@@ -36,6 +39,7 @@ describe('Aulas coletivas (e2e)', () => {
   let instructorToken: string;
   let studentTokens: string[];
   let instructorId: string;
+  let mainUnitId: string;
   let planId: string;
 
   const http = (): ReturnType<typeof request> => request(app.getHttpServer());
@@ -76,6 +80,8 @@ describe('Aulas coletivas (e2e)', () => {
       .get('/users/me')
       .set(...auth(instructorToken));
     instructorId = String(bodyOf(me).data.id);
+    mainUnitId = await defaultUnitId(app);
+    await assignInstructorUnits(app, adminToken, instructorId, [mainUnitId]);
     studentTokens = await Promise.all(
       Array.from({ length: CONCURRENT_STUDENTS }, (_, index) =>
         registerStudent(app, {
@@ -422,6 +428,145 @@ describe('Aulas coletivas (e2e)', () => {
         .set(...auth(token))
         .expect(204);
       expect((await classBody(id)).bookedCount).toBe(0);
+    });
+  });
+
+  describe('unidade e sala', () => {
+    const base = { name: 'Funcional', durationMinutes: 50, capacity: 12 };
+    let downtownId: string;
+
+    async function createUnit(name: string): Promise<string> {
+      const response = await http()
+        .post('/units')
+        .set(...auth(adminToken))
+        .send({ name })
+        .expect(201);
+      return String(bodyOf(response).data.id);
+    }
+
+    beforeAll(async () => {
+      downtownId = await createUnit('Unidade Centro');
+    });
+
+    it('201 sem unidade vai para a padrão; a sala é opcional e aparece na reserva', async () => {
+      const withoutRoom = await http()
+        .post('/classes')
+        .set(...auth(instructorToken))
+        .send({ ...base, startsAt: inDays(1) })
+        .expect(201);
+      expect(bodyOf(withoutRoom).data).toMatchObject({
+        unit: { id: mainUnitId, name: DEFAULT_UNIT_NAME },
+        room: null,
+      });
+
+      const withRoom = await http()
+        .post('/classes')
+        .set(...auth(instructorToken))
+        .send({ ...base, startsAt: inDays(1), room: 'Sala 2' })
+        .expect(201);
+      const id = String(bodyOf(withRoom).data.id);
+      const booking = await http()
+        .post(`/classes/${id}/bookings`)
+        .set(...auth(student(3)))
+        .expect(201);
+      expect(bodyOf(booking).data).toMatchObject({
+        class: { room: 'Sala 2', unit: { name: DEFAULT_UNIT_NAME } },
+      });
+    });
+
+    it('400 quando o instrutor não atua na unidade; 201 depois de vinculado', async () => {
+      const refused = await http()
+        .post('/classes')
+        .set(...auth(instructorToken))
+        .send({ ...base, startsAt: inDays(2), unitId: downtownId })
+        .expect(400);
+      expect(bodyOf(refused).error.message).toBe('O instrutor não atua nesta unidade');
+
+      await assignInstructorUnits(app, adminToken, instructorId, [mainUnitId, downtownId]);
+      const created = await http()
+        .post('/classes')
+        .set(...auth(instructorToken))
+        .send({ ...base, startsAt: inDays(2), unitId: downtownId, room: 'Box' })
+        .expect(201);
+      expect(bodyOf(created).data).toMatchObject({ unit: { id: downtownId }, room: 'Box' });
+      await assignInstructorUnits(app, adminToken, instructorId, [mainUnitId]);
+    });
+
+    it('GET /classes?unitId lista só as aulas da unidade; 400 para id inválido', async () => {
+      const response = await http()
+        .get(`/classes?unitId=${downtownId}`)
+        .set(...auth(student(0)))
+        .expect(200);
+      expect(bodyOf(response).data).toEqual([
+        expect.objectContaining({ unit: { id: downtownId, name: 'Unidade Centro' } }),
+      ]);
+
+      await http()
+        .get('/classes?unitId=nao-e-uuid')
+        .set(...auth(student(0)))
+        .expect(400);
+    });
+
+    it('PATCH troca a unidade e a sala; 400 se o instrutor não atua na nova unidade', async () => {
+      const id = await createClass(5);
+      await http()
+        .patch(`/classes/${id}`)
+        .set(...auth(adminToken))
+        .send({ unitId: downtownId })
+        .expect(400);
+
+      const moved = await http()
+        .patch(`/classes/${id}`)
+        .set(...auth(adminToken))
+        .send({ unitId: downtownId, instructorId: null, room: 'Sala 1' })
+        .expect(200);
+      expect(bodyOf(moved).data).toMatchObject({
+        unit: { id: downtownId },
+        instructor: null,
+        room: 'Sala 1',
+      });
+
+      const cleared = await http()
+        .patch(`/classes/${id}`)
+        .set(...auth(adminToken))
+        .send({ room: null })
+        .expect(200);
+      expect(bodyOf(cleared).data).toMatchObject({ room: null });
+    });
+
+    it('404 para unidade inexistente; 400 para unidade desativada e sala inválida', async () => {
+      await http()
+        .post('/classes')
+        .set(...auth(adminToken))
+        .send({ ...base, startsAt: inDays(1), unitId: MISSING_ID })
+        .expect(404);
+
+      const inactiveId = await createUnit('Unidade Fechada');
+      await http()
+        .patch(`/units/${inactiveId}`)
+        .set(...auth(adminToken))
+        .send({ isActive: false })
+        .expect(200);
+      await http()
+        .post('/classes')
+        .set(...auth(adminToken))
+        .send({ ...base, startsAt: inDays(1), unitId: inactiveId })
+        .expect(400);
+
+      for (const room of ['', 'x'.repeat(41)]) {
+        await http()
+          .post('/classes')
+          .set(...auth(adminToken))
+          .send({ ...base, startsAt: inDays(1), room })
+          .expect(400);
+      }
+    });
+
+    it('409 ao remover unidade que tem aula', async () => {
+      await http()
+        .delete(`/units/${downtownId}`)
+        .set(...auth(adminToken))
+        .expect(409);
     });
   });
 });

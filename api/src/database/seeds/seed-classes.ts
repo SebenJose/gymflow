@@ -4,13 +4,15 @@ import { SEED_CLASSES } from './seed-activities.js';
 import { pick, type SeedContext } from './seed-context.js';
 import { addDays, atBusinessTime } from './seed-dates.js';
 
-export async function seedClasses({ manager, today, users }: SeedContext): Promise<void> {
+export async function seedClasses({ manager, today, users, units }: SeedContext): Promise<void> {
   for (const seed of SEED_CLASSES) {
     const gymClass = await manager.save(
       manager.create(GymClass, {
         name: seed.name,
         description: seed.description,
         instructorId: pick(users, seed.instructor).id,
+        unitId: pick(units, seed.unit).id,
+        room: seed.room,
         startsAt: atBusinessTime(addDays(today, seed.inDays), seed.time),
         durationMinutes: seed.durationMinutes,
         capacity: seed.capacity,
