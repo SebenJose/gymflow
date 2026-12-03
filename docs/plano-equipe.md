@@ -1,0 +1,122 @@
+# Plano de trabalho da equipe — José, Fernando e Bruno
+
+Situação em 2026-12-03. Objetivo: terminar o gymflow com **todas as telas iguais ao protótipo** (`docs/design/gynflow.pen`) e com as funcionalidades que o protótipo mostra, em três trilhas que rodam em paralelo sem se atropelar.
+
+Este arquivo é o plano vivo: cada pessoa (e a IA que trabalha com ela) atualiza a **própria seção** conforme avança. O contexto e as dependências estão em [`estado-do-projeto.md`](estado-do-projeto.md); as regras de código, em [`AGENTS.md`](../AGENTS.md).
+
+## Como a IA deve trabalhar
+
+Vale para qualquer agente de IA (Claude Code, Codex, Cursor…) que pegar uma tarefa deste plano.
+
+1. **Siga o `AGENTS.md` à risca.** Leia o [`AGENTS.md`](../AGENTS.md) da raiz e o da app em que vai mexer ([`front/AGENTS.md`](../front/AGENTS.md) ou [`api/AGENTS.md`](../api/AGENTS.md)) antes de alterar qualquer arquivo. Em conflito, a raiz prevalece. Isso inclui: tipagem sem atalhos, camadas, uma branch por assunto, Conventional Commits em português, nada direto na `main`, sem assinatura de IA, sem afrouxar lint/tsconfig/testes para passar o CI.
+2. **Trabalhe só na sua trilha.** Pegue a próxima tarefa não marcada da seção da pessoa com quem você trabalha. Antes de começar, confira `gh pr list` e as branches remotas para não repetir trabalho de outra trilha, e marque a tarefa como sua: abra uma PR em rascunho logo no início ou avise no canal do time. Trabalho que fica só na máquina de alguém não aparece para os outros; faça push cedo.
+3. **Compare com o protótipo.** Toda tarefa de tela abre o PNG em [`design/png/`](design/png/) (ou o frame no `.pen`) e o compara com a captura do app em 1440 px e em 390 px. O que ficar diferente de propósito vai na descrição da PR como "desvio intencional".
+4. **Teste antes de dizer que terminou.** Rode a definição de pronto na raiz e, se mexeu em API ou fluxo de dados, o e2e:
+
+   ```bash
+   pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build
+   pnpm --filter @gymflow/api test:e2e   # com pnpm db:up
+   ```
+
+   Regra de negócio nova tem teste unitário; rota nova ou alterada tem e2e com o caminho feliz e os erros 400/401/403/404/409 que fizerem sentido. Migration nova é conferida num banco temporário com um segundo `migration:generate` ("No changes").
+
+5. **Peça confirmação para commit, push e PR.** A pessoa responsável aprova cada um.
+6. **Mantenha o plano vivo.** Na mesma PR da tarefa, atualize a sua seção:
+   - marque a tarefa como feita, com o número da PR;
+   - registre em **Correções e achados** o que descobriu no caminho (bug, desvio do protótipo, regra que faltou, teste frágil) e, se virar trabalho, acrescente uma tarefa nova na lista;
+   - achado que é de outra trilha vai em [Achados para outras trilhas](#achados-para-outras-trilhas), com o nome de quem deve olhar — não edite a seção de outra pessoa.
+7. **Pergunte quando a decisão não for técnica.** As perguntas em aberto estão marcadas com ❓; não invente a resposta.
+
+## Divisão
+
+| Trilha                          | Pessoa   | Começa com             | Domínio (módulos da API e telas)                                                              |
+| ------------------------------- | -------- | ---------------------- | --------------------------------------------------------------------------------------------- |
+| C · aluno, perfil e shell       | José     | F0-T3 e telas do aluno | `users` (foto), busca ⌘K, shell (`components/layout`), telas do aluno, login e cadastro       |
+| A · aulas, unidades e instrutor | Bruno    | P5 (API)               | `classes`, `units`, telas de aulas, gestão de unidades, telas do instrutor                    |
+| B · matrícula, planos e admin   | Fernando | P6a (API)              | `subscriptions`, `plans`, relatórios, notificações, telas de planos e do admin (exceto aulas) |
+
+Ordem sugerida dentro de cada trilha: tarefas que não esperam API nova primeiro; quando uma API sai, o front dela vem logo depois.
+
+## Trilha C — José (aluno, perfil e shell)
+
+| #   | Tarefa                                                                                                                                                                                                                                    | Tipo  | Depende de      | Branch                        | Status |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | --------------- | ----------------------------- | ------ |
+| C1  | **F0-T3 · breadcrumbs**: níveis aninhados ("Meus treinos › Treino A"), rótulos do protótipo e subtítulo do menu lateral ("Aluna · Performance")                                                                                           | front | —               | `feat/front-breadcrumbs`      | [ ]    |
+| C2  | **3. Início** (`aluno-inicio.png`): botões "Agendar aula" e "Começar treino" no cabeçalho, selo "Em andamento", painel "Próximo exercício", calendário sem números, links-texto, "treinou N vezes esta semana", progresso da meta (P1)    | front | P1 ✓            | `feat/front-inicio-prototipo` | [ ]    |
+| C3  | **5. Meus treinos** (`meus-treinos.png`): faixa "Rafael é seu instrutor", letra A/B/C no cartão, selo Em andamento/Concluído/Não iniciado, "último: Hoje", etiquetas com os exercícios                                                    | front | —               | `feat/front-meus-treinos`     | [ ]    |
+| C4  | **6. Executar treino e 6m** (`executar-treino.png`, `treino-mobile.png`): lista num cartão com progresso e selos "Feito/Agora", painel com Séries/Reps/Carga e séries para marcar, cronômetro de descanso, toast, breadcrumb              | front | —               | `feat/front-executar-treino`  | [ ]    |
+| C5  | **8. Histórico** (`historico.png`): 4 KPIs grandes com tendência e sequência, gráfico mais alto com a meta e o mês atual em destaque                                                                                                      | front | P1 ✓            | `feat/front-historico`        | [ ]    |
+| C6  | **P12 · foto de perfil** (API): upload, troca e remoção; ❓ onde guardar (o `AGENTS.md` proíbe SDK externo sem pedido; caminho natural: volume do Docker)                                                                                 | API   | P1 ✓            | `feat/api-foto-perfil`        | [ ]    |
+| C7  | **9. Perfil** (`perfil.png`): cartões editáveis "Dados pessoais" (telefone, nascimento, CPF) e "Senha e acesso", avatar com "Trocar foto", "Aluna desde…", unidade; ❓ CPF pedido no Perfil ou na contratação (combinar com Fernando, B2) | front | P1 ✓, P4a ✓, C6 | `feat/front-perfil`           | [ ]    |
+| C8  | **P14 · busca global ⌘K** (API + front no cabeçalho do shell)                                                                                                                                                                             | ambos | P1 ✓, P4a ✓     | `feat/api-busca-global`       | [ ]    |
+| C9  | **Login e cadastro**: conferência final com `login.png` e `cadastro.png` (fotos já na #105, recuperar senha na #106)                                                                                                                      | front | —               | —                             | [ ]    |
+
+### Correções e achados — José
+
+- _(a IA registra aqui o que descobrir ao implementar)_
+
+## Trilha A — Bruno (aulas, unidades e instrutor)
+
+| #   | Tarefa                                                                                                                                                                                                                                                         | Tipo  | Depende de | Branch                        | Status |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---------- | ----------------------------- | ------ |
+| A1  | **P5 · aulas por unidade, com sala** (API): unidade e sala na aula, filtros por unidade, seed                                                                                                                                                                  | API   | P4a ✓      | `feat/api-aulas-unidade-sala` | [ ]    |
+| A2  | **7. Aulas coletivas e 7m** (`aulas.png`, `aulas-mobile.png`): faixa de dias (Seg 24 … Dom 30) no lugar de "semana anterior/próxima", filtros de modalidade e horário, abas "Agenda / Minhas reservas · N", divisão Manhã / Tarde e noite, sala                | front | A1         | `feat/front-aulas-prototipo`  | [ ]    |
+| A3  | **16. Gestão de aulas** (`admin-aulas.png`, rota `/equipe/aulas`): grade semanal (horário × dia) com cartões de lotação no lugar da tabela; unidade e sala ao criar aula                                                                                       | front | A1         | `feat/front-gestao-aulas`     | [ ]    |
+| A4  | **Sala nas próximas aulas** do Início e nas atividades do Histórico (combinar com José, que mexe nessas telas em C2 e C5)                                                                                                                                      | front | A1, C2, C5 | —                             | [ ]    |
+| A5  | **Gestão de unidades** (sem protótipo): CRUD de unidades e unidades do instrutor; ❓ em `/admin/usuarios` ou tela nova. Seguir o padrão visual das telas do admin                                                                                              | front | P4a ✓      | `feat/front-unidades`         | [ ]    |
+| A6  | **Seletor de unidade** na Visão geral (`/admin`); combinar com Fernando, que refaz essa tela em B6                                                                                                                                                             | front | P4a ✓      | —                             | [ ]    |
+| A7  | **11. Fichas do aluno** (`fichas-aluno.png`): lista única com letras, alça de arrastar, "Atualizar ficha", menu ⋮, datas de avaliação no cartão do aluno, "Últimas execuções" e último treino por ficha, idade e objetivo (P1), definir a meta mensal do aluno | front | P1 ✓       | `feat/front-fichas-aluno`     | [ ]    |
+| A8  | **12. Editor de ficha** (`editor-ficha.png`): os 4 campos do cabeçalho numa linha, reordenar arrastando, unidades nos campos ("40 kg", "90s"); corrigir o breadcrumb que mostra só "Instrutor"                                                                 | front | —          | `feat/front-editor-ficha`     | [ ]    |
+| A9  | **10. Meus alunos** (`meus-alunos.png`): "Ver fichas" como link-texto e filtros ao lado da busca                                                                                                                                                               | front | —          | `feat/front-meus-alunos`      | [ ]    |
+
+### Correções e achados — Bruno
+
+- _(a IA registra aqui o que descobrir ao implementar)_
+
+## Trilha B — Fernando (matrícula, planos e admin)
+
+| #   | Tarefa                                                                                                                                                                                                                                                                                                   | Tipo  | Depende de  | Branch                        | Status |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------- | ----------------------------- | ------ |
+| B1  | **P6a · matrícula na unidade e busca por CPF** (API)                                                                                                                                                                                                                                                     | API   | P4a ✓, P1 ✓ | `feat/api-matricula-unidade`  | [ ]    |
+| B2  | **15. Matrículas e mensalidades** (`admin-matriculas.png`): 4 KPIs (Ativas, Pendentes, Inadimplentes, Canceladas), busca por nome ou CPF, matrícula na unidade, abas Pendentes/Inadimplentes, filtro por plano, colunas Desde/Vencimento/Valor, menu ⋮, paginação, "Exportar CSV", "Registrar pagamento" | front | B1          | `feat/front-matriculas`       | [ ]    |
+| B3  | **14. Gestão de planos** (`admin-planos.png`): edição num painel ao lado da tabela (no lugar da janela) e coluna "Assinantes"                                                                                                                                                                            | front | —           | `feat/front-gestao-planos`    | [ ]    |
+| B4  | **P6b · troca e cancelamento do plano** (API): vale no próximo vencimento                                                                                                                                                                                                                                | API   | B1, P10 ✓   | `feat/api-troca-cancelamento` | [ ]    |
+| B5  | **4. Planos e 4b. Confirmar** (`planos.png`, `planos-confirmar.png`): "R$" menor que o valor, sem a linha "N meses de duração", "Cancelar plano" e "Mudar para…" com a diferença proporcional, resumo da confirmação em linhas (rótulo à esquerda, valor à direita)                                      | front | B4          | `feat/front-planos-aluno`     | [ ]    |
+| B6  | **P15 · relatórios** (API) e **13. Visão geral** (`admin-visao-geral.png`): tendências nos KPIs ("+38 este mês"), dica embaixo de "Ocupação", botão "Novo aluno", CSV; ❓ de onde vêm as dicas                                                                                                           | ambos | A1, B1, C6  | `feat/api-relatorios-admin`   | [ ]    |
+| B7  | **P13 · notificações** (API + sino no shell): ❓ consulta periódica ou envio pelo servidor, e quais eventos notificam. Fica para o fim; quem terminar a própria trilha antes pode assumir, avisando                                                                                                      | ambos | A1, B4, C6  | `feat/api-notificacoes`       | [ ]    |
+| B8  | **17–19. Estados** (`403.png`, `404.png`, `estados-dados.png`): conferência final; o 403 virou toast por decisão (#104)                                                                                                                                                                                  | front | —           | —                             | [ ]    |
+
+### Correções e achados — Fernando
+
+- _(a IA registra aqui o que descobrir ao implementar)_
+
+## Pontos de conflito e combinados
+
+| Onde                                  | Regra                                                                                                     |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Migrations                            | Gerar a partir da `main` atualizada; quem entra depois renumera a sua para depois da última da `main`.    |
+| Seed da API                           | Quem entra depois atualiza com a `main` e roda o `seed.e2e-spec.ts`.                                      |
+| Shell (`front/src/components/layout`) | Dono: José (C1, C8). Bruno e Fernando pedem a mudança ou combinam antes (ex.: sino em B7).                |
+| `components/ui/`                      | Componente novo genérico pode ser criado por qualquer um; alterar um existente, avisar na PR.             |
+| Início e Histórico                    | Dono: José. A sala das aulas (A4) entra depois de C2 e C5, combinando com ele.                            |
+| Visão geral (`/admin`)                | Dono: Fernando. O seletor de unidade (A6) entra combinando com ele.                                       |
+| Módulo `users` da API                 | C6 (foto) e B1 (busca por CPF) mexem nele: não abrir as duas PRs ao mesmo tempo sem combinar os arquivos. |
+| Este arquivo                          | Cada um edita só a própria seção; achados para outros vão na lista abaixo.                                |
+
+Antes de começar o plano, cada pessoa confirma que não tem trabalho só na própria máquina (branch sem push, worktree, alteração sem commit) e publica ou descarta.
+
+Cada tarefa que tem API e front vira duas PRs, uma para cada. A PR da API traz os formatos de requisição e resposta na descrição, para o front começar sem esperar o merge. A PR do front diz "Depende da #N".
+
+## Achados para outras trilhas
+
+| Data | De  | Para | Achado |
+| ---- | --- | ---- | ------ |
+|      |     |      |        |
+
+## Verificação final (quando tudo tiver entrado)
+
+- [ ] Todas as telas comparadas com os PNGs em 1440 px e 390 px, sem rolagem horizontal no celular
+- [ ] Foco visível por teclado em todas as telas
+- [ ] Cookie `Secure` no Safari com o compose (limitação já documentada)
+- [ ] Definição de pronto completa e e2e na `main` final
+- [ ] `docs/pendencias.md` e `docs/estado-do-projeto.md` atualizados

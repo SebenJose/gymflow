@@ -21,17 +21,12 @@ Fora do escopo, por decisão: depoimento fictício na landing e páginas de Term
 | #104      | F0-T1 · shell mobile (abas inferiores, cabeçalho "‹ título", menu) e 403 com toast                          |
 | #105      | F0-T2 · fotos de fundo no login e no cadastro (`AuthShell`)                                                 |
 | #106      | Recuperar senha no front (`/esqueci-senha`, `/redefinir-senha`) e medidor de força da senha                 |
+| #108      | P1 · dados pessoais (telefone, nascimento, CPF) e meta mensal                                               |
+| #110      | P4a · unidades (multiunidade)                                                                               |
 
-## 2. Começadas, com branch no GitHub (ainda sem PR)
+## 2. Divisão do trabalho
 
-Rebaseadas na `main` em 2026-12-03; lint, typecheck e testes unitários da API passam. As migrations foram renumeradas para depois das que já estão na `main`.
-
-| Tarefa                                                        | Branch                    | Falta                                                             |
-| ------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------- |
-| P1 · dados pessoais (telefone, nascimento, CPF) e meta mensal | `feat/api-dados-pessoais` | testes e2e e a definição de pronto                                |
-| P4a · unidades (multiunidade)                                 | `feat/api-unidades`       | conferir a migration num banco temporário, e2e e seed de unidades |
-
-As duas mexem no seed: a segunda a entrar precisa ser atualizada com a `main`.
+O que falta está dividido entre José, Fernando e Bruno em [`plano-equipe.md`](plano-equipe.md), que é o plano vivo: cada trilha marca ali o que terminou e registra o que descobriu.
 
 ## 3. API — ainda não começadas
 
