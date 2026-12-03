@@ -11,4 +11,11 @@ describe('toCsv', () => {
       'Nome\r\n"Ana ""Aninha""; Lima"\r\nBia',
     );
   });
+
+  it('neutraliza texto que viraria fórmula, sem mexer em número negativo', () => {
+    expect(
+      toCsv(['Nome'], [['=HYPERLINK("http://x";"clique")'], ['+cmd'], ['-1'], ['@SUM(A1)']]),
+    ).toBe('Nome\r\n"\'=HYPERLINK(""http://x"";""clique"")"\r\n\'+cmd\r\n\'-1\r\n\'@SUM(A1)');
+    expect(toCsv(['Diferença'], [[-4000]])).toBe('Diferença\r\n-4000');
+  });
 });
