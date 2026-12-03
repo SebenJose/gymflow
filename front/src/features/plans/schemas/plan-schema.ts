@@ -46,6 +46,23 @@ export const subscriptionSchema = z.object({
   plan: planSchema.pick({ id: true, name: true, durationMonths: true }),
   invoices: z.array(invoiceSchema),
   createdAt: z.string(),
+  // Cancelada pelo próprio aluno: último dia de acesso (véspera do vencimento que não é cobrado).
+  accessUntil: z.string().nullable(),
+});
+
+const planPriceSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  monthlyPriceCents: z.number(),
+});
+
+// Prévia da troca (GET /subscriptions/:id/plan-change-preview): a mesma conta que a troca grava.
+export const planChangePreviewSchema = z.object({
+  currentPlan: planPriceSchema,
+  newPlan: planPriceSchema,
+  nextDueDate: z.string(),
+  prorationCents: z.number(),
+  firstInvoiceCents: z.number(),
 });
 
 export type Plan = z.infer<typeof planSchema>;
@@ -53,3 +70,4 @@ export type PlanStatus = z.infer<typeof planStatusSchema>;
 export type PlanSubscribers = z.infer<typeof planSubscribersSchema>;
 export type SubscriptionStatus = z.infer<typeof subscriptionStatusSchema>;
 export type Subscription = z.infer<typeof subscriptionSchema>;
+export type PlanChangePreview = z.infer<typeof planChangePreviewSchema>;

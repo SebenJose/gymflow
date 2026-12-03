@@ -1,9 +1,11 @@
 import { z } from 'zod';
 import { api } from '@/lib/api-client';
 import {
+  planChangePreviewSchema,
   planSchema,
   subscriptionSchema,
   type Plan,
+  type PlanChangePreview,
   type Subscription,
 } from '../schemas/plan-schema';
 
@@ -21,4 +23,32 @@ export function listMySubscriptions(): Promise<Subscription[]> {
 
 export function subscribe(planId: string): Promise<Subscription> {
   return api.post(SUBSCRIPTIONS_PATH, subscriptionSchema, { planId });
+}
+
+const subscriptionPath = (subscriptionId: string): string =>
+  `${SUBSCRIPTIONS_PATH}/${encodeURIComponent(subscriptionId)}`;
+
+export function previewPlanChange(
+  subscriptionId: string,
+  planId: string,
+): Promise<PlanChangePreview> {
+  return api.get(
+    `${subscriptionPath(subscriptionId)}/plan-change-preview`,
+    planChangePreviewSchema,
+    {
+      planId,
+    },
+  );
+}
+
+/** Troca com diferença proporcional: a API responde a matrícula nova. */
+export function changePlan(subscriptionId: string, planId: string): Promise<Subscription> {
+  return api.post(`${subscriptionPath(subscriptionId)}/plan-change`, subscriptionSchema, {
+    planId,
+  });
+}
+
+/** Cancela o próprio plano; o acesso continua até `accessUntil`. */
+export function cancelPlan(subscriptionId: string): Promise<Subscription> {
+  return api.post(`${subscriptionPath(subscriptionId)}/cancellation`, subscriptionSchema);
 }

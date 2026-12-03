@@ -1,25 +1,31 @@
-import { ArrowRight, Wallet } from 'lucide-react';
+import { ArrowRight, Download, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactElement } from 'react';
+import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { UPCOMING_WINDOW_DAYS, type UpcomingInvoice } from '../lib/overview-metrics';
+import type { UpcomingInvoice } from '../schemas/overview-schema';
 import { UpcomingInvoicesTable } from './upcoming-invoices-table';
 
 const SUBSCRIPTIONS_HREF = '/admin/matriculas';
 const SKELETON_ROWS = 4;
+const UPCOMING_WINDOW_DAYS = 7;
 
 type UpcomingInvoicesPanelProps = {
   invoices: readonly UpcomingInvoice[] | undefined;
+  today: string;
   hasError: boolean;
   onRetry: () => void;
+  onExport: () => void;
 };
 
 export function UpcomingInvoicesPanel({
   invoices,
+  today,
   hasError,
   onRetry,
+  onExport,
 }: UpcomingInvoicesPanelProps): ReactElement {
   let body: ReactElement;
   if (hasError) {
@@ -42,7 +48,7 @@ export function UpcomingInvoicesPanel({
       />
     );
   } else {
-    body = <UpcomingInvoicesTable invoices={invoices} />;
+    body = <UpcomingInvoicesTable invoices={invoices} today={today} />;
   }
 
   return (
@@ -55,15 +61,25 @@ export function UpcomingInvoicesPanel({
           <h2 id="upcoming-invoices-title" className="text-base font-semibold text-foreground">
             Mensalidades a receber
           </h2>
-          <p className="text-sm text-muted">{`Vencimentos dos próximos ${UPCOMING_WINDOW_DAYS} dias`}</p>
+          <p className="text-sm text-muted">{`Vencimentos dos próximos ${UPCOMING_WINDOW_DAYS} dias e os atrasados`}</p>
         </div>
-        <Link
-          href={SUBSCRIPTIONS_HREF}
-          className="flex shrink-0 items-center gap-1 text-sm font-semibold text-primary transition-colors hover:text-primary/80"
-        >
-          Ver todas
-          <ArrowRight aria-hidden="true" className="size-4" />
-        </Link>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
+            variant="ghost"
+            disabled={invoices === undefined || invoices.length === 0}
+            onClick={onExport}
+          >
+            <Download aria-hidden="true" className="size-4" />
+            Exportar CSV
+          </Button>
+          <Link
+            href={SUBSCRIPTIONS_HREF}
+            className="flex shrink-0 items-center gap-1 text-sm font-semibold text-primary transition-colors hover:text-primary/80"
+          >
+            Ver todas
+            <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
+        </div>
       </header>
       <div className="flex flex-1 flex-col">{body}</div>
     </section>

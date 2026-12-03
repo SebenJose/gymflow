@@ -4,6 +4,7 @@ import { UserPlus, Users } from 'lucide-react';
 import { useEffect, useRef, type ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import type { UserRole } from '@/lib/roles';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { useCreateUser } from '../hooks/use-create-user';
@@ -18,10 +19,15 @@ import { UsersTable, type UsersTableProps } from './users-table';
 
 type RowActionProps = Omit<UsersTableProps, 'users'>;
 
+type UsersScreenProps = {
+  // Abre a criação já neste papel (link "Novo aluno" da Visão geral).
+  createRole?: UserRole | undefined;
+};
+
 // Gestão de usuários do admin: liga lista, filtros, criação e ações por linha. Esqueleto em toda carga, inclusive recargas.
-export function UsersScreen(): ReactElement {
+export function UsersScreen({ createRole }: UsersScreenProps): ReactElement {
   const list = useUsersAdmin();
-  const create = useCreateUser(list.reload);
+  const create = useCreateUser(list.reload, createRole);
   const currentUserId = useCurrentUserId();
   // Depois de uma ação a linha some do DOM (esqueleto na recarga): o foco vai à região da lista, não ao body.
   const listRef = useRef<HTMLElement>(null);
