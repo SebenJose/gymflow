@@ -65,6 +65,15 @@ describe('WorkoutsService', () => {
       );
     });
 
+    it('lança 404 quando o aluno deixa de existir dentro da transação', async () => {
+      usersService.findById.mockResolvedValue(userWith(UserRole.Student));
+      repository.createWithExercises.mockResolvedValue(null);
+
+      await expect(
+        service.create(instructor, { studentId: 's1', name: 'Treino A', exercises: [squat] }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
     it('lança 409 quando o aluno já tem o máximo de fichas', async () => {
       usersService.findById.mockResolvedValue(userWith(UserRole.Student));
       repository.createWithExercises.mockImplementation((_data, _exercises, ensureCapacity) => {
@@ -266,6 +275,12 @@ describe('WorkoutsService', () => {
 
       await expect(service.reorderWorkouts('s1', ['w1'])).rejects.toBeInstanceOf(NotFoundException);
       expect(repository.reorderWorkouts).not.toHaveBeenCalled();
+    });
+
+    it('lança 404 quando o aluno deixa de existir dentro da transação', async () => {
+      repository.reorderWorkouts.mockResolvedValue(false);
+
+      await expect(service.reorderWorkouts('s1', ['w1'])).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('grava a nova ordem e devolve as fichas do aluno', async () => {

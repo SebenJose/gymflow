@@ -2,7 +2,10 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { UserRole } from '../src/common/types/user-role.js';
-import { WORKOUT_MAX_EXERCISES } from '../src/modules/workouts/dto/workout-constraints.js';
+import {
+  WORKOUT_MAX_EXERCISES,
+  WORKOUT_MAX_PER_STUDENT,
+} from '../src/modules/workouts/dto/workout-constraints.js';
 import {
   ADMIN,
   bodyOf,
@@ -504,6 +507,35 @@ describe('Fichas de treino (e2e)', () => {
         .delete(`/workouts/${fullWorkoutId}`)
         .set(...auth(instructorToken))
         .expect(204);
+    });
+  });
+
+  describe('limite de fichas por aluno', () => {
+    it('POST /workouts 409 quando o aluno já tem o máximo', async () => {
+      const token = await registerStudent(app, {
+        name: 'Lia',
+        email: 'lia@gymflow.dev',
+        password: 'senha-forte-123',
+      });
+      const studentId = await idOf(token);
+      const body = { ...workoutBody(), studentId };
+      for (let created = 0; created < WORKOUT_MAX_PER_STUDENT; created++) {
+        await http()
+          .post('/workouts')
+          .set(...auth(instructorToken))
+          .send(body)
+          .expect(201);
+      }
+
+      const response = await http()
+        .post('/workouts')
+        .set(...auth(instructorToken))
+        .send(body)
+        .expect(409);
+
+      expect(bodyOf(response).error.message).toBe(
+        `O aluno já tem o máximo de ${WORKOUT_MAX_PER_STUDENT} fichas`,
+      );
     });
   });
 
