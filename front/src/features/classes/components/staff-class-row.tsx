@@ -2,6 +2,7 @@ import { Pencil, Trash2, Users } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { formatDate, formatTime } from '@/lib/format';
+import { NO_INSTRUCTOR_TEXT } from '../lib/class-place';
 import type { GymClass } from '../schemas/class-schema';
 
 const ICON_BUTTON_CLASSES =
@@ -25,7 +26,7 @@ export function StaffClassRow({
   onDelete,
   onRoster,
 }: StaffClassRowProps): ReactElement {
-  const instructorName = gymClass.instructor?.name ?? 'Sem instrutor';
+  const instructorName = gymClass.instructor?.name ?? NO_INSTRUCTOR_TEXT;
   const dateLabel = formatDate(gymClass.startsAt);
   const timeLabel = formatTime(gymClass.startsAt);
   const occupation = `${gymClass.bookedCount}/${gymClass.capacity}`;

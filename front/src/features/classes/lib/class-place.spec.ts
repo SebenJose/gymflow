@@ -15,4 +15,8 @@ describe('formatClassPlace', () => {
   it('sem instrutor avisa no lugar do nome', () => {
     expect(formatClassPlace({ room: 'Box', instructor: null })).toBe('Box · Sem instrutor');
   });
+
+  it('trata sala e nome só com espaços como vazios', () => {
+    expect(formatClassPlace({ room: '   ', instructor: { name: '  ' } })).toBe('Sem instrutor');
+  });
 });
