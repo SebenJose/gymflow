@@ -75,6 +75,20 @@ export class Subscription {
   @Column({ name: 'access_until', type: 'date', nullable: true })
   accessUntil: string | null;
 
+  /**
+   * Matrícula encerrada pela troca de plano que criou esta; nula numa contratação. Os relatórios
+   * usam para não contar troca como matrícula nova.
+   */
+  @Column({ name: 'previous_subscription_id', type: 'uuid', nullable: true })
+  previousSubscriptionId: string | null;
+
+  @ManyToOne(() => Subscription, { onDelete: 'SET NULL', nullable: true })
+  @JoinColumn({
+    name: 'previous_subscription_id',
+    foreignKeyConstraintName: 'fk_subscriptions_previous',
+  })
+  previousSubscription: Relation<Subscription> | null;
+
   @OneToMany(() => Invoice, (invoice) => invoice.subscription)
   invoices: Relation<Invoice[]>;
 
@@ -88,4 +102,5 @@ export class Subscription {
 export type NewSubscription = Pick<
   Subscription,
   'studentId' | 'planId' | 'unitId' | 'status' | 'startDate' | 'endDate' | 'monthlyPriceCents'
->;
+> &
+  Partial<Pick<Subscription, 'previousSubscriptionId'>>;
