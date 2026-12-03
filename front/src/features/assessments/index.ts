@@ -1,2 +1,2 @@
 export { StudentAssessmentsSection } from './components/student-assessments-section';
-export { NextAssessmentNote } from './components/next-assessment-note';
+export { useNextAssessmentOn } from './hooks/use-next-assessment-on';

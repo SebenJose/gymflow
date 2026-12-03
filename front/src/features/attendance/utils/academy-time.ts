@@ -15,11 +15,12 @@ const DAY_LABEL_FORMATTER = new Intl.DateTimeFormat('pt-BR', {
   month: '2-digit',
 });
 
-/** Rótulo de uma atividade: "Hoje, 07:42", "Ontem, 18:30" ou "sáb., 22/11". */
+/** Rótulo de uma atividade: "Hoje, 07:42", "Ontem, 18:30" ou "Sáb, 22/11". */
 export function formatActivityTime(instant: string, today: string): string {
   const day = toAcademyDay(new Date(instant));
   const time = TIME_FORMATTER.format(new Date(instant));
   if (day === today) return `Hoje, ${time}`;
   if (day === shiftIsoDay(today, -1)) return `Ontem, ${time}`;
-  return DAY_LABEL_FORMATTER.format(new Date(`${day}T12:00:00Z`));
+  const label = DAY_LABEL_FORMATTER.format(new Date(`${day}T12:00:00Z`)).replace('.', '');
+  return `${label.charAt(0).toUpperCase()}${label.slice(1)}`;
 }

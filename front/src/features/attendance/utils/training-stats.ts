@@ -13,10 +13,6 @@ function countDistinctDays(completions: Completion[]): number {
   return new Set(completions.map((completion) => completion.completedOn)).size;
 }
 
-export function countTrainingDays(completions: Completion[]): number {
-  return countDistinctDays(completions);
-}
-
 export function buildMonthBars(monthKeys: string[], completions: Completion[]): MonthBar[] {
   return monthKeys.map((key) => ({
     key,

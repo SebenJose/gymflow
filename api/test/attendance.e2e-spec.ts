@@ -6,10 +6,12 @@ import { UserRole } from '../src/common/types/user-role.js';
 import { GymClass } from '../src/modules/classes/entities/gym-class.entity.js';
 import {
   ADMIN,
+  assignInstructorUnits,
   bodyOf,
   createE2eApp,
   createStaffUser,
   createTestPlan,
+  defaultUnitId,
   login,
   registerStudent,
   subscribeStudent,
@@ -90,8 +92,10 @@ describe('Frequência (e2e)', () => {
     ]);
     instructorId = idOf(bodyOf(instructorMe).data);
     heloId = idOf(bodyOf(heloMe).data);
+    const adminToken = await login(app, ADMIN);
+    await assignInstructorUnits(app, adminToken, instructorId, [await defaultUnitId(app)]);
     // Reservar aula exige matrícula ativa.
-    const planId = await createTestPlan(app, await login(app, ADMIN));
+    const planId = await createTestPlan(app, adminToken);
     await subscribeStudent(app, heloToken, planId);
     await subscribeStudent(app, igorToken, planId);
 

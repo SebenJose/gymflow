@@ -6,8 +6,20 @@ import {
   type SessionUser,
 } from './session-store';
 
-const ANA: SessionUser = { id: '1', name: 'Ana', email: 'ana@gymflow.dev', role: 'student' };
-const BRUNO: SessionUser = { id: '2', name: 'Bruno', email: 'bruno@gymflow.dev', role: 'admin' };
+const ANA: SessionUser = {
+  id: '1',
+  name: 'Ana',
+  email: 'ana@gymflow.dev',
+  role: 'student',
+  avatarUrl: null,
+};
+const BRUNO: SessionUser = {
+  id: '2',
+  name: 'Bruno',
+  email: 'bruno@gymflow.dev',
+  role: 'admin',
+  avatarUrl: null,
+};
 
 describe('session-store', () => {
   beforeEach(() => {

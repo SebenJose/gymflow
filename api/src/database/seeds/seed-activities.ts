@@ -1,5 +1,6 @@
 import { WorkoutGoal } from '../../modules/workouts/workout-goal.js';
 import type { SeedUserKey } from './seed-data.js';
+import type { SeedUnitKey } from './seed-units.js';
 
 type SeedExercise = {
   name: string;
@@ -78,6 +79,9 @@ export const SEED_CLASSES: readonly {
   name: string;
   description: string;
   instructor: SeedUserKey;
+  /** A unidade precisa estar entre as do instrutor em `seed-units`. */
+  unit: SeedUnitKey;
+  room: string;
   inDays: number;
   time: string;
   durationMinutes: number;
@@ -88,6 +92,8 @@ export const SEED_CLASSES: readonly {
     name: 'Spinning',
     description: 'Ciclismo indoor em ritmo de intervalos.',
     instructor: 'rafael',
+    unit: 'main',
+    room: 'Sala 2',
     inDays: -3,
     time: '07:00',
     durationMinutes: 45,
@@ -101,6 +107,8 @@ export const SEED_CLASSES: readonly {
     name: 'Yoga',
     description: 'Mobilidade, respiração e equilíbrio.',
     instructor: 'carla',
+    unit: 'main',
+    room: 'Sala 3',
     inDays: -1,
     time: '18:30',
     durationMinutes: 60,
@@ -114,6 +122,8 @@ export const SEED_CLASSES: readonly {
     name: 'Funcional',
     description: 'Circuito com peso corporal e kettlebell.',
     instructor: 'rafael',
+    unit: 'main',
+    room: 'Sala 1',
     inDays: 1,
     time: '07:00',
     durationMinutes: 50,
@@ -125,6 +135,8 @@ export const SEED_CLASSES: readonly {
     name: 'Pilates',
     description: 'Turma reduzida, com aparelhos.',
     instructor: 'carla',
+    unit: 'downtown',
+    room: 'Estúdio',
     inDays: 2,
     time: '19:00',
     durationMinutes: 50,
@@ -138,6 +150,8 @@ export const SEED_CLASSES: readonly {
     name: 'Spinning',
     description: 'Ciclismo indoor em ritmo de intervalos.',
     instructor: 'rafael',
+    unit: 'main',
+    room: 'Sala 2',
     inDays: 3,
     time: '18:00',
     durationMinutes: 45,

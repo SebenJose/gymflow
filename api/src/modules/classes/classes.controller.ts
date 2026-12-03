@@ -49,8 +49,12 @@ export class ClassesController {
 
   @Patch(':id')
   @Roles(STAFF)
-  async update(@IdParam() id: string, @Body() dto: UpdateClassDto): Promise<ClassResponseDto> {
-    return toResponse(await this.classesService.update(id, dto));
+  async update(
+    @CurrentUser() user: AuthUser,
+    @IdParam() id: string,
+    @Body() dto: UpdateClassDto,
+  ): Promise<ClassResponseDto> {
+    return toResponse(await this.classesService.update(user, id, dto));
   }
 
   @Delete(':id')

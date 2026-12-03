@@ -13,7 +13,7 @@ export class BookingsRepository {
   findById(id: string): Promise<ClassBooking | null> {
     return this.dataSource.getRepository(ClassBooking).findOne({
       where: { id },
-      relations: { gymClass: { instructor: true } },
+      relations: { gymClass: { instructor: true, unit: true } },
     });
   }
 
@@ -57,6 +57,7 @@ export class BookingsRepository {
       .createQueryBuilder('booking')
       .innerJoinAndSelect('booking.gymClass', 'gymClass')
       .leftJoinAndSelect('gymClass.instructor', 'instructor')
+      .innerJoinAndSelect('gymClass.unit', 'unit')
       .where('booking.studentId = :studentId', { studentId })
       .orderBy('gymClass.startsAt', 'ASC');
     return whereStartsWithin(query, 'gymClass', period).getMany();
@@ -73,6 +74,7 @@ export class BookingsRepository {
       .createQueryBuilder('booking')
       .innerJoinAndSelect('booking.gymClass', 'gymClass')
       .leftJoinAndSelect('gymClass.instructor', 'instructor')
+      .innerJoinAndSelect('gymClass.unit', 'unit')
       .where('booking.studentId = :studentId', { studentId })
       .andWhere('gymClass.startsAt <= :startedBy', { startedBy })
       .orderBy('gymClass.startsAt', 'DESC');

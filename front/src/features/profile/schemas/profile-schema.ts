@@ -14,6 +14,8 @@ export const profileSchema = z.object({
   createdAt: z.iso.datetime(),
   // Treinos por mês definidos pela equipe (P1); null = sem meta.
   monthlyWorkoutGoal: z.number().int().nullable(),
+  // Caminho da foto na API (com a versão); null = sem foto.
+  avatarUrl: z.string().nullable(),
 });
 
 export type Profile = z.infer<typeof profileSchema>;

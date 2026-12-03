@@ -17,6 +17,7 @@ import {
   CLASS_MAX_DURATION_MINUTES,
   CLASS_MIN_DURATION_MINUTES,
   CLASS_NAME_MAX_LENGTH,
+  CLASS_ROOM_MAX_LENGTH,
   CLASS_STARTS_AT_FORMAT_MESSAGE,
 } from './class-constraints.js';
 
@@ -41,6 +42,19 @@ export class UpdateClassDto {
   @IsOptional()
   @IsUUID('all', { message: 'Informe um instrutor válido' })
   instructorId?: string | null;
+
+  @IsOptional()
+  @IsUUID('all', { message: 'Informe uma unidade válida' })
+  unitId?: string;
+
+  /** `null` remove a sala; ausente mantém a atual. */
+  @IsOptional()
+  @IsString({ message: 'A sala deve ser um texto' })
+  @IsNotEmpty({ message: 'A sala não pode ficar vazia' })
+  @MaxLength(CLASS_ROOM_MAX_LENGTH, {
+    message: `A sala deve ter no máximo ${CLASS_ROOM_MAX_LENGTH} caracteres`,
+  })
+  room?: string | null;
 
   @IsOptional()
   @Matches(ISO_DATE_TIME_WITH_OFFSET_PATTERN, { message: CLASS_STARTS_AT_FORMAT_MESSAGE })

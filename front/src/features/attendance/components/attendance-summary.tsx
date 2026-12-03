@@ -1,42 +1,38 @@
 import type { ReactElement } from 'react';
-import type { AttendanceSummary } from '../schemas/attendance-schema';
+import { cn } from '@/lib/cn';
+import type { KpiCell, KpiTone } from '../utils/kpi-captions';
 
-type AttendanceSummaryCardsProps = {
-  summary: AttendanceSummary;
-  trainingDays: number;
-  exercisesDone: number;
+const TONE_CLASSES: Record<KpiTone, string> = {
+  success: 'text-success',
+  danger: 'text-danger',
+  muted: 'text-muted',
 };
 
-// Sem aulas com registro não há percentual: "-" evita mostrar 0% como se fosse falta.
-const EMPTY_PERCENT_LABEL = '-';
+type AttendanceSummaryCardsProps = {
+  cells: readonly KpiCell[];
+};
 
-function formatPercent(percent: number | null): string {
-  return percent === null ? EMPTY_PERCENT_LABEL : `${percent}%`;
-}
-
-export function AttendanceSummaryCards({
-  summary,
-  trainingDays,
-  exercisesDone,
-}: AttendanceSummaryCardsProps): ReactElement {
-  const stats = [
-    { label: 'Treinos', value: String(trainingDays) },
-    { label: 'Aulas assistidas', value: String(summary.attended) },
-    { label: 'Faltas', value: String(summary.missed) },
-    { label: 'Sem registro', value: String(summary.notRecorded) },
-    { label: 'Frequência', value: formatPercent(summary.attendancePercent) },
-    { label: 'Exercícios concluídos', value: String(exercisesDone) },
-  ];
-
+// Os quatro números do mês num único cartão, separados por divisórias, como no protótipo.
+export function AttendanceSummaryCards({ cells }: AttendanceSummaryCardsProps): ReactElement {
   return (
-    <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-      {stats.map((stat) => (
+    <dl className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border bg-surface lg:grid-cols-4">
+      {cells.map((cell, index) => (
         <div
-          key={stat.label}
-          className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-5"
+          key={cell.label}
+          className={cn(
+            'flex flex-col gap-2 p-5 lg:p-6',
+            index % 2 === 1 && 'border-l border-border',
+            index >= 2 && 'border-t border-border lg:border-t-0',
+            index === 2 && 'lg:border-l',
+          )}
         >
-          <dt className="text-sm text-muted">{stat.label}</dt>
-          <dd className="text-2xl font-semibold text-foreground">{stat.value}</dd>
+          <dt className="text-sm text-muted">{cell.label}</dt>
+          <dd className="flex flex-col gap-2">
+            <span className="text-[28px] leading-none font-semibold text-foreground lg:text-[32px]">
+              {cell.value}
+            </span>
+            <span className={cn('text-[13px]', TONE_CLASSES[cell.tone])}>{cell.caption}</span>
+          </dd>
         </div>
       ))}
     </dl>
