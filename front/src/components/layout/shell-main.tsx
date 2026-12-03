@@ -11,8 +11,8 @@ type ShellMainProps = {
 // Área de conteúdo do shell. Com a barra inferior (aluno no mobile), reserva espaço para ela.
 export function ShellMain({ isReady, hasBottomNav, children }: ShellMainProps): ReactElement {
   return (
-    <main className={cn('flex-1 px-5 py-4 md:px-10 md:py-8', hasBottomNav && 'pb-28 md:pb-8')}>
-      <div className="mx-auto w-full max-w-[1112px]">
+    <main className={cn('flex-1 px-5 py-4 md:px-8 md:py-8', hasBottomNav && 'pb-28 md:pb-8')}>
+      <div className="w-full max-w-[1600px]">
         {isReady ? (
           children
         ) : (

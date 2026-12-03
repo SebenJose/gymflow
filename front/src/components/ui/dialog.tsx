@@ -11,6 +11,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { BodyPortal } from './body-portal';
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -92,57 +93,59 @@ export function Dialog({
   });
 
   return (
-    <AnimatePresence>
-      {open ? (
-        <motion.div
-          key="dialog-backdrop"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: MOTION_DURATION_S }}
-          onClick={onClose}
-        >
+    <BodyPortal>
+      <AnimatePresence>
+        {open ? (
           <motion.div
-            ref={panelRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            tabIndex={-1}
-            className="flex max-h-[calc(100dvh-2rem)] w-full max-w-[480px] flex-col gap-6 overflow-y-auto rounded-[20px] border border-border bg-surface p-7 shadow-2xl outline-none"
-            initial={{ opacity: 0, scale: MOTION_SCALE_FROM }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: MOTION_SCALE_FROM }}
+            key="dialog-backdrop"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             transition={{ duration: MOTION_DURATION_S }}
-            onClick={(event) => event.stopPropagation()}
-            onKeyDown={(event) => handlePanelKeyDown(event, onClose)}
-            onBlur={keepFocusInPanel}
+            onClick={onClose}
           >
-            <div className="flex flex-col gap-4">
-              <div className="flex items-start justify-between gap-4">
-                {Icon ? (
-                  <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-primary/15">
-                    <Icon aria-hidden="true" className="size-5 text-primary" />
-                  </span>
-                ) : null}
-                <button
-                  type="button"
-                  aria-label="Fechar"
-                  onClick={onClose}
-                  className="ml-auto rounded-[10px] p-1.5 text-muted transition-colors hover:text-foreground"
-                >
-                  <X aria-hidden="true" className="size-4" />
-                </button>
+            <motion.div
+              ref={panelRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={titleId}
+              tabIndex={-1}
+              className="flex max-h-[calc(100dvh-2rem)] w-full max-w-[480px] flex-col gap-6 overflow-y-auto rounded-[20px] border border-border bg-surface p-7 shadow-2xl outline-none"
+              initial={{ opacity: 0, scale: MOTION_SCALE_FROM }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: MOTION_SCALE_FROM }}
+              transition={{ duration: MOTION_DURATION_S }}
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => handlePanelKeyDown(event, onClose)}
+              onBlur={keepFocusInPanel}
+            >
+              <div className="flex flex-col gap-4">
+                <div className="flex items-start justify-between gap-4">
+                  {Icon ? (
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-primary/15">
+                      <Icon aria-hidden="true" className="size-5 text-primary" />
+                    </span>
+                  ) : null}
+                  <button
+                    type="button"
+                    aria-label="Fechar"
+                    onClick={onClose}
+                    className="ml-auto rounded-[10px] p-1.5 text-muted transition-colors hover:text-foreground"
+                  >
+                    <X aria-hidden="true" className="size-4" />
+                  </button>
+                </div>
+                <h2 id={titleId} className="text-xl font-semibold tracking-tight text-foreground">
+                  {title}
+                </h2>
               </div>
-              <h2 id={titleId} className="text-xl font-semibold tracking-tight text-foreground">
-                {title}
-              </h2>
-            </div>
-            <div className="flex flex-col gap-4 text-[15px] text-muted">{children}</div>
-            {footer ? <div className="flex gap-3">{footer}</div> : null}
+              <div className="flex flex-col gap-4 text-[15px] text-muted">{children}</div>
+              {footer ? <div className="flex gap-3">{footer}</div> : null}
+            </motion.div>
           </motion.div>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>
+        ) : null}
+      </AnimatePresence>
+    </BodyPortal>
   );
 }
