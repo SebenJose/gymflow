@@ -15,7 +15,7 @@ import type { CreatePlanDto } from './dto/create-plan.dto.js';
 import type { UpdatePlanDto } from './dto/update-plan.dto.js';
 import type { Plan } from './entities/plan.entity.js';
 import { PlanStatus } from './plan-status.js';
-import { PlansRepository } from './plans.repository.js';
+import { type PlanSubscribers, PlansRepository } from './plans.repository.js';
 
 const PLAN_NOT_FOUND_MESSAGE = 'Plano não encontrado';
 const DUPLICATE_NAME_MESSAGE = 'Já existe um plano com esse nome';
@@ -34,6 +34,11 @@ export class PlansService {
       throw new ForbiddenException('Apenas administradores veem planos em rascunho ou inativos');
     }
     return this.plansRepository.findAll(!includeUnavailable);
+  }
+
+  /** Para a gestão de planos do admin (coluna "Assinantes"). */
+  countActiveSubscribers(): Promise<PlanSubscribers[]> {
+    return this.plansRepository.countActiveSubscribers();
   }
 
   /** Plano em rascunho ou inativo é tratado como inexistente para quem não é admin. */

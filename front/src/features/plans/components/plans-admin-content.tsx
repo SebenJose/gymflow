@@ -14,7 +14,7 @@ type PlansAdminContentProps = {
   admin: UsePlansAdminResult;
 };
 
-// Só decide o estado da lista (erro, carregando, vazio, tabela); o cabeçalho e os diálogos ficam na tela.
+// Só decide o estado da lista (erro, carregando, vazio, tabela); o cabeçalho, o painel e o diálogo de exclusão ficam na tela.
 export function PlansAdminContent({ admin }: PlansAdminContentProps): ReactElement {
   if (admin.error) {
     return (
@@ -42,9 +42,9 @@ export function PlansAdminContent({ admin }: PlansAdminContentProps): ReactEleme
   return (
     <PlansTable
       plans={admin.plans}
-      togglingIds={admin.togglingIds}
+      subscriberCounts={admin.subscriberCounts}
+      selectedId={admin.form.isOpen ? admin.form.editingPlan?.id : undefined}
       onEdit={admin.form.openEdit}
-      onToggle={admin.toggleStatus}
       onDelete={admin.deletion.request}
     />
   );

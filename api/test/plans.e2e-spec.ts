@@ -1,7 +1,15 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { ADMIN, bodyOf, createE2eApp, login, registerStudent } from './support/e2e-app.js';
+import {
+  ADMIN,
+  bodyOf,
+  createE2eApp,
+  createTestPlan,
+  login,
+  registerStudent,
+  subscribeStudent,
+} from './support/e2e-app.js';
 
 const MONTHLY = { name: 'Mensal', monthlyPriceCents: 12990, durationMonths: 1 };
 const MISSING_ID = '00000000-0000-4000-8000-000000000000';
@@ -337,6 +345,42 @@ describe('Planos (e2e)', () => {
           .send(body)
           .expect(400);
       }
+    });
+  });
+
+  describe('GET /plans/subscriber-counts', () => {
+    it('200 admin vê as matrículas ativas por plano (suspensa não conta)', async () => {
+      const planId = await createTestPlan(app, adminToken);
+      await subscribeStudent(app, studentToken, planId);
+      const suspendedToken = await registerStudent(app, {
+        name: 'Aluna Suspensa',
+        email: 'suspensa@gymflow.dev',
+        password: 'senha-forte-123',
+      });
+      const suspendedId = await subscribeStudent(app, suspendedToken, planId);
+      await http()
+        .patch(`/subscriptions/${suspendedId}/status`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ status: 'suspended' })
+        .expect(200);
+
+      const response = await http()
+        .get('/plans/subscriber-counts')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      expect(bodyOf(response).data).toEqual([{ planId, activeSubscribers: 1 }]);
+    });
+
+    it('403 para aluno', async () => {
+      await http()
+        .get('/plans/subscriber-counts')
+        .set('Authorization', `Bearer ${studentToken}`)
+        .expect(403);
+    });
+
+    it('401 sem token', async () => {
+      await http().get('/plans/subscriber-counts').expect(401);
     });
   });
 

@@ -13,7 +13,7 @@ type TopbarProps = {
 // Só desktop: no mobile o cabeçalho é o MobileHeader. A linha inferior vai só até a área de conteúdo.
 export function Topbar({ crumbLabel, trail }: TopbarProps): ReactElement {
   return (
-    <header className="hidden h-16 shrink-0 items-center px-10 md:flex">
+    <header className="hidden h-16 shrink-0 items-center px-8 md:flex">
       <div className="flex h-full w-full items-center border-b border-border">
         {crumbLabel === undefined ? (
           <Skeleton className="h-4 w-40" />

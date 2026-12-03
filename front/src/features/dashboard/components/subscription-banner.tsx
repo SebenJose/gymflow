@@ -1,6 +1,6 @@
 'use client';
 
-import { CircleAlert, CircleCheck } from 'lucide-react';
+import { BadgeCheck, CircleAlert } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
@@ -62,7 +62,7 @@ export function SubscriptionBanner({ subscription }: SubscriptionBannerProps): R
   const isOverdue = next?.isOverdue === true;
   // O check verde só vale para matrícula ativa sem atraso: na suspensa ou inadimplente ele passaria uma situação falsa.
   const isActive = openSubscription.status === 'active';
-  const StatusIcon = isActive && !isOverdue ? CircleCheck : CircleAlert;
+  const StatusIcon = isActive && !isOverdue ? BadgeCheck : CircleAlert;
   const iconClasses = cn(
     'mt-0.5 size-5 shrink-0',
     isOverdue ? 'text-danger' : isActive ? 'text-success' : 'text-muted',
@@ -81,7 +81,7 @@ export function SubscriptionBanner({ subscription }: SubscriptionBannerProps): R
           </p>
         </div>
       </div>
-      <LinkButton href="/planos" variant="primary">
+      <LinkButton href="/planos" variant="ghost" className="self-start md:self-auto">
         Ver plano
       </LinkButton>
     </Card>

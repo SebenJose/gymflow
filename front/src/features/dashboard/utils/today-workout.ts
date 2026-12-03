@@ -1,5 +1,6 @@
 import {
   getCompletedExerciseIds,
+  type Exercise,
   getWorkoutProgress,
   type Completion,
   type Workout,
@@ -12,6 +13,8 @@ export type TodayWorkout = {
   percent: number;
   // Há um treino desta ficha em aberto (em andamento ou pausado).
   isInProgress: boolean;
+  // Primeiro exercício ainda não concluído hoje; undefined quando a ficha foi toda feita.
+  nextExercise: Exercise | undefined;
 };
 
 // A ficha do treino em aberto; sem ele, a primeira com algum exercício concluído hoje; sem
@@ -38,5 +41,11 @@ export function pickTodayWorkout(
     total: chosen.progress.total,
     percent: chosen.progress.percent,
     isInProgress: chosen.workout.id === openWorkoutId,
+    nextExercise: chosen.workout.exercises.find((exercise) => !isCompleted(exercise.id)),
   };
+}
+
+/** "Continuar treino" depois de começar (treino aberto ou exercício feito hoje); senão "Começar treino". */
+export function workoutActionLabel(summary: TodayWorkout): string {
+  return summary.isInProgress || summary.completed > 0 ? 'Continuar treino' : 'Começar treino';
 }
