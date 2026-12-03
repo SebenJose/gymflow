@@ -1,93 +1,116 @@
-import { ChevronDown } from 'lucide-react';
+import { Ban, Pause, Play, Receipt, RefreshCw } from 'lucide-react';
 import type { ReactElement } from 'react';
+import { ActionMenu, type ActionMenuItem } from '@/components/ui/action-menu';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { SUBSCRIPTION_STATUS_VIEW } from '@/features/plans';
-import { formatDate } from '@/lib/format';
-import { useSubscriptionRow } from '../hooks/use-subscription-row';
-import type { SubscriptionActions } from '../hooks/use-subscription-actions';
 import type { AdminSubscription } from '../schemas/subscription-schema';
-import { SubscriptionDetails } from './subscription-details';
+import { SITUATION_VIEW } from '../utils/subscription-situation';
+import { toRowView, type SubscriptionRowView } from '../utils/subscription-row-view';
 
-const COLUMN_COUNT = 5;
+export type RowCallbacks = {
+  isBusy: boolean;
+  onPay: (invoiceId: string) => void;
+  onToggleSuspension: (subscription: AdminSubscription) => void;
+  onCancel: (subscription: AdminSubscription) => void;
+  onChangePlan: (subscription: AdminSubscription) => void;
+};
 
 type SubscriptionRowProps = {
   subscription: AdminSubscription;
   today: string;
-  pendingAction: string | undefined;
-  isBusy: boolean;
-  actions: SubscriptionActions;
+  callbacks: RowCallbacks;
 };
+
+const CELL = 'px-6 py-3 text-sm whitespace-nowrap tabular-nums';
+
+// No celular, plano, início, vencimento e valor ficam sob o nome; sem mensalidade, só os dois primeiros.
+function mobileSummary(planName: string, view: SubscriptionRowView): string {
+  const parts = [planName, `desde ${view.since}`];
+  if (view.nextInvoice !== undefined) parts.push(view.dueDate, view.amount);
+  return parts.join(' · ');
+}
+
+// Matrícula cancelada é final: o menu só oferece o que ainda é possível.
+function menuItems(
+  subscription: AdminSubscription,
+  nextInvoiceId: string | undefined,
+  { isBusy, onPay, onToggleSuspension, onCancel, onChangePlan }: RowCallbacks,
+): ActionMenuItem[] {
+  if (subscription.status === 'cancelled') return [];
+  const isSuspended = subscription.status === 'suspended';
+  return [
+    {
+      label: 'Registrar pagamento',
+      icon: Receipt,
+      disabled: isBusy || nextInvoiceId === undefined,
+      onSelect: () => {
+        if (nextInvoiceId !== undefined) onPay(nextInvoiceId);
+      },
+    },
+    {
+      label: 'Alterar plano',
+      icon: RefreshCw,
+      disabled: isBusy,
+      onSelect: () => onChangePlan(subscription),
+    },
+    {
+      label: isSuspended ? 'Reativar matrícula' : 'Suspender matrícula',
+      icon: isSuspended ? Play : Pause,
+      disabled: isBusy,
+      onSelect: () => onToggleSuspension(subscription),
+    },
+    {
+      label: 'Cancelar matrícula',
+      icon: Ban,
+      tone: 'danger',
+      disabled: isBusy,
+      onSelect: () => onCancel(subscription),
+    },
+  ];
+}
 
 export function SubscriptionRow({
   subscription,
   today,
-  pendingAction,
-  isBusy,
-  actions,
+  callbacks,
 }: SubscriptionRowProps): ReactElement {
-  const { student, plan, status } = subscription;
-  const { isExpanded, panelId, toggleRef, toggleExpanded, trackedActions } = useSubscriptionRow(
-    subscription,
-    actions,
-  );
-  const view = SUBSCRIPTION_STATUS_VIEW[status];
-  const period = `${formatDate(subscription.startDate)} – ${formatDate(subscription.endDate)}`;
+  const { student, plan, situation } = subscription;
+  const view = toRowView(subscription, today);
+  const badge = SITUATION_VIEW[situation];
+  const items = menuItems(subscription, view.nextInvoice?.id, callbacks);
 
   return (
-    <>
-      <tr className="border-t border-border">
-        <td className="px-3 py-3 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <Avatar name={student.name} size="md" bordered className="max-sm:hidden" />
-            <div className="flex min-w-0 flex-col">
-              <span className="text-sm font-semibold break-words text-foreground">
-                {student.name}
-              </span>
-              <span className="text-sm break-all text-muted">{student.email}</span>
-              <span className="text-xs text-muted xl:hidden">{`${plan.name} · ${period}`}</span>
-            </div>
+    <tr className="border-t border-border">
+      <td className="px-3 py-3 sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <Avatar name={student.name} size="md" bordered className="max-sm:hidden" />
+          <div className="flex min-w-0 flex-col">
+            <span className="text-sm font-semibold break-words text-foreground">
+              {student.name}
+            </span>
+            <span className="text-sm break-all text-muted">{student.email}</span>
+            <span className="text-xs text-muted xl:hidden">{mobileSummary(plan.name, view)}</span>
           </div>
-        </td>
-        <td className="hidden px-6 py-3 text-sm text-foreground xl:table-cell">{plan.name}</td>
-        <td className="hidden px-6 py-3 text-sm whitespace-nowrap text-foreground tabular-nums xl:table-cell">
-          {period}
-        </td>
-        <td className="px-3 py-3 sm:px-6">
-          <Badge tone={view.tone} dot>
-            {view.label}
-          </Badge>
-        </td>
-        <td className="px-3 py-3 text-right sm:px-6">
-          <button
-            ref={toggleRef}
-            type="button"
-            aria-expanded={isExpanded}
-            aria-controls={panelId}
-            aria-label={`${isExpanded ? 'Recolher' : 'Ver'} mensalidades de ${student.name}`}
-            onClick={toggleExpanded}
-            className="inline-flex size-9 cursor-pointer items-center justify-center rounded-[10px] text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
-          >
-            <ChevronDown
-              aria-hidden="true"
-              className={`size-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
-            />
-          </button>
-        </td>
-      </tr>
-      {isExpanded ? (
-        <tr id={panelId} className="border-t border-border bg-section">
-          <td colSpan={COLUMN_COUNT} className="p-0">
-            <SubscriptionDetails
-              subscription={subscription}
-              today={today}
-              pendingAction={pendingAction}
-              isBusy={isBusy}
-              actions={trackedActions}
-            />
-          </td>
-        </tr>
-      ) : null}
-    </>
+        </div>
+      </td>
+      <td className={`hidden xl:table-cell ${CELL} text-foreground`}>{plan.name}</td>
+      <td className={`hidden xl:table-cell ${CELL} text-foreground`}>{view.since}</td>
+      <td
+        className={`hidden xl:table-cell ${CELL} ${view.isLate ? 'text-danger' : 'text-foreground'}`}
+      >
+        {view.dueDate}
+      </td>
+      <td className={`hidden xl:table-cell ${CELL} text-foreground`}>{view.amount}</td>
+      <td className="px-3 py-3 sm:px-6">
+        <Badge tone={badge.tone} dot>
+          {badge.label}
+        </Badge>
+      </td>
+      <td className="px-3 py-3 text-right sm:px-6">
+        {items.length === 0 ? null : (
+          <ActionMenu label={`Ações da matrícula de ${student.name}`} items={items} />
+        )}
+      </td>
+    </tr>
   );
 }
