@@ -21,6 +21,8 @@ export class SubscriptionResponseDto {
   readonly unit: UnitSummary;
   readonly invoices: InvoiceResponseDto[];
   readonly createdAt: Date;
+  /** Cancelada pelo aluno: último dia de acesso; `null` nos demais casos. */
+  readonly accessUntil: string | null;
 
   constructor(subscription: Subscription) {
     const { plan, student, unit } = subscription;
@@ -34,5 +36,6 @@ export class SubscriptionResponseDto {
     this.unit = { id: unit.id, name: unit.name };
     this.invoices = subscription.invoices.map((invoice) => new InvoiceResponseDto(invoice));
     this.createdAt = subscription.createdAt;
+    this.accessUntil = subscription.accessUntil;
   }
 }

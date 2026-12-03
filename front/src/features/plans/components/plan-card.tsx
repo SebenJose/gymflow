@@ -2,15 +2,17 @@ import type { ReactElement } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { formatCents } from '@/lib/format';
 import type { Plan } from '../schemas/plan-schema';
+import { centsToPriceInput } from '../utils/brl-price';
+import type { PlanAction } from '../utils/plan-change';
 import { PlanBenefits } from './plan-benefits';
 
 type PlanCardProps = {
   plan: Plan;
-  isCurrent: boolean;
-  // Falso enquanto as matrículas carregam ou quando já há uma matrícula em aberto.
-  canContract: boolean;
+  // undefined: é o plano atual do aluno.
+  action: PlanAction | undefined;
+  // Verdadeiro enquanto as matrículas carregam ou quando a matrícula não permite a ação.
+  isDisabled: boolean;
   onSelect: (plan: Plan) => void;
 };
 
@@ -19,11 +21,9 @@ const CARD_CLASSES = 'flex flex-col gap-5';
 // sem depender da ordem das classes no JSX (conferido no CSS do build).
 const CURRENT_CARD_CLASSES = `${CARD_CLASSES} border-primary`;
 
-function durationLabel(months: number): string {
-  return months === 1 ? '1 mês de duração' : `${months} meses de duração`;
-}
+export function PlanCard({ plan, action, isDisabled, onSelect }: PlanCardProps): ReactElement {
+  const isCurrent = action === undefined;
 
-export function PlanCard({ plan, isCurrent, canContract, onSelect }: PlanCardProps): ReactElement {
   return (
     <Card className={isCurrent ? CURRENT_CARD_CLASSES : CARD_CLASSES}>
       <div className="flex items-start justify-between gap-3">
@@ -37,23 +37,22 @@ export function PlanCard({ plan, isCurrent, canContract, onSelect }: PlanCardPro
         ) : null}
       </div>
       {plan.description ? <p className="text-sm text-muted">{plan.description}</p> : null}
-      <div className="flex flex-col gap-1">
-        <p className="flex items-baseline gap-1 text-foreground">
-          <span className="text-3xl font-semibold tracking-tight">
-            {formatCents(plan.monthlyPriceCents)}
-          </span>
-          <span className="text-sm text-muted">/mês</span>
-        </p>
-        <p className="text-sm text-muted">{durationLabel(plan.durationMonths)}</p>
-      </div>
+      {/* "R$" menor que o valor, como no protótipo; o leitor de tela lê o preço inteiro. */}
+      <p className="flex items-baseline gap-1 border-b border-border pb-5 text-foreground">
+        <span className="text-base font-semibold">R$</span>
+        <span className="text-[40px] leading-none font-semibold tracking-[-1px] tabular-nums">
+          {centsToPriceInput(plan.monthlyPriceCents)}
+        </span>
+        <span className="text-sm text-muted">/mês</span>
+      </p>
       <PlanBenefits benefits={plan.benefits} />
       <Button
-        variant={isCurrent ? 'secondary' : 'primary'}
-        disabled={isCurrent || !canContract}
+        variant={action?.variant ?? 'secondary'}
+        disabled={isCurrent || isDisabled}
         className="mt-auto w-full"
         onClick={() => onSelect(plan)}
       >
-        {isCurrent ? 'Plano atual' : 'Contratar'}
+        {action?.label ?? 'Plano atual'}
       </Button>
     </Card>
   );

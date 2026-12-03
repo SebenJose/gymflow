@@ -14,6 +14,7 @@ const subscription = (invoices: AdminSubscription['invoices']): AdminSubscriptio
   unit: { id: 'un1', name: 'Unidade Principal' },
   invoices,
   createdAt: '2024-03-15T10:00:00.000Z',
+  accessUntil: null,
 });
 
 const invoice = (
