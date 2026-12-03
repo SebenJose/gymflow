@@ -12,8 +12,8 @@ export function ExerciseTableHeader(): ReactElement {
       <span>Exercício</span>
       <span>Séries</span>
       <span>Repetições</span>
-      <span>Carga (kg)</span>
-      <span>Descanso (s)</span>
+      <span>Carga</span>
+      <span>Descanso</span>
       <span>Observação</span>
       <span />
     </div>

@@ -1,12 +1,12 @@
 import { Trash2 } from 'lucide-react';
-import type { ReactElement } from 'react';
+import type { PointerEvent, ReactElement } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { CONTROL_BASE_CLASSES } from '@/components/ui/input';
 import { ICON_BUTTON_DANGER_CLASSES, EXERCISE_TRACK_CLASSES } from '../constants/exercise-table';
 import type { WorkoutFormValues } from '../schemas/workout-form-schema';
 import { ExerciseFieldCell } from './exercise-field-cell';
-import type { MoveDirection } from '../hooks/use-exercise-list';
-import { ExerciseMoveButtons } from './exercise-move-buttons';
+import { ExerciseDragHandle } from './exercise-drag-handle';
+import { ExerciseNumberInput } from './exercise-number-input';
 
 type NumericFieldName = 'sets' | 'reps' | 'loadKg' | 'restSeconds';
 
@@ -14,28 +14,33 @@ const NUMERIC_FIELDS: readonly {
   name: NumericFieldName;
   label: string;
   inputMode: 'numeric' | 'decimal';
+  unit?: string;
 }[] = [
   { name: 'sets', label: 'Séries', inputMode: 'numeric' },
   { name: 'reps', label: 'Repetições', inputMode: 'numeric' },
-  { name: 'loadKg', label: 'Carga (kg)', inputMode: 'decimal' },
-  { name: 'restSeconds', label: 'Descanso (s)', inputMode: 'numeric' },
+  { name: 'loadKg', label: 'Carga (kg)', inputMode: 'decimal', unit: 'kg' },
+  { name: 'restSeconds', label: 'Descanso (segundos)', inputMode: 'numeric', unit: 's' },
 ];
 
 const INPUT_CLASSES = `${CONTROL_BASE_CLASSES} h-10`;
 // Mobile: duas colunas; a partir de md, a grade da tabela.
-const ROW_CLASSES = `grid grid-cols-2 items-start gap-3 border-t border-border px-4 py-4 md:px-6 md:py-3 ${EXERCISE_TRACK_CLASSES}`;
+const ROW_CLASSES = `grid grid-cols-2 items-start gap-3 border-t border-border px-4 py-4 transition-colors md:px-6 md:py-3 ${EXERCISE_TRACK_CLASSES}`;
 
 type ExerciseFieldRowProps = {
   index: number;
   count: number;
+  isDragging: boolean;
   onRemove: () => void;
-  onMove: (direction: MoveDirection) => void;
+  onDragStart: (event: PointerEvent<HTMLElement>) => void;
+  onMove: (to: number) => void;
 };
 
 export function ExerciseFieldRow({
   index,
   count,
+  isDragging,
   onRemove,
+  onDragStart,
   onMove,
 }: ExerciseFieldRowProps): ReactElement {
   const {
@@ -45,9 +50,9 @@ export function ExerciseFieldRow({
   const rowErrors = errors.exercises?.[index];
 
   return (
-    <li className={ROW_CLASSES}>
-      <div className="col-span-2 md:col-span-1">
-        <ExerciseMoveButtons index={index} count={count} onMove={onMove} />
+    <li className={`${ROW_CLASSES} ${isDragging ? 'bg-surface-2' : ''}`}>
+      <div className="col-span-1 flex h-10 items-center">
+        <ExerciseDragHandle index={index} count={count} onDragStart={onDragStart} onMove={onMove} />
       </div>
 
       <ExerciseFieldCell
@@ -73,11 +78,11 @@ export function ExerciseFieldRow({
           className="col-span-1"
         >
           {(controlProps) => (
-            <input
+            <ExerciseNumberInput
               {...controlProps}
               {...register(`exercises.${index}.${field.name}`)}
               inputMode={field.inputMode}
-              className={INPUT_CLASSES}
+              unit={field.unit}
             />
           )}
         </ExerciseFieldCell>
@@ -98,7 +103,8 @@ export function ExerciseFieldRow({
         )}
       </ExerciseFieldCell>
 
-      <div className="col-span-2 flex justify-end md:col-span-1">
+      {/* No celular, a lixeira sobe para a linha da alça. */}
+      <div className="col-span-1 flex h-10 items-center justify-end max-md:col-start-2 max-md:row-start-1">
         <button
           type="button"
           aria-label={`Remover exercício ${index + 1}`}

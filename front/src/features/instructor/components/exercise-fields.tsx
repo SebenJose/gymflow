@@ -3,6 +3,7 @@
 import { Plus } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useFormContext } from 'react-hook-form';
+import { useExerciseDrag } from '../hooks/use-exercise-drag';
 import { useExerciseList } from '../hooks/use-exercise-list';
 import type { ExerciseFieldArray } from '../hooks/use-workout-editor';
 import { WORKOUT_MAX_EXERCISES, type WorkoutFormValues } from '../schemas/workout-form-schema';
@@ -19,6 +20,7 @@ export function ExerciseFields({ exercises }: ExerciseFieldsProps): ReactElement
   } = useFormContext<WorkoutFormValues>();
   const list = useExerciseList(exercises);
   const { fields, listRef, isFull, addExercise, removeExercise, moveExercise } = list;
+  const drag = useExerciseDrag(listRef, moveExercise);
 
   return (
     <section
@@ -30,11 +32,12 @@ export function ExerciseFields({ exercises }: ExerciseFieldsProps): ReactElement
           <h2 id="exercises-heading" className="text-lg font-semibold text-foreground">
             Exercícios
           </h2>
-          <span className="rounded-full bg-surface-2 px-2.5 py-1 text-xs font-medium text-muted">
-            {fields.length} {fields.length === 1 ? 'exercício' : 'exercícios'}
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs font-medium text-muted">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-muted" />
+            {fields.length} {fields.length === 1 ? 'item' : 'itens'}
           </span>
         </div>
-        <p className="text-sm text-muted">Use as setas para reordenar</p>
+        <p className="text-sm text-muted">Arraste para reordenar</p>
       </div>
 
       <ExerciseTableHeader />
@@ -45,8 +48,10 @@ export function ExerciseFields({ exercises }: ExerciseFieldsProps): ReactElement
             key={field.id}
             index={index}
             count={fields.length}
+            isDragging={drag.draggingIndex === index}
             onRemove={() => removeExercise(index)}
-            onMove={(direction) => moveExercise(index, direction)}
+            onDragStart={(event) => drag.startDrag(event, index)}
+            onMove={(to) => moveExercise(index, to)}
           />
         ))}
       </ol>
