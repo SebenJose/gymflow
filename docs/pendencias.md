@@ -4,14 +4,19 @@ Situação em 2026-12-02. Objetivo: sistema completo (front e API), fiel ao prot
 
 Fora do escopo, por decisão: depoimento fictício na landing e páginas de Termos, Privacidade e FAQ.
 
-## 1. Em revisão (PR aberta)
+## 1. Concluídas (PRs na `main`)
 
-| PR  | Branch                          | Assunto                                                                   |
-| --- | ------------------------------- | ------------------------------------------------------------------------- |
-| #84 | `feat/front-page-header`        | F0-T0 · `PageHeader` e títulos de 24 px                                   |
-| #85 | `feat/api-recuperar-senha`      | P2 · recuperar senha por e-mail (Mailpit) e encerrar sessões ao redefinir |
-| #87 | `feat/api-prazo-cancelamento`   | P3 · cancelar reserva até 2h antes (API)                                  |
-| #88 | `feat/front-prazo-cancelamento` | P3 · cancelar reserva até 2h antes (tela de aulas; depende da #87)        |
+| PRs       | Tarefa                                                                                                      |
+| --------- | ----------------------------------------------------------------------------------------------------------- |
+| #84       | F0-T0 · `PageHeader` e títulos de 24 px                                                                     |
+| #85       | P2 · recuperar senha por e-mail (Mailpit) e encerrar sessões ao redefinir                                   |
+| #87, #88  | P3 · cancelar reserva até 2h antes                                                                          |
+| #89, #90  | P7 · ficha completa (foco, objetivo, frequência, reordenar)                                                 |
+| #91, #92  | P8a · séries por exercício e nota do aluno                                                                  |
+| #93, #94  | P9 · sessão de treino (iniciar, pausar, finalizar, duração)                                                 |
+| #95, #96  | P10 · planos: status rascunho, benefícios, "Mais popular"                                                   |
+| #97, #98  | P11 · avaliações físicas (fichas do aluno e "Próxima reavaliação" em Meus treinos)                          |
+| #99, #100 | F1 · Meus alunos (plano, último treino, frequência, filtros, paginação, exportar) e KPIs em Fichas do aluno |
 
 ## 2. Começadas, sem commit (worktrees locais em `.claude/worktrees/`)
 
@@ -28,13 +33,8 @@ Cada PR tem uma migration própria, gerada num banco temporário e conferida com
 | Onda | PR                                                               | Branch                        | Depende de                 |
 | ---- | ---------------------------------------------------------------- | ----------------------------- | -------------------------- |
 | A2   | P5 · aulas por unidade, com sala                                 | `feat/api-aulas-unidade-sala` | P4a                        |
-| A2   | P7 · ficha completa (foco, objetivo, frequência, reordenar)      | `feat/api-ficha-completa`     | —                          |
-| A2   | P8a · séries por exercício e nota do aluno                       | `feat/api-series-e-notas`     | —                          |
-| A3   | P9 · sessão de treino (iniciar, pausar, finalizar, duração)      | `feat/api-sessao-treino`      | P8a                        |
 | A3   | P12 · foto de perfil                                             | `feat/api-foto-perfil`        | P1                         |
 | A4   | P6a · matrícula na unidade e busca por CPF                       | `feat/api-matricula-unidade`  | P4a, P1                    |
-| A4   | P10 · planos: status rascunho, benefícios, "Mais popular"        | `feat/api-planos-beneficios`  | —                          |
-| A4   | P11 · avaliações físicas                                         | `feat/api-avaliacoes`         | —                          |
 | A5   | P6b · aluno troca e cancela o plano (vale no próximo vencimento) | `feat/api-troca-cancelamento` | P6a, P10                   |
 | A5   | P14 · busca global ⌘K                                            | `feat/api-busca-global`       | P1, P4a                    |
 | A6   | P15 · relatórios do admin (tendências, dicas, CSV)               | `feat/api-relatorios-admin`   | P5, P6a, P12               |
@@ -44,9 +44,9 @@ Decisões que valem para essas PRs: CPF obrigatório para contratar plano; "Mais
 
 ## 4. Front — ainda não começadas
 
-- **F0-T2** · estados de carregamento, vazio e erro e fotos de fundo no login e no cadastro (`feat/front-estados-auth`). Começa depois da #84.
+- **F0-T2** · fotos de fundo e citação no login e no cadastro (`feat/front-estados-auth`). Os estados de carregamento, vazio e erro já existem (`EmptyState`, `ErrorState`, esqueletos). Falta decidir a foto: o protótipo aponta para o Unsplash; a ideia é guardar o arquivo em `front/public/`, sem depender do site externo.
 - **F0-T3** · breadcrumbs aninhados com o título da página (`feat/front-breadcrumbs`). Começa depois da F0-T1.
-- **F1 em diante** · cada tela refeita uma vez, já igual ao protótipo e com a funcionalidade nova da API correspondente (unidades, sala, séries, sessão de treino, avaliações, notificações, busca, troca de plano, relatórios). Desvios que sobraram da #84: botões "Agendar aula"/"Começar treino" no Início; KPIs, sequência e meta no Histórico; exportar, filtros, colunas e paginação em Meus alunos; KPIs em Fichas do aluno.
+- **F1 em diante** · cada tela refeita uma vez, já igual ao protótipo e com a funcionalidade nova da API correspondente (unidades, sala, séries, sessão de treino, avaliações, notificações, busca, troca de plano, relatórios). Desvios que sobraram da #84: botões "Agendar aula"/"Começar treino" no Início; KPIs, sequência e meta no Histórico (a meta depende da P1). Em Fichas do aluno faltam idade e objetivo no cartão (P1) e o último treino por ficha.
 
 Toda tarefa de tela compara a captura do app com o PNG do protótipo, e a PR lista os desvios intencionais.
 
