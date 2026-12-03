@@ -14,7 +14,13 @@ import { PlansService } from '../plans/plans.service.js';
 import { INACTIVE_UNIT_MESSAGE } from '../units/unit-messages.js';
 import { buildPlanChangeEnrollment } from './enrollment.js';
 import type { Subscription } from './entities/subscription.entity.js';
-import { currentCycle, type PlanChangeQuote, quotePlanChange } from './plan-change-billing.js';
+import {
+  billingAnchor,
+  currentCycle,
+  hasPrepaidInvoice,
+  type PlanChangeQuote,
+  quotePlanChange,
+} from './plan-change-billing.js';
 import { CANCELLED_IS_FINAL, SUBSCRIPTION_NOT_FOUND } from './subscription-messages.js';
 import { SubscriptionStatus } from './subscription-status.js';
 import { SubscriptionChangesRepository } from './subscription-changes.repository.js';
@@ -23,6 +29,8 @@ import { SubscriptionsRepository } from './subscriptions.repository.js';
 const SAME_PLAN = 'A matrícula já está neste plano';
 const INACTIVE_PLAN = 'Escolha um plano ativo';
 const SUSPENDED_FOR_STUDENT = 'Matrícula suspensa: fale com a recepção para mudar o plano';
+// Trocar ou cancelar cancelaria a mensalidade já paga: o acerto fica com a recepção.
+const PREPAID = 'Há mensalidade paga adiantada: fale com a recepção para mudar ou cancelar o plano';
 
 export type PlanChangePreview = {
   current: Subscription;
@@ -47,10 +55,7 @@ export class SubscriptionChangesService {
   async previewPlanChange(user: AuthUser, id: string, planId: string): Promise<PlanChangePreview> {
     const current = await this.getChangeable(user, id);
     const plan = await this.getTargetPlan(user, current, planId);
-    const quote = quotePlanChange(current.startDate, this.clock.today(), {
-      currentCents: current.monthlyPriceCents,
-      newCents: plan.monthlyPriceCents,
-    });
+    const quote = quotePlanChange(current, this.clock.today(), plan.monthlyPriceCents);
     return { current, plan, quote };
   }
 
@@ -89,7 +94,7 @@ export class SubscriptionChangesService {
   async cancelAtPeriodEnd(student: AuthUser, id: string): Promise<Subscription> {
     const current = await this.getChangeable(student, id);
     const today = this.clock.today();
-    const { nextDueDate } = currentCycle(current.startDate, today);
+    const { nextDueDate } = currentCycle(billingAnchor(current.invoices, today), today);
     const cancelled = await this.changesRepository.cancelAtPeriodEnd({
       id,
       changedAt: this.clock.now(),
@@ -114,6 +119,9 @@ export class SubscriptionChangesService {
     }
     if (!isAdmin && current.status === SubscriptionStatus.Suspended) {
       throw new ConflictException(SUSPENDED_FOR_STUDENT);
+    }
+    if (hasPrepaidInvoice(current.invoices, this.clock.today())) {
+      throw new ConflictException(PREPAID);
     }
     return current;
   }

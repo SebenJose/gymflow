@@ -23,6 +23,8 @@ describe('Troca de plano da matrícula (e2e)', () => {
   let currentPlanId: string;
   let nextPlanId: string;
   let subscriptionId: string;
+  // Valor da primeira mensalidade nova na prévia; a troca tem de gravar o mesmo.
+  let expectedFirstInvoice: number;
 
   const changePlan = (id: string, planId: unknown, token = adminToken): Test =>
     request(app.getHttpServer())
@@ -109,18 +111,26 @@ describe('Troca de plano da matrícula (e2e)', () => {
     await changePlan(subscriptionId, nextPlanId, otherToken).expect(404);
   });
 
-  it('200 prévia: contratada hoje, a diferença é a do mês inteiro, no próximo vencimento', async () => {
+  it('200 prévia: diferença proporcional, cobrada no próximo vencimento', async () => {
     const response = await request(app.getHttpServer())
       .get(`/subscriptions/${subscriptionId}/plan-change-preview?planId=${nextPlanId}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
+    const preview = bodyOf(response).data;
 
-    expect(bodyOf(response).data).toMatchObject({
+    expect(preview).toMatchObject({
       currentPlan: { id: currentPlanId, monthlyPriceCents: 9990 },
       newPlan: { id: nextPlanId, monthlyPriceCents: 12990 },
-      prorationCents: 3000,
-      firstInvoiceCents: 15990,
     });
+    // O mês corrente começou há 5 dias (primeira mensalidade adiantada no setup): falta a maior parte.
+    const { prorationCents, firstInvoiceCents } = preview;
+    if (typeof prorationCents !== 'number' || typeof firstInvoiceCents !== 'number') {
+      throw new Error('prévia sem valores');
+    }
+    expect(prorationCents).toBeGreaterThan(2000);
+    expect(prorationCents).toBeLessThan(3000);
+    expect(firstInvoiceCents).toBe(12990 + prorationCents);
+    expectedFirstInvoice = firstInvoiceCents;
     await request(app.getHttpServer())
       .get(`/subscriptions/${subscriptionId}/plan-change-preview?planId=abc`)
       .set('Authorization', `Bearer ${adminToken}`)
@@ -138,7 +148,7 @@ describe('Troca de plano da matrícula (e2e)', () => {
        ORDER BY "due_date" LIMIT 1`,
       [created.id],
     );
-    expect(firstInvoice).toEqual([{ amount: 15990 }]);
+    expect(firstInvoice).toEqual([{ amount: expectedFirstInvoice }]);
     const old = await request(app.getHttpServer())
       .get(`/subscriptions/${subscriptionId}`)
       .set('Authorization', `Bearer ${adminToken}`)

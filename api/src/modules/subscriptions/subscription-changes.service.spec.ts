@@ -8,7 +8,8 @@ import type { PlansService } from '../plans/plans.service.js';
 import type { Subscription } from './entities/subscription.entity.js';
 import type { SubscriptionChangesRepository } from './subscription-changes.repository.js';
 import { SubscriptionChangesService } from './subscription-changes.service.js';
-import { SubscriptionStatus } from './subscription-status.js';
+import type { Invoice } from './entities/invoice.entity.js';
+import { InvoiceStatus, SubscriptionStatus } from './subscription-status.js';
 import type { SubscriptionsRepository } from './subscriptions.repository.js';
 
 describe('SubscriptionChangesService', () => {
@@ -40,7 +41,15 @@ describe('SubscriptionChangesService', () => {
     clock,
   );
 
-  const current = (status: SubscriptionStatus): Subscription =>
+  // Mensalidades no dia 5; a de novembro (mês corrente) está em aberto.
+  const invoices = (prepaidDecember = false): Invoice[] =>
+    [
+      ['2026-10-05', InvoiceStatus.Paid],
+      ['2026-11-05', InvoiceStatus.Pending],
+      ['2026-12-05', prepaidDecember ? InvoiceStatus.Paid : InvoiceStatus.Pending],
+      ['2027-01-05', InvoiceStatus.Pending],
+    ].map(([dueDate, status]) => ({ id: dueDate, dueDate, amountCents: 14990, status }) as Invoice);
+  const current = (status: SubscriptionStatus, prepaid = false): Subscription =>
     ({
       id: 'sub1',
       studentId: 's1',
@@ -50,6 +59,7 @@ describe('SubscriptionChangesService', () => {
       startDate: '2026-08-05',
       monthlyPriceCents: 14990,
       plan: { id: 'p1', name: 'Performance' },
+      invoices: invoices(prepaid),
     }) as Subscription;
   const replaced = { id: 'sub2' } as Subscription;
 
@@ -108,6 +118,15 @@ describe('SubscriptionChangesService', () => {
     repository.findById.mockResolvedValue(current(SubscriptionStatus.Active));
     await expect(service.changePlan(admin, 'sub1', 'p1')).rejects.toBeInstanceOf(ConflictException);
     expect(changesRepository.replacePlan).not.toHaveBeenCalled();
+  });
+
+  it('409 com mensalidade futura já paga: o acerto fica com a recepção', async () => {
+    repository.findById.mockResolvedValue(current(SubscriptionStatus.Active, true));
+
+    await expect(service.previewPlanChange(admin, 'sub1', 'p2')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(plansService.findOne).not.toHaveBeenCalled();
   });
 
   it('400 para plano que não está ativo', async () => {
@@ -176,6 +195,38 @@ describe('SubscriptionChangesService', () => {
         today: '2026-11-15',
         accessUntil: '2026-12-04',
       });
+    });
+
+    it('matrícula vinda de troca: o acesso segue o dia de vencimento, não o dia da troca', async () => {
+      // Trocada em 10/11; o aluno vence no dia 24, então o próximo vencimento é 24/11.
+      const changed = {
+        id: 'sub1',
+        studentId: 's1',
+        planId: 'p1',
+        status: SubscriptionStatus.Active,
+        startDate: '2026-11-10',
+        invoices: [
+          { id: 'i1', dueDate: '2026-11-24', amountCents: 14990, status: InvoiceStatus.Pending },
+          { id: 'i2', dueDate: '2026-12-24', amountCents: 14990, status: InvoiceStatus.Pending },
+        ],
+      } as Subscription; // fixture parcial: o service só lê os campos acima
+      repository.findById.mockResolvedValueOnce(changed).mockResolvedValueOnce(changed);
+      changesRepository.cancelAtPeriodEnd.mockResolvedValue(true);
+
+      await service.cancelAtPeriodEnd(student, 'sub1');
+
+      expect(changesRepository.cancelAtPeriodEnd).toHaveBeenCalledWith(
+        expect.objectContaining({ accessUntil: '2026-11-23' }),
+      );
+    });
+
+    it('409 com mensalidade futura já paga, sem cancelar', async () => {
+      repository.findById.mockResolvedValue(current(SubscriptionStatus.Active, true));
+
+      await expect(service.cancelAtPeriodEnd(student, 'sub1')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(changesRepository.cancelAtPeriodEnd).not.toHaveBeenCalled();
     });
 
     it('409 se a matrícula mudou de situação durante o cancelamento', async () => {
