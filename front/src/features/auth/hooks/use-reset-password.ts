@@ -7,7 +7,7 @@ import {
   toResetPasswordFormError,
   type AuthFormError,
 } from '../services/auth-service';
-import { useSingleFlightSubmit } from './use-single-flight-submit';
+import { useSingleFlightSubmit } from '@/lib/use-single-flight-submit';
 
 export type UseResetPasswordResult = {
   form: UseFormReturn<ResetPasswordInput>;

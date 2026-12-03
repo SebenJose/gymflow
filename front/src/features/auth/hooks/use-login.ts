@@ -6,7 +6,7 @@ import { ROLE_HOME } from '@/lib/roles';
 import { useSessionStore } from '@/stores/session-store';
 import { loginSchema, type LoginInput } from '../schemas/login-schema';
 import { login, toAuthFormError, type AuthFormError } from '../services/auth-service';
-import { useSingleFlightSubmit } from './use-single-flight-submit';
+import { useSingleFlightSubmit } from '@/lib/use-single-flight-submit';
 
 export type UseLoginResult = {
   form: UseFormReturn<LoginInput>;
