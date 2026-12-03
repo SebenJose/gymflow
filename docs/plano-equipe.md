@@ -79,7 +79,7 @@ Ordem sugerida dentro de cada trilha: tarefas que não esperam API nova primeiro
 
 | #   | Tarefa                                                                                                                                                                                                                                                         | Tipo  | Depende de | Branch                        | Status |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---------- | ----------------------------- | ------ |
-| A1  | **P5 · aulas por unidade, com sala** (API): unidade e sala na aula, filtros por unidade, seed                                                                                                                                                                  | API   | P4a ✓      | `feat/api-aulas-unidade-sala` | [ ]    |
+| A1  | **P5 · aulas por unidade, com sala** (API): unidade e sala na aula, filtros por unidade, seed                                                                                                                                                                  | API   | P4a ✓      | `feat/api-aulas-unidade-sala` | [x]    |
 | A2  | **7. Aulas coletivas e 7m** (`aulas.png`, `aulas-mobile.png`): faixa de dias (Seg 24 … Dom 30) no lugar de "semana anterior/próxima", filtros de modalidade e horário, abas "Agenda / Minhas reservas · N", divisão Manhã / Tarde e noite, sala                | front | A1         | `feat/front-aulas-prototipo`  | [ ]    |
 | A3  | **16. Gestão de aulas** (`admin-aulas.png`, rota `/equipe/aulas`): grade semanal (horário × dia) com cartões de lotação no lugar da tabela; unidade e sala ao criar aula                                                                                       | front | A1         | `feat/front-gestao-aulas`     | [ ]    |
 | A4  | **Sala nas próximas aulas** do Início e nas atividades do Histórico (combinar com José, que mexe nessas telas em C2 e C5)                                                                                                                                      | front | A1, C2, C5 | —                             | [ ]    |
@@ -91,7 +91,12 @@ Ordem sugerida dentro de cada trilha: tarefas que não esperam API nova primeiro
 
 ### Correções e achados — Bruno
 
-- _(a IA registra aqui o que descobrir ao implementar)_
+- **A1:** a aula ganhou unidade (`unitId`, FK com RESTRICT; as que já existiam foram para a unidade padrão) e sala opcional (`room`, texto livre de até 40 caracteres, como "Sala 2" ou "Box"). `POST /classes` aceita `unitId` (sem ele, vale a padrão) e `room`; `PATCH /classes/:id` aceita os dois (`room: null` remove a sala). `GET /classes` filtra por `unitId`. A aula na resposta, inclusive dentro das reservas (`/bookings/me`) e do histórico (`/attendance/me`), traz `unit: { id, name }` e `room`.
+- **A1:** o instrutor da aula precisa atuar na unidade dela (400 "O instrutor não atua nesta unidade"). A unidade e o vínculo instrutor ↔ unidade ficam travados para leitura (`FOR SHARE`) na transação, como na B1. A conferência só roda quando a unidade ou o instrutor mudam: aula de um instrutor que deixou a unidade continua editável no resto.
+- **A1:** aula numa unidade desativada continua editável; só não entra aula nova nem aula movida para ela (400 "Unidade inativa"). Unidade com aula não pode ser removida (409, mensagem que já existia na P4a).
+- **A1:** instrutor criado ou promovido depois da P4a não atua em nenhuma unidade e só consegue criar aula depois que o admin o vincular (`PUT /users/:id/units`). Hoje isso só é possível pela API; a tela é a A5, que deve vir antes ou junto da A3.
+- **A1, ❓ para a equipe:** reservar aula não confere a unidade da matrícula do aluno (aluno matriculado na Unidade Centro pode reservar aula da Principal). Decidir se a matrícula restringe as aulas ou se vale para a rede toda.
+- **Para A4:** a sala já chega nas próximas aulas do Início e nas atividades do Histórico (`class.room` em `/bookings/me` e `/attendance/me`); falta só mostrar no front.
 
 ## Trilha B — Fernando (matrícula, planos e admin)
 
@@ -148,6 +153,7 @@ Cada tarefa que tem API e front vira duas PRs, uma para cada. A PR da API traz o
 | 2026-12-03 | Fernando | Bruno           | `UnitsService.findActiveOrDefault(user, unitId?)` (exportado pelo `UnitsModule`) devolve a unidade informada, se ativa, ou a padrão: dá para reusar na A1 em vez de repetir a regra.                                                                                                                                                                                                 |
 | 2026-12-03 | Fernando | José, Bruno     | Depois da #114, a API não sobe num banco local que já tenha matrículas ("column unit_id contains null values"): fora de produção o schema vem do `synchronize`, que não preenche a unidade das matrículas antigas. Recriem o banco e rodem o seed (o banco de teste do e2e também, se sobrou matrícula de uma execução anterior). Em produção a migration preenche a unidade padrão. |
 | 2026-12-03 | José     | Bruno (A7)      | O relatório "Frequência e treinos" da tela do aluno (instrutor) agora usa os números do mês da C5: saíram os cartões "Faltas", "Sem registro" e "Frequência %". A falta continua nas atividades ("Falta"). Se a A7 precisar do percentual, ele ainda vem em `summary` de `GET /attendance` e pode voltar num cartão próprio da tela do instrutor.                                    |
+| 2026-12-03 | Bruno    | José, Fernando  | O mesmo vale depois da A1 para bancos locais que já tenham aulas ("column unit_id contains null values" na tabela `classes`): recriem o banco e rodem o seed. A resposta das aulas, das reservas e do histórico passou a trazer `unit: { id, name }` e `room` (pode ser `null`).                                                                                                     |
 
 ## Verificação final (quando tudo tiver entrado)
 
