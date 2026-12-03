@@ -5,14 +5,74 @@ import { SubscriptionStatus } from '../../modules/subscriptions/subscription-sta
 /** Senha de todos os usuários de exemplo (documentada no README). */
 export const SEED_PASSWORD = 'gymflow123';
 
+/**
+ * Telefones só com dígitos e CPFs com dígitos verificadores válidos (fictícios): contratar plano
+ * vai exigir CPF no perfil, então todos os alunos já têm um.
+ */
 export const SEED_USERS = [
-  { key: 'admin', name: 'Administração GymFlow', email: 'admin@gymflow.dev', role: UserRole.Admin },
-  { key: 'carla', name: 'Carla Mendes', email: 'carla@gymflow.dev', role: UserRole.Instructor },
-  { key: 'rafael', name: 'Rafael Souza', email: 'rafael@gymflow.dev', role: UserRole.Instructor },
-  { key: 'ana', name: 'Ana Lima', email: 'ana@gymflow.dev', role: UserRole.Student },
-  { key: 'bruno', name: 'Bruno Costa', email: 'bruno@gymflow.dev', role: UserRole.Student },
-  { key: 'carol', name: 'Carolina Alves', email: 'carol@gymflow.dev', role: UserRole.Student },
-  { key: 'diego', name: 'Diego Rocha', email: 'diego@gymflow.dev', role: UserRole.Student },
+  {
+    key: 'admin',
+    name: 'Administração GymFlow',
+    email: 'admin@gymflow.dev',
+    role: UserRole.Admin,
+    phone: '1133334444',
+    birthDate: null,
+    cpf: null,
+  },
+  {
+    key: 'carla',
+    name: 'Carla Mendes',
+    email: 'carla@gymflow.dev',
+    role: UserRole.Instructor,
+    phone: '11987650001',
+    birthDate: null,
+    cpf: null,
+  },
+  {
+    key: 'rafael',
+    name: 'Rafael Souza',
+    email: 'rafael@gymflow.dev',
+    role: UserRole.Instructor,
+    phone: null,
+    birthDate: null,
+    cpf: null,
+  },
+  {
+    key: 'ana',
+    name: 'Ana Lima',
+    email: 'ana@gymflow.dev',
+    role: UserRole.Student,
+    phone: '11987651111',
+    birthDate: '1995-03-14',
+    cpf: '12345678909',
+  },
+  {
+    key: 'bruno',
+    name: 'Bruno Costa',
+    email: 'bruno@gymflow.dev',
+    role: UserRole.Student,
+    phone: '21998762222',
+    birthDate: '1988-11-02',
+    cpf: '98765432100',
+  },
+  {
+    key: 'carol',
+    name: 'Carolina Alves',
+    email: 'carol@gymflow.dev',
+    role: UserRole.Student,
+    phone: '1132653333',
+    birthDate: '2001-07-25',
+    cpf: '31415926590',
+  },
+  {
+    key: 'diego',
+    name: 'Diego Rocha',
+    email: 'diego@gymflow.dev',
+    role: UserRole.Student,
+    phone: '31991234444',
+    birthDate: '1979-01-30',
+    cpf: '27182818205',
+  },
 ] as const;
 
 export type SeedUserKey = (typeof SEED_USERS)[number]['key'];

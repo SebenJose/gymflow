@@ -1,6 +1,7 @@
 import { Transform, type TransformFnParams } from 'class-transformer';
 import { IsNotEmpty, IsString, MaxLength, MinLength, ValidateIf } from 'class-validator';
 import { MaxByteLength } from '../../../common/validation/max-byte-length.js';
+import { BirthDateField, CpfField, PhoneField } from './personal-data-fields.js';
 import {
   USER_NAME_MAX_LENGTH,
   USER_PASSWORD_MAX_BYTES,
@@ -43,4 +44,13 @@ export class UpdateMeDto {
     message: `A nova senha deve ter no máximo ${USER_PASSWORD_MAX_BYTES} bytes (acentos e emoji contam como mais de 1)`,
   })
   newPassword?: string;
+
+  @PhoneField()
+  phone?: string | null;
+
+  @BirthDateField()
+  birthDate?: string | null;
+
+  @CpfField()
+  cpf?: string;
 }

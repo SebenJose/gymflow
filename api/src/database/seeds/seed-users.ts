@@ -9,8 +9,8 @@ export async function seedUsers(
 ): Promise<Map<SeedUserKey, User>> {
   const passwordHash = await passwordHasher.hash(SEED_PASSWORD);
   const users = new Map<SeedUserKey, User>();
-  for (const { key, name, email, role } of SEED_USERS) {
-    users.set(key, await manager.save(manager.create(User, { name, email, role, passwordHash })));
+  for (const { key, ...user } of SEED_USERS) {
+    users.set(key, await manager.save(manager.create(User, { ...user, passwordHash })));
   }
   return users;
 }
