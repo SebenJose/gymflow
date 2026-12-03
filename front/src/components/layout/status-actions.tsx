@@ -1,9 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import type { ReactElement } from 'react';
-import { hasInternalHistory } from './navigation-history';
+import { useGoBack } from './use-go-back';
 import { useRoleHome } from './use-role-home';
 
 const ACTION_BASE_CLASSES =
@@ -13,22 +12,14 @@ const PRIMARY_CLASSES = 'bg-primary text-primary-foreground hover:bg-primary/90'
 
 // O destino do início depende da sessão (papel), por isso a lógica fica aqui e não na página.
 export function StatusActions(): ReactElement {
-  const router = useRouter();
+  const goBack = useGoBack();
   const homeHref = useRoleHome();
-
-  function handleBack(): void {
-    if (hasInternalHistory()) {
-      router.back();
-    } else {
-      router.push(homeHref);
-    }
-  }
 
   return (
     <div className="flex gap-3">
       <button
         type="button"
-        onClick={handleBack}
+        onClick={goBack}
         className={`${ACTION_BASE_CLASSES} ${SECONDARY_CLASSES}`}
       >
         Voltar

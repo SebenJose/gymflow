@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactElement } from 'react';
-import { InvalidResetLink, ResetPasswordForm } from '@/features/auth';
+import { AuthShell, InvalidResetLink, ResetPasswordForm } from '@/features/auth';
 
 export const metadata: Metadata = {
   title: 'Criar nova senha',
@@ -15,6 +15,10 @@ export default async function RedefinirSenhaPage({
   searchParams,
 }: RedefinirSenhaPageProps): Promise<ReactElement> {
   const { token } = await searchParams;
-  if (typeof token !== 'string' || token.length === 0) return <InvalidResetLink />;
-  return <ResetPasswordForm token={token} />;
+  const hasToken = typeof token === 'string' && token.length > 0;
+  return (
+    <AuthShell screen="login">
+      {hasToken ? <ResetPasswordForm token={token} /> : <InvalidResetLink />}
+    </AuthShell>
+  );
 }
