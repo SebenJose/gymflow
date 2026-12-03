@@ -18,6 +18,12 @@ export const planSchema = z.object({
   updatedAt: z.string(),
 });
 
+// Matrículas ativas por plano (GET /plans/subscriber-counts); plano sem nenhuma não aparece.
+export const planSubscribersSchema = z.object({
+  planId: z.string(),
+  activeSubscribers: z.number(),
+});
+
 const subscriptionStatusSchema = z.enum(['active', 'suspended', 'cancelled']);
 
 const invoiceStatusSchema = z.enum(['pending', 'paid', 'cancelled']);
@@ -44,5 +50,6 @@ export const subscriptionSchema = z.object({
 
 export type Plan = z.infer<typeof planSchema>;
 export type PlanStatus = z.infer<typeof planStatusSchema>;
+export type PlanSubscribers = z.infer<typeof planSubscribersSchema>;
 export type SubscriptionStatus = z.infer<typeof subscriptionStatusSchema>;
 export type Subscription = z.infer<typeof subscriptionSchema>;
