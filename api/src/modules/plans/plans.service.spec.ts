@@ -16,6 +16,7 @@ describe('PlansService', () => {
   const repository = {
     findAll: vi.fn<PlansRepository['findAll']>(),
     findById: vi.fn<PlansRepository['findById']>(),
+    countActiveSubscribers: vi.fn<PlansRepository['countActiveSubscribers']>(),
     create: vi.fn<PlansRepository['create']>(),
     update: vi.fn<PlansRepository['update']>(),
     delete: vi.fn<PlansRepository['delete']>(),
@@ -29,6 +30,15 @@ describe('PlansService', () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
+  });
+
+  describe('countActiveSubscribers', () => {
+    it('devolve a contagem do repositório', async () => {
+      const counts = [{ planId: 'p1', activeSubscribers: 3 }];
+      repository.countActiveSubscribers.mockResolvedValue(counts);
+
+      await expect(service.countActiveSubscribers()).resolves.toEqual(counts);
+    });
   });
 
   describe('findAll', () => {
