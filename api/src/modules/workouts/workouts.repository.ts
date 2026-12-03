@@ -86,7 +86,7 @@ export class WorkoutsRepository {
         select: { studentId: true },
       });
       if (workout === null) return false;
-      await lockStudent(manager, workout.studentId);
+      if (!(await lockStudent(manager, workout.studentId))) return false;
       const result = await manager.delete(Workout, { id });
       return (result.affected ?? 0) > 0;
     });
@@ -154,8 +154,8 @@ export class WorkoutsRepository {
   /**
    * Grava a ordem das fichas do aluno com ele travado, para não disputar com uma ficha criada ou
    * removida ao mesmo tempo: `ensureSameWorkouts` recebe os ids atuais já sob o lock e lança para
-   * desfazer a transação. A data de atualização das fichas não muda: trocar a ordem não altera
-   * o conteúdo, e ela marca a ficha como recente para o aluno e para a equipe.
+   * desfazer a transação. A data de atualização das fichas não muda (o UPDATE não passa pelo
+   * TypeORM): trocar a ordem não altera o conteúdo, e ela marca a ficha como recente.
    * Retorna se o aluno ainda existia.
    */
   reorderWorkouts(
@@ -167,14 +167,13 @@ export class WorkoutsRepository {
       if (!(await lockStudent(manager, studentId))) return false;
       const current = await manager.find(Workout, { where: { studentId }, select: { id: true } });
       ensureSameWorkouts(current.map((workout) => workout.id));
-      for (const [position, id] of workoutIds.entries()) {
-        await manager
-          .createQueryBuilder()
-          .update(Workout)
-          .set({ position, updatedAt: () => 'updated_at' })
-          .where('id = :id AND student_id = :studentId', { id, studentId })
-          .execute();
-      }
+      // Um UPDATE só, com a posição de cada id vinda do índice no array.
+      await manager.query(
+        `UPDATE workouts w SET position = v.position - 1
+         FROM unnest($1::uuid[]) WITH ORDINALITY AS v(id, position)
+         WHERE w.id = v.id AND w.student_id = $2`,
+        [workoutIds, studentId],
+      );
       return true;
     });
   }
