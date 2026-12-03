@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ClockModule } from '../../common/clock/clock.module.js';
 import { SubscriptionsModule } from '../subscriptions/subscriptions.module.js';
+import { UnitsModule } from '../units/units.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { BookingsController } from './bookings.controller.js';
 import { BookingsRepository } from './bookings.repository.js';
@@ -16,6 +17,7 @@ import { GymClass } from './entities/gym-class.entity.js';
   imports: [
     TypeOrmModule.forFeature([GymClass, ClassBooking]),
     UsersModule,
+    UnitsModule,
     SubscriptionsModule,
     ClockModule,
   ],

@@ -4,9 +4,11 @@ import { App } from 'supertest/types.js';
 import { UserRole } from '../src/common/types/user-role.js';
 import {
   ADMIN,
+  assignInstructorUnits,
   bodyOf,
   createE2eApp,
   createStaffUser,
+  defaultUnitId,
   giveCpf,
   login,
   registerStudent,
@@ -95,6 +97,10 @@ describe('Busca global (e2e)', () => {
     adminToken = await login(app, ADMIN);
     await createStaffUser(app, INSTRUCTOR, UserRole.Instructor);
     instructorToken = await login(app, INSTRUCTOR);
+    // Criar aula exige que a instrutora atue na unidade dela.
+    await assignInstructorUnits(app, adminToken, await userId(instructorToken), [
+      await defaultUnitId(app),
+    ]);
     heloToken = await registerStudent(app, {
       name: 'Helo Força',
       email: 'helo@gymflow.dev',
