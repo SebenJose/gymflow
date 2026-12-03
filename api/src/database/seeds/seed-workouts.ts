@@ -15,10 +15,16 @@ type SeedWorkout = (typeof SEED_WORKOUTS)[number];
 
 export async function seedWorkouts(context: SeedContext): Promise<void> {
   const { manager, users } = context;
+  // Posição na lista de cada aluno, na ordem em que as fichas aparecem no seed (Treino A, B…).
+  const nextPosition = new Map<string, number>();
   for (const seed of SEED_WORKOUTS) {
+    const studentId = pick(users, seed.student).id;
+    const position = nextPosition.get(studentId) ?? 0;
+    nextPosition.set(studentId, position + 1);
     const workout = await manager.save(
       manager.create(Workout, {
-        studentId: pick(users, seed.student).id,
+        studentId,
+        position,
         instructorId: pick(users, seed.instructor).id,
         name: seed.name,
         notes: seed.notes ?? null,

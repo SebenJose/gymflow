@@ -2,7 +2,10 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { UserRole } from '../src/common/types/user-role.js';
-import { WORKOUT_MAX_EXERCISES } from '../src/modules/workouts/dto/workout-constraints.js';
+import {
+  WORKOUT_MAX_EXERCISES,
+  WORKOUT_MAX_PER_STUDENT,
+} from '../src/modules/workouts/dto/workout-constraints.js';
 import {
   ADMIN,
   bodyOf,
@@ -379,6 +382,104 @@ describe('Fichas de treino (e2e)', () => {
     });
   });
 
+  describe('PUT /workouts/order', () => {
+    type WorkoutListItem = { id: string; updatedAt: string };
+
+    async function fabiWorkouts(): Promise<WorkoutListItem[]> {
+      const response = await http()
+        .get(`/workouts?studentId=${fabiId}`)
+        .set(...auth(instructorToken))
+        .expect(200);
+      // A lista vem da resposta da API.
+      return bodyOf(response).data as unknown as WorkoutListItem[];
+    }
+
+    it('ficha nova entra no fim da lista do aluno', async () => {
+      const before = await fabiWorkouts();
+      const created = await http()
+        .post('/workouts')
+        .set(...auth(instructorToken))
+        .send({ ...workoutBody(), name: 'Treino Z — Cardio' })
+        .expect(201);
+
+      const after = await fabiWorkouts();
+      expect(after.map((workout) => workout.id)).toEqual([
+        ...before.map((workout) => workout.id),
+        stringField(bodyOf(created).data.id, 'id da ficha'),
+      ]);
+    });
+
+    it('200 grava a nova ordem sem mudar a data de atualização das fichas', async () => {
+      const before = await fabiWorkouts();
+      const reversed = before.map((workout) => workout.id).reverse();
+
+      const response = await http()
+        .put('/workouts/order')
+        .set(...auth(instructorToken))
+        .send({ studentId: fabiId, workoutIds: reversed })
+        .expect(200);
+
+      // A lista vem da resposta da API.
+      const returned = bodyOf(response).data as unknown as WorkoutListItem[];
+      expect(returned.map((workout) => workout.id)).toEqual(reversed);
+      const after = await fabiWorkouts();
+      expect(after.map((workout) => workout.id)).toEqual(reversed);
+      expect(Object.fromEntries(after.map((workout) => [workout.id, workout.updatedAt]))).toEqual(
+        Object.fromEntries(before.map((workout) => [workout.id, workout.updatedAt])),
+      );
+    });
+
+    it('400 quando a ordem não tem exatamente as fichas do aluno', async () => {
+      const [first] = await fabiWorkouts();
+
+      const response = await http()
+        .put('/workouts/order')
+        .set(...auth(instructorToken))
+        .send({ studentId: fabiId, workoutIds: [first?.id] })
+        .expect(400);
+
+      expect(bodyOf(response).error.message).toBe(
+        'A nova ordem deve conter exatamente as fichas do aluno',
+      );
+    });
+
+    it('400 com ficha repetida, id inválido ou sem aluno', async () => {
+      const [first] = await fabiWorkouts();
+      for (const body of [
+        { studentId: fabiId, workoutIds: [first?.id, first?.id] },
+        { studentId: fabiId, workoutIds: ['abc'] },
+        { workoutIds: [first?.id] },
+      ]) {
+        await http()
+          .put('/workouts/order')
+          .set(...auth(instructorToken))
+          .send(body)
+          .expect(400);
+      }
+    });
+
+    it('404 quando o id não é de um aluno', async () => {
+      const [first] = await fabiWorkouts();
+      for (const studentId of [MISSING_ID, instructorId]) {
+        await http()
+          .put('/workouts/order')
+          .set(...auth(instructorToken))
+          .send({ studentId, workoutIds: [first?.id] })
+          .expect(404);
+      }
+    });
+
+    it('403 para aluno e 401 sem token', async () => {
+      const body = { studentId: fabiId, workoutIds: (await fabiWorkouts()).map((w) => w.id) };
+      await http()
+        .put('/workouts/order')
+        .set(...auth(fabiToken))
+        .send(body)
+        .expect(403);
+      await http().put('/workouts/order').send(body).expect(401);
+    });
+  });
+
   describe('limite de exercícios', () => {
     it('POST /workouts/:id/exercises 409 quando a ficha já tem o máximo', async () => {
       const exercises = Array.from({ length: WORKOUT_MAX_EXERCISES }, (_, index) => ({
@@ -409,6 +510,35 @@ describe('Fichas de treino (e2e)', () => {
     });
   });
 
+  describe('limite de fichas por aluno', () => {
+    it('POST /workouts 409 quando o aluno já tem o máximo', async () => {
+      const token = await registerStudent(app, {
+        name: 'Lia',
+        email: 'lia@gymflow.dev',
+        password: 'senha-forte-123',
+      });
+      const studentId = await idOf(token);
+      const body = { ...workoutBody(), studentId };
+      for (let created = 0; created < WORKOUT_MAX_PER_STUDENT; created++) {
+        await http()
+          .post('/workouts')
+          .set(...auth(instructorToken))
+          .send(body)
+          .expect(201);
+      }
+
+      const response = await http()
+        .post('/workouts')
+        .set(...auth(instructorToken))
+        .send(body)
+        .expect(409);
+
+      expect(bodyOf(response).error.message).toBe(
+        `O aluno já tem o máximo de ${WORKOUT_MAX_PER_STUDENT} fichas`,
+      );
+    });
+  });
+
   describe('DELETE /workouts/:id', () => {
     it('403 para aluno', async () => {
       await http()
@@ -429,6 +559,32 @@ describe('Fichas de treino (e2e)', () => {
         .get(`/workouts/${workoutId}`)
         .set(...auth(instructorToken))
         .expect(404);
+    });
+
+    it('remover do meio mantém a ordem e a próxima ficha entra no fim', async () => {
+      const gabiId = await idOf(gabiToken);
+      const create = async (name: string): Promise<string> => {
+        const response = await http()
+          .post('/workouts')
+          .set(...auth(instructorToken))
+          .send({ ...workoutBody(), studentId: gabiId, name })
+          .expect(201);
+        return stringField(bodyOf(response).data.id, 'id da ficha');
+      };
+      const [a, b, c] = [await create('Treino A'), await create('Treino B'), await create('C')];
+      await http()
+        .delete(`/workouts/${b}`)
+        .set(...auth(instructorToken))
+        .expect(204);
+      const d = await create('Treino D');
+
+      const response = await http()
+        .get(`/workouts?studentId=${gabiId}`)
+        .set(...auth(instructorToken))
+        .expect(200);
+      // A lista vem da resposta da API.
+      const ids = (bodyOf(response).data as unknown as { id: string }[]).map((w) => w.id);
+      expect(ids).toEqual([a, c, d]);
     });
   });
 });

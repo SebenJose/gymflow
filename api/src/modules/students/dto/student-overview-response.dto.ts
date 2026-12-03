@@ -6,6 +6,8 @@ export class StudentOverviewResponseDto {
   readonly name: string;
   readonly email: string;
   readonly isActive: boolean;
+  readonly birthDate: string | null;
+  readonly monthlyWorkoutGoal: number | null;
   readonly planName: string | null;
   readonly subscriptionStatus: SubscriptionStatus | null;
   readonly workoutCount: number;
@@ -18,6 +20,8 @@ export class StudentOverviewResponseDto {
     this.name = overview.name;
     this.email = overview.email;
     this.isActive = overview.isActive;
+    this.birthDate = overview.birthDate;
+    this.monthlyWorkoutGoal = overview.monthlyWorkoutGoal;
     this.planName = overview.planName;
     this.subscriptionStatus = overview.subscriptionStatus;
     this.workoutCount = overview.workoutCount;

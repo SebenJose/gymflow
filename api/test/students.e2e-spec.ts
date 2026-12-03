@@ -119,7 +119,35 @@ describe('Resumo de alunos (e2e)', () => {
       .set(...auth(instructorToken))
       .expect(200);
 
-    expect(bodyOf(response).data).toMatchObject({ id: heloId, workoutCount: 1 });
+    expect(bodyOf(response).data).toMatchObject({
+      id: heloId,
+      workoutCount: 1,
+      birthDate: null,
+      monthlyWorkoutGoal: null,
+    });
+  });
+
+  it('200 traz a meta mensal e a data de nascimento para a equipe', async () => {
+    await http()
+      .patch('/users/me')
+      .set(...auth(heloToken))
+      .send({ birthDate: '1997-03-14' })
+      .expect(200);
+    await http()
+      .patch(`/users/${heloId}/workout-goal`)
+      .set(...auth(instructorToken))
+      .send({ monthlyWorkoutGoal: 12 })
+      .expect(200);
+
+    const response = await http()
+      .get(`/students/${heloId}`)
+      .set(...auth(instructorToken))
+      .expect(200);
+
+    expect(bodyOf(response).data).toMatchObject({
+      birthDate: '1997-03-14',
+      monthlyWorkoutGoal: 12,
+    });
   });
 
   it('404 para id que não é de aluno', async () => {
