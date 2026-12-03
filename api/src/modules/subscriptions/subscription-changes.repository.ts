@@ -53,7 +53,12 @@ export class SubscriptionChangesRepository {
         },
         { status: InvoiceStatus.Cancelled },
       );
-      return { outcome: 'replaced', id: await insertWithInvoices(manager, data, invoices) };
+      const id = await insertWithInvoices(
+        manager,
+        { ...data, previousSubscriptionId: current.id },
+        invoices,
+      );
+      return { outcome: 'replaced', id };
     });
   }
 
