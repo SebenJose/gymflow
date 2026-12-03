@@ -9,6 +9,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { ResponseEnvelopeInterceptor } from './common/interceptors/response-envelope.interceptor.js';
 import { RequestLoggerMiddleware } from './common/middleware/request-logger.middleware.js';
 import { MIGRATIONS_GLOB } from './database/database-paths.js';
+import { AssessmentsModule } from './modules/assessments/assessments.module.js';
 import { AttendanceModule } from './modules/attendance/attendance.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { ClassesModule } from './modules/classes/classes.module.js';
@@ -43,6 +44,7 @@ import { WorkoutsModule } from './modules/workouts/workouts.module.js';
     SubscriptionsModule,
     WorkoutsModule,
     ClassesModule,
+    AssessmentsModule,
     AttendanceModule,
     StudentsModule,
   ],

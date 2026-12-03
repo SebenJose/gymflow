@@ -2,6 +2,7 @@ import type { DataSource } from 'typeorm';
 import type { Clock } from '../../common/clock/clock.js';
 import type { PasswordHasher } from '../../modules/auth/password-hasher.js';
 import { User } from '../../modules/users/entities/user.entity.js';
+import { seedAssessments } from './seed-assessments.js';
 import { seedClasses } from './seed-classes.js';
 import type { SeedContext, SeedScope } from './seed-context.js';
 import { seedPlans } from './seed-plans.js';
@@ -37,6 +38,7 @@ export class DatabaseSeeder {
       await seedSubscriptions(context);
       await seedWorkouts(context);
       await seedClasses(context);
+      await seedAssessments(context);
     });
     return 'seeded';
   }
