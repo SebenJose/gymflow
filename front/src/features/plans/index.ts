@@ -7,3 +7,4 @@ export type { UseMySubscriptionsResult } from './hooks/use-plans';
 export { SUBSCRIPTION_STATUS_VIEW, getNextPendingInvoice } from './utils/subscription-view';
 export type { NextPendingInvoice } from './utils/subscription-view';
 export { PlansAdminScreen } from './components/plans-admin-screen';
+export { PlanBenefits } from './components/plan-benefits';

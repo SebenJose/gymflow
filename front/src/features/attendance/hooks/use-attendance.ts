@@ -1,6 +1,6 @@
 'use client';
 
-import { listMyCompletions } from '@/features/workouts';
+import { listMyCompletions, listMySessions } from '@/features/workouts';
 import { getMyAttendance } from '../services/attendance-service';
 import {
   useAttendanceReport,
@@ -9,11 +9,12 @@ import {
 } from './use-attendance-report';
 
 const loadMyActivity: AttendanceSource = async (range) => {
-  const [attendance, completions] = await Promise.all([
+  const [attendance, completions, sessions] = await Promise.all([
     getMyAttendance(range),
     listMyCompletions(range),
+    listMySessions(range),
   ]);
-  return { attendance, completions };
+  return { attendance, completions, sessions };
 };
 
 export function useAttendance(): UseAttendanceResult {

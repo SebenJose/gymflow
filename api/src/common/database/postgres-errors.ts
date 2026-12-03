@@ -19,16 +19,26 @@ export function isCheckViolation(error: unknown): boolean {
   return hasPostgresCode(error, POSTGRES_CHECK_VIOLATION);
 }
 
-function hasPostgresCode(error: unknown, code: string): boolean {
-  if (!(error instanceof QueryFailedError)) {
-    return false;
+/** Nome da constraint ou do índice violado, quando o Postgres informa. */
+export function violatedConstraint(error: unknown): string | undefined {
+  const driverError = driverErrorOf(error);
+  if (driverError === undefined || !('constraint' in driverError)) {
+    return undefined;
   }
-  // O TypeORM tipa `driverError` como `any`; o erro do driver `pg` traz o SQLSTATE em `code`.
+  return typeof driverError.constraint === 'string' ? driverError.constraint : undefined;
+}
+
+function hasPostgresCode(error: unknown, code: string): boolean {
+  const driverError = driverErrorOf(error);
+  return driverError !== undefined && 'code' in driverError && driverError.code === code;
+}
+
+// O TypeORM tipa `driverError` como `any`; o erro do driver `pg` traz o SQLSTATE em `code` e o
+// nome da constraint em `constraint`.
+function driverErrorOf(error: unknown): object | undefined {
+  if (!(error instanceof QueryFailedError)) {
+    return undefined;
+  }
   const driverError: unknown = error.driverError;
-  return (
-    typeof driverError === 'object' &&
-    driverError !== null &&
-    'code' in driverError &&
-    driverError.code === code
-  );
+  return typeof driverError === 'object' && driverError !== null ? driverError : undefined;
 }

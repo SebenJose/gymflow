@@ -41,7 +41,7 @@ export function AttendanceReportView({
           />
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
             <MonthlyChart bars={buildMonthBars(data.monthKeys, data.completions)} />
-            <ActivityList items={buildRecentActivity(data.classes, data.completions, data.today)} />
+            <ActivityList items={buildRecentActivity(data, data.today)} />
           </div>
         </>
       ) : null}

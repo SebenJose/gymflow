@@ -2,12 +2,18 @@ import type { ReactElement } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import { SwitchField } from '@/components/ui/switch-field';
 import { Textarea } from '@/components/ui/textarea';
 import {
   PLAN_MAX_DURATION_MONTHS,
   PLAN_MIN_DURATION_MONTHS,
   type PlanFormValues,
 } from '../schemas/plan-form-schema';
+import { planStatusSchema } from '../schemas/plan-schema';
+import { PLAN_STATUS_LABELS } from '../utils/plan-status';
+
+const PLAN_STATUSES = planStatusSchema.options;
 
 type PlanFormFieldsProps = {
   form: UseFormReturn<PlanFormValues>;
@@ -64,25 +70,39 @@ export function PlanFormFields({ form, isDisabled }: PlanFormFieldsProps): React
         </Field>
       </div>
 
-      <label className="flex cursor-pointer items-center justify-between gap-4">
-        <span className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-foreground">Disponível para contratação</span>
-          <span className="text-[13px] text-muted">Alunos veem este plano na página de planos</span>
-        </span>
-        <input
-          type="checkbox"
-          role="switch"
-          disabled={isDisabled}
-          className="peer sr-only"
-          {...register('isActive')}
-        />
-        <span
-          aria-hidden="true"
-          className="flex h-6 w-11 shrink-0 items-center rounded-full border border-border-strong bg-surface-2 p-0.5 transition-colors peer-checked:justify-end peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface peer-disabled:opacity-60"
-        >
-          <span className="size-5 rounded-full bg-foreground" />
-        </span>
-      </label>
+      <Field label="Benefícios (um por linha)" error={errors.benefits?.message}>
+        {(controlProps) => (
+          <Textarea
+            {...controlProps}
+            {...register('benefits')}
+            rows={4}
+            placeholder={'Musculação ilimitada\nAulas coletivas'}
+            readOnly={isDisabled}
+          />
+        )}
+      </Field>
+
+      <Field label="Status" error={errors.status?.message}>
+        {(controlProps) => (
+          <Select {...controlProps} {...register('status')} disabled={isDisabled}>
+            {PLAN_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {PLAN_STATUS_LABELS[status]}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+      <p className="-mt-2 text-[13px] text-muted">
+        Só planos ativos aparecem para contratação. Rascunho ainda não foi publicado.
+      </p>
+
+      <SwitchField
+        label="Mais popular"
+        hint="Destaca este plano na vitrine; o destaque sai do plano anterior"
+        disabled={isDisabled}
+        {...register('isFeatured')}
+      />
     </>
   );
 }

@@ -1,18 +1,11 @@
-import {
-  IsBoolean,
-  IsInt,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  Max,
-  MaxLength,
-  Min,
-} from 'class-validator';
+import { IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import {
   PLAN_DESCRIPTION_MAX_LENGTH,
   PLAN_MAX_DURATION_MONTHS,
   PLAN_NAME_MAX_LENGTH,
 } from './plan-constraints.js';
+import { IsFeaturedFlag, IsPlanBenefits, IsPlanStatus } from './plan-details-validation.js';
+import type { PlanStatus } from '../plan-status.js';
 
 /** Mesmas regras do cadastro, com todos os campos opcionais. */
 export class UpdatePlanDto {
@@ -45,6 +38,15 @@ export class UpdatePlanDto {
   durationMonths?: number;
 
   @IsOptional()
-  @IsBoolean({ message: 'isActive deve ser verdadeiro ou falso' })
-  isActive?: boolean;
+  @IsPlanStatus()
+  status?: PlanStatus;
+
+  @IsOptional()
+  @IsPlanBenefits()
+  benefits?: string[];
+
+  /** Marcar um plano tira o destaque do anterior. */
+  @IsOptional()
+  @IsFeaturedFlag()
+  isFeatured?: boolean;
 }
