@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { runDrag, type MoveRow } from '../utils/pointer-drag';
 
-export type UseExerciseDragResult = {
+export type UseRowDragResult = {
   draggingIndex: number | undefined;
   startDrag: (
     event: PointerEvent<HTMLElement>,
@@ -12,10 +12,10 @@ export type UseExerciseDragResult = {
   ) => void;
 };
 
-export function useExerciseDrag(
+export function useRowDrag(
   listRef: RefObject<HTMLOListElement | null>,
   onMove: MoveRow,
-): UseExerciseDragResult {
+): UseRowDragResult {
   const [draggingIndex, setDraggingIndex] = useState<number | undefined>(undefined);
   const stopActive = useRef<(() => void) | undefined>(undefined);
   const moveRef = useRef(onMove);

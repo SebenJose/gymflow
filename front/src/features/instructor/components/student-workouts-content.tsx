@@ -72,7 +72,11 @@ export function StudentWorkoutsContent({ studentId }: StudentWorkoutsContentProp
   return (
     <div className="flex flex-col gap-6">
       <StudentWorkoutsHeader student={student.data} headingRef={headingRef} />
-      <StudentWorkoutsList workouts={visibleWorkouts} onDelete={deletion.request} />
+      <StudentWorkoutsList
+        studentId={studentId}
+        workouts={visibleWorkouts}
+        onDelete={deletion.request}
+      />
       {/* A key recria as seções ao trocar de aluno: as cargas não mudam sozinhas. */}
       <StudentAssessmentsSection key={`assessments-${studentId}`} studentId={studentId} />
       <StudentAttendanceSection key={studentId} studentId={studentId} />
