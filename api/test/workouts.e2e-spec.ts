@@ -528,5 +528,31 @@ describe('Fichas de treino (e2e)', () => {
         .set(...auth(instructorToken))
         .expect(404);
     });
+
+    it('remover do meio mantém a ordem e a próxima ficha entra no fim', async () => {
+      const gabiId = await idOf(gabiToken);
+      const create = async (name: string): Promise<string> => {
+        const response = await http()
+          .post('/workouts')
+          .set(...auth(instructorToken))
+          .send({ ...workoutBody(), studentId: gabiId, name })
+          .expect(201);
+        return stringField(bodyOf(response).data.id, 'id da ficha');
+      };
+      const [a, b, c] = [await create('Treino A'), await create('Treino B'), await create('C')];
+      await http()
+        .delete(`/workouts/${b}`)
+        .set(...auth(instructorToken))
+        .expect(204);
+      const d = await create('Treino D');
+
+      const response = await http()
+        .get(`/workouts?studentId=${gabiId}`)
+        .set(...auth(instructorToken))
+        .expect(200);
+      // A lista vem da resposta da API.
+      const ids = (bodyOf(response).data as unknown as { id: string }[]).map((w) => w.id);
+      expect(ids).toEqual([a, c, d]);
+    });
   });
 });

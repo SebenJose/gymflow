@@ -9,10 +9,11 @@ import { type NewWorkout, Workout } from './entities/workout.entity.js';
 
 const WITH_DETAILS = { student: true, instructor: true, exercises: true } as const;
 const EXERCISES_IN_ORDER = { exercises: { position: 'ASC' } } as const;
-// Fichas de um aluno: na ordem da equipe; o id desempata para a lista nunca mudar sozinha.
+// Fichas de um aluno: na ordem da equipe; empate (não deveria haver) vai da mais antiga, e o id
+// desempata de vez para a lista nunca mudar sozinha.
 const ORDER_FOR_STUDENT = {
   position: 'ASC',
-  createdAt: 'DESC',
+  createdAt: 'ASC',
   id: 'ASC',
   ...EXERCISES_IN_ORDER,
 } as const;
@@ -78,7 +79,10 @@ export class WorkoutsRepository {
     return true;
   }
 
-  /** Trava o aluno, como a troca de ordem, para uma não passar por cima da outra. */
+  /**
+   * Trava o aluno, como a troca de ordem, para uma não passar por cima da outra, e renumera as
+   * fichas restantes. A data de atualização delas não muda (o UPDATE não passa pelo TypeORM).
+   */
   delete(id: string): Promise<boolean> {
     return this.dataSource.transaction(async (manager) => {
       const workout = await manager.findOne(Workout, {
@@ -88,6 +92,16 @@ export class WorkoutsRepository {
       if (workout === null) return false;
       if (!(await lockStudent(manager, workout.studentId))) return false;
       const result = await manager.delete(Workout, { id });
+      // Renumera as que ficaram (0..n-1): sem buracos, a próxima posição nunca cresce sem limite.
+      await manager.query(
+        `UPDATE workouts w SET position = ranked.position
+         FROM (
+           SELECT id, (row_number() OVER (ORDER BY position, created_at, id) - 1) AS position
+           FROM workouts WHERE student_id = $1
+         ) ranked
+         WHERE w.id = ranked.id AND w.position <> ranked.position`,
+        [workout.studentId],
+      );
       return (result.affected ?? 0) > 0;
     });
   }
