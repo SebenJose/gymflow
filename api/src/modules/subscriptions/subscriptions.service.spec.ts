@@ -11,6 +11,7 @@ import type { User } from '../users/entities/user.entity.js';
 import type { UsersService } from '../users/users.service.js';
 import type { Invoice } from './entities/invoice.entity.js';
 import type { Subscription } from './entities/subscription.entity.js';
+import { SubscriptionSituation } from './subscription-situation.js';
 import { InvoiceStatus, SubscriptionStatus } from './subscription-status.js';
 import type { SubscriptionsRepository } from './subscriptions.repository.js';
 import { SubscriptionsService } from './subscriptions.service.js';
@@ -28,6 +29,8 @@ describe('SubscriptionsService', () => {
   const repository = {
     findById: vi.fn<SubscriptionsRepository['findById']>(),
     findAll: vi.fn<SubscriptionsRepository['findAll']>(),
+    findPage: vi.fn<SubscriptionsRepository['findPage']>(),
+    summarize: vi.fn<SubscriptionsRepository['summarize']>(),
     findByStudent: vi.fn<SubscriptionsRepository['findByStudent']>(),
     createWithInvoices: vi.fn<SubscriptionsRepository['createWithInvoices']>(),
     updateStatus: vi.fn<SubscriptionsRepository['updateStatus']>(),
@@ -144,6 +147,54 @@ describe('SubscriptionsService', () => {
 
       await expect(service.subscribe(student, enrollment)).rejects.toBeInstanceOf(
         ConflictException,
+      );
+    });
+  });
+
+  describe('lista do admin', () => {
+    // Hoje é 2026-01-31: vencida antes de 2026-01-01 é inadimplência.
+    const cutoffs = { today: '2026-01-31', overdueBefore: '2026-01-01' };
+    const withInvoices = (dueDate: string): Subscription =>
+      ({
+        id: 'sub1',
+        status: SubscriptionStatus.Active,
+        invoices: [{ status: InvoiceStatus.Pending, dueDate }],
+      }) as Subscription;
+
+    it('classifica cada matrícula pelas mensalidades, com o corte de hoje', async () => {
+      repository.findAll.mockResolvedValue([
+        withInvoices('2026-01-15'),
+        withInvoices('2025-12-01'),
+      ]);
+
+      const items = await service.findAll({ unitId: 'u1' });
+
+      expect(repository.findAll).toHaveBeenCalledWith({ unitId: 'u1' }, cutoffs);
+      expect(items.map((item) => item.situation)).toEqual([
+        SubscriptionSituation.Pending,
+        SubscriptionSituation.Overdue,
+      ]);
+    });
+
+    it('devolve a página classificada e o total', async () => {
+      repository.findPage.mockResolvedValue([[withInvoices('2026-02-28')], 41]);
+
+      const page = await service.findPage({}, { page: 3, pageSize: 20 });
+
+      expect(repository.findPage).toHaveBeenCalledWith({}, cutoffs, { page: 3, pageSize: 20 });
+      expect(page.total).toBe(41);
+      expect(page.items[0]?.situation).toBe(SubscriptionSituation.Active);
+    });
+
+    it('resume contando as canceladas dos últimos 30 dias', async () => {
+      const summary = { active: 3, pending: 1, overdue: 1, cancelledRecently: 2 };
+      repository.summarize.mockResolvedValue(summary);
+
+      await expect(service.summarize({ planId: 'p1' })).resolves.toBe(summary);
+      expect(repository.summarize).toHaveBeenCalledWith(
+        { planId: 'p1' },
+        cutoffs,
+        new Date('2026-01-01T15:00:00Z'),
       );
     });
   });
@@ -285,7 +336,11 @@ describe('SubscriptionsService', () => {
 
       await service.changeStatus('sub1', SubscriptionStatus.Suspended);
 
-      expect(repository.updateStatus).toHaveBeenCalledWith('sub1', SubscriptionStatus.Suspended);
+      expect(repository.updateStatus).toHaveBeenCalledWith(
+        'sub1',
+        SubscriptionStatus.Suspended,
+        now,
+      );
     });
   });
 

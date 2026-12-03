@@ -105,6 +105,8 @@ Ordem sugerida dentro de cada trilha: tarefas que não esperam API nova primeiro
 - **B1:** o protótipo da tela 15 pede contagens, abas Pendentes/Inadimplentes, paginação e CSV, que não cabem na B1: viraram a B1b.
 - **B1 · CPF (resolvido):** o merge da #114 esperava o app ter onde o aluno informar o CPF. Resolvido pela C7 (#119): o CPF é pedido no Perfil. Na contratação (B5), se faltar o CPF, mandar o aluno ao Perfil.
 - **B3:** a coluna "Assinantes" precisava de dado que a API não tinha: virou a #117 (`GET /plans/subscriber-counts`, matrículas ativas por plano). Desvios intencionais do protótipo listados na #118 (sem o atalho de ativar/desativar na linha; Status em vez da chave "Disponível para contratação", porque o plano tem rascunho; Benefícios e "Mais popular" mantidos).
+- **B1b, decisão do Fernando:** "Pendente" é matrícula aberta (ativa ou suspensa) com mensalidade vencida há até 30 dias; "Inadimplente", vencida há mais de 30 dias. A tolerância fica em `OVERDUE_TOLERANCE_DAYS` (`subscription-situation.ts`). "Canceladas (30d)" usa a nova coluna `cancelled_at`; as canceladas antes dela ficam com a data da última alteração.
+- **B1b:** o CSV da tela 15 sai no front, a partir de `GET /subscriptions` com os mesmos filtros (lista completa), para não abrir exceção no envelope padronizado de resposta.
 
 ## Pontos de conflito e combinados
 
