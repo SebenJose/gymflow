@@ -1,11 +1,13 @@
+import { Check } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { cn } from '@/lib/cn';
 import type { Exercise } from '../schemas/workout-schema';
 import { describePrescription } from '../utils/prescription';
+import { ExerciseRowStatus } from './exercise-row-status';
 
 const NUMBER_PAD_LENGTH = 2;
 
-type ExerciseRowState = {
+export type ExerciseRowState = {
   isCompleted: boolean;
   isSaving: boolean;
   isNext: boolean;
@@ -19,34 +21,38 @@ type ExerciseRowProps = {
   onToggle: () => void;
 };
 
-function statusLabel(isCompleted: boolean, isSaving: boolean): string | null {
-  if (isSaving) return 'Salvando…';
-  return isCompleted ? 'Feito' : null;
-}
-
-// Cada exercício é um cartão. O próximo pendente ganha a borda de destaque.
-// O label envolve o checkbox: a linha inteira vira área de toque e o nome do exercício é o rótulo.
+// Uma linha da lista. O label envolve o checkbox: a linha inteira é área de toque e o nome do
+// exercício é o rótulo. O próximo pendente ganha fundo e borda de destaque.
 export function ExerciseRow({ exercise, number, state, onToggle }: ExerciseRowProps): ReactElement {
   const { isCompleted, isSaving, isNext } = state;
-  const status = statusLabel(isCompleted, isSaving);
   return (
-    <li
-      className={cn('rounded-2xl border bg-surface', isNext ? 'border-primary' : 'border-border')}
-    >
+    <li className="border-t border-border">
       <label
         className={cn(
-          'flex cursor-pointer items-center gap-4 rounded-2xl px-4 py-4 transition-colors hover:bg-surface-2',
+          'flex cursor-pointer items-center gap-3 border-l-2 px-4 py-3.5 transition-colors hover:bg-surface-2 sm:gap-4 sm:px-6',
+          isNext ? 'border-l-primary bg-primary/5' : 'border-l-transparent',
           isSaving && 'cursor-wait',
         )}
       >
-        <input
-          type="checkbox"
-          checked={isCompleted}
-          onChange={onToggle}
-          aria-busy={isSaving || undefined}
-          className="size-5 shrink-0 cursor-pointer accent-primary"
-        />
-        <span className="w-6 shrink-0 text-sm text-muted tabular-nums">
+        <span className="relative flex size-6 shrink-0">
+          <input
+            type="checkbox"
+            checked={isCompleted}
+            onChange={onToggle}
+            aria-busy={isSaving || undefined}
+            className={cn(
+              'peer size-6 cursor-pointer appearance-none rounded-md border-2 border-border-strong',
+              'checked:border-primary checked:bg-primary focus-visible:ring-2 focus-visible:ring-primary',
+              isNext && 'border-primary',
+            )}
+          />
+          <Check
+            aria-hidden="true"
+            strokeWidth={3}
+            className="pointer-events-none absolute inset-1 hidden size-4 text-primary-foreground peer-checked:block"
+          />
+        </span>
+        <span className="w-6 shrink-0 font-mono text-sm text-muted tabular-nums">
           {String(number).padStart(NUMBER_PAD_LENGTH, '0')}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -58,14 +64,9 @@ export function ExerciseRow({ exercise, number, state, onToggle }: ExerciseRowPr
           >
             {exercise.name}
           </span>
-          <span className="text-sm text-muted">{describePrescription(exercise)}</span>
-          {exercise.notes !== null ? (
-            <span className="text-sm text-muted">Obs.: {exercise.notes}</span>
-          ) : null}
+          <span className="text-[13px] text-muted">{describePrescription(exercise)}</span>
         </span>
-        {status === null ? null : (
-          <span className="shrink-0 text-xs font-semibold text-success">{status}</span>
-        )}
+        <ExerciseRowStatus {...state} />
       </label>
     </li>
   );

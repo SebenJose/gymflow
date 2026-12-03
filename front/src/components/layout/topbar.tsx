@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react';
-import { Fragment, type ReactElement } from 'react';
+import { Fragment, type ReactElement, type ReactNode } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { BreadcrumbItem } from '@/stores/breadcrumb-store';
 import { TrailItem } from './trail-item';
@@ -8,13 +8,15 @@ type TopbarProps = {
   crumbLabel: string | undefined;
   // Níveis depois do papel ("Gestão de planos" ou "Meus treinos › Treino A"); o último é a página.
   trail: readonly BreadcrumbItem[];
+  // Busca global, à direita.
+  search: ReactNode;
 };
 
 // Só desktop: no mobile o cabeçalho é o MobileHeader. A linha inferior vai só até a área de conteúdo.
-export function Topbar({ crumbLabel, trail }: TopbarProps): ReactElement {
+export function Topbar({ crumbLabel, trail, search }: TopbarProps): ReactElement {
   return (
     <header className="hidden h-16 shrink-0 items-center px-8 md:flex">
-      <div className="flex h-full w-full items-center border-b border-border">
+      <div className="flex h-full w-full items-center justify-between gap-6 border-b border-border">
         {crumbLabel === undefined ? (
           <Skeleton className="h-4 w-40" />
         ) : (
@@ -32,6 +34,7 @@ export function Topbar({ crumbLabel, trail }: TopbarProps): ReactElement {
             </ol>
           </nav>
         )}
+        {search}
       </div>
     </header>
   );

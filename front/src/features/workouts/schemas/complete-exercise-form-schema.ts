@@ -14,7 +14,9 @@ function toNumber(text: string): number {
 }
 
 // Campos numéricos ficam como texto: carga vazia (peso corporal) é diferente de 0.
+// `done` é a série marcada como feita no painel.
 const completedSetFormSchema = z.object({
+  done: z.boolean(),
   reps: z
     .string()
     .trim()
