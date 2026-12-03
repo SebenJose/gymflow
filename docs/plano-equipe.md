@@ -49,7 +49,7 @@ Ordem sugerida dentro de cada trilha: tarefas que não esperam API nova primeiro
 | C6  | **P12 · foto de perfil** (API): upload, troca e remoção; a imagem fica no Postgres (`bytea`), decisão do José                                                                                                                             | API   | P1 ✓            | `feat/api-foto-perfil`        | [x] #130      |
 | C7  | **9. Perfil** (`perfil.png`): cartões editáveis "Dados pessoais" (telefone, nascimento, CPF) e "Senha e acesso", avatar com "Trocar foto", "Aluna desde…", unidade; ❓ CPF pedido no Perfil ou na contratação (combinar com Fernando, B2) | front | P1 ✓, P4a ✓, C6 | `feat/front-perfil`           | [x] #119      |
 | C8  | **P14 · busca global ⌘K** (API + front no cabeçalho do shell)                                                                                                                                                                             | ambos | P1 ✓, P4a ✓     | `feat/api-busca-global`       | [x] #126 #128 |
-| C9  | **Login e cadastro**: conferência final com `login.png` e `cadastro.png` (fotos já na #105, recuperar senha na #106)                                                                                                                      | front | —               | `fix/front-login-cadastro`    | [x]           |
+| C9  | **Login e cadastro**: conferência final com `login.png` e `cadastro.png` (fotos já na #105, recuperar senha na #106)                                                                                                                      | front | —               | `fix/front-login-cadastro`    | [x] #138      |
 
 ### Correções e achados — José
 
