@@ -5,7 +5,8 @@ import type { ReactElement } from 'react';
 import { Avatar } from '@/components/ui/avatar';
 import { ROLE_LABEL } from '@/lib/roles';
 import type { SessionUser } from '@/stores/session-store';
-import { useLogout } from './use-logout';
+import { LogoutDialog } from './logout-dialog';
+import { useLogoutConfirmation } from './use-logout-confirmation';
 
 type UserMenuProps = {
   user: SessionUser;
@@ -14,11 +15,7 @@ type UserMenuProps = {
 };
 
 export function UserMenu({ user, subtitle }: UserMenuProps): ReactElement {
-  const logout = useLogout();
-
-  function handleLogout(): void {
-    void logout();
-  }
+  const logout = useLogoutConfirmation();
 
   return (
     <div className="flex items-center gap-3 border-t border-border pt-4">
@@ -29,13 +26,19 @@ export function UserMenu({ user, subtitle }: UserMenuProps): ReactElement {
       </div>
       <button
         type="button"
-        onClick={handleLogout}
+        onClick={logout.open}
         aria-label="Sair"
         title="Sair"
         className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
       >
         <LogOut aria-hidden className="size-4" />
       </button>
+      <LogoutDialog
+        isOpen={logout.isOpen}
+        isLoggingOut={logout.isLoggingOut}
+        onCancel={logout.close}
+        onConfirm={logout.confirm}
+      />
     </div>
   );
 }

@@ -25,21 +25,18 @@ export function Sidebar({ user, navItems, activeHref, onNavigate }: SidebarProps
             gymflow
           </span>
         </div>
-        <div className="flex flex-col gap-8">
-          <p className="px-2 font-mono text-[11px] font-medium tracking-[1px] text-muted">MENU</p>
-          <nav aria-label="Principal">
-            <ul className="flex flex-col gap-0.5">
-              {navItems.map((item) => (
-                <SidebarItem
-                  key={item.href}
-                  item={item}
-                  isActive={item.href === activeHref}
-                  onNavigate={onNavigate}
-                />
-              ))}
-            </ul>
-          </nav>
-        </div>
+        <nav aria-label="Principal">
+          <ul className="flex flex-col gap-0.5">
+            {navItems.map((item) => (
+              <SidebarItem
+                key={item.href}
+                item={item}
+                isActive={item.href === activeHref}
+                onNavigate={onNavigate}
+              />
+            ))}
+          </ul>
+        </nav>
       </div>
       <div className="w-full">
         {user.role === 'student' ? <StudentUserMenu user={user} /> : <UserMenu user={user} />}
