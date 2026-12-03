@@ -7,6 +7,7 @@ import { useAsync } from '@/lib/use-async';
 import { toast } from '@/stores/toast-store';
 import type { Plan } from '../schemas/plan-schema';
 import { listAllPlans, updatePlan } from '../services/plans-admin-service';
+import { statusToggle } from '../utils/plan-status';
 import { mergeSavedPlans, type PlansSnapshot, type SavedPlan } from '../utils/merge-saved-plans';
 import { usePlanDeletion, type UsePlanDeletionResult } from './use-plan-deletion';
 import { usePlanForm, type UsePlanFormResult } from './use-plan-form';
@@ -20,7 +21,7 @@ export type UsePlansAdminResult = {
   isLoading: boolean;
   reload: () => void;
   togglingIds: ReadonlySet<string>;
-  toggleActive: (plan: Plan) => Promise<void>;
+  toggleStatus: (plan: Plan) => Promise<void>;
   form: UsePlanFormResult;
   deletion: UsePlanDeletionResult;
 };
@@ -69,16 +70,14 @@ export function usePlansAdmin(onDeleted: (planId: string) => void): UsePlansAdmi
 
   // Enquanto o diálogo do plano salva, o switch não grava de novo: duas gravações em voo sobre o mesmo plano
   // chegariam fora de ordem. Pelo mesmo motivo o botão Editar fica desabilitado durante a alternância.
-  const toggleActive = async (plan: Plan): Promise<void> => {
+  const toggleStatus = async (plan: Plan): Promise<void> => {
     if (form.isSaving || togglingRef.current.has(plan.id)) return;
     togglingRef.current.add(plan.id);
     setTogglingIds((previous) => new Set(previous).add(plan.id));
     try {
-      const updated = await updatePlan(plan.id, { isActive: !plan.isActive });
-      toast.success(
-        'Plano atualizado',
-        `Plano ${updated.name} ${updated.isActive ? 'ativado' : 'desativado'}.`,
-      );
+      const toggle = statusToggle(plan);
+      const updated = await updatePlan(plan.id, { status: toggle.next });
+      toast.success('Plano atualizado', `Plano ${updated.name} ${toggle.done}.`);
       applySaved(updated);
       list.reload();
     } catch (cause: unknown) {
@@ -99,7 +98,7 @@ export function usePlansAdmin(onDeleted: (planId: string) => void): UsePlansAdmi
     isLoading: list.isLoading,
     reload: list.reload,
     togglingIds,
-    toggleActive,
+    toggleStatus,
     form,
     deletion,
   };

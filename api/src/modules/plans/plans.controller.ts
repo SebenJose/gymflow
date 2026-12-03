@@ -25,14 +25,14 @@ import { PlansService } from './plans.service.js';
 export class PlansController {
   constructor(private readonly plansService: PlansService) {}
 
-  /** Público para a landing; com token de admin, `includeInactive` mostra os desativados. */
+  /** Público para a landing; com token de admin, `includeUnavailable` mostra rascunhos e inativos. */
   @Get()
   @OptionalAuth()
   async findAll(
     @OptionalCurrentUser() user: AuthUser | undefined,
     @Query() query: QueryPlansDto,
   ): Promise<PlanResponseDto[]> {
-    const plans = await this.plansService.findAll(user, query.includeInactive ?? false);
+    const plans = await this.plansService.findAll(user, query.includeUnavailable ?? false);
     return plans.map((plan) => new PlanResponseDto(plan));
   }
 

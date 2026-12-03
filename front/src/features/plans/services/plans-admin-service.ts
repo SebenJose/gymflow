@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { api } from '@/lib/api-client';
-import { planSchema, type Plan } from '../schemas/plan-schema';
+import { planSchema, type Plan, type PlanStatus } from '../schemas/plan-schema';
 
 const PLANS_PATH = '/plans';
 
@@ -10,11 +10,14 @@ export type PlanPayload = {
   description: string | null;
   monthlyPriceCents: number;
   durationMonths: number;
-  isActive: boolean;
+  status: PlanStatus;
+  benefits: string[];
+  isFeatured: boolean;
 };
 
+// Admin: inclui os planos em rascunho e inativos.
 export function listAllPlans(): Promise<Plan[]> {
-  return api.get(PLANS_PATH, z.array(planSchema), { includeInactive: true });
+  return api.get(PLANS_PATH, z.array(planSchema), { includeUnavailable: true });
 }
 
 export function createPlan(payload: PlanPayload): Promise<Plan> {

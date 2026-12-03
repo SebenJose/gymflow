@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { parseBrlToCents } from '../utils/brl-price';
+import { PLAN_BENEFIT_MAX_LENGTH, PLAN_MAX_BENEFITS, parseBenefits } from '../utils/plan-benefits';
+import { planStatusSchema } from './plan-schema';
 
 // Limites espelham o DTO da API (create-plan.dto.ts / plan-constraints.ts).
 const PLAN_NAME_MAX_LENGTH = 80;
@@ -14,6 +16,8 @@ const DESCRIPTION_TOO_LONG_MESSAGE = `A descrição deve ter no máximo ${PLAN_D
 const PRICE_REQUIRED_MESSAGE = 'Informe a mensalidade.';
 const PRICE_INVALID_MESSAGE = 'Use um valor como 149,90 ou 1.290,00.';
 const DURATION_REQUIRED_MESSAGE = 'Informe a duração em meses.';
+const BENEFITS_TOO_MANY_MESSAGE = `Informe no máximo ${PLAN_MAX_BENEFITS} benefícios.`;
+const BENEFIT_TOO_LONG_MESSAGE = `Cada benefício deve ter no máximo ${PLAN_BENEFIT_MAX_LENGTH} caracteres.`;
 const DURATION_RANGE_MESSAGE = `A duração deve ficar entre ${PLAN_MIN_DURATION_MONTHS} e ${PLAN_MAX_DURATION_MONTHS} meses.`;
 
 // A mensalidade fica como texto (pt-BR) e vira centavos no envio; por isso não há transform aqui.
@@ -34,7 +38,16 @@ export const planFormSchema = z.object({
     .int(DURATION_RANGE_MESSAGE)
     .min(PLAN_MIN_DURATION_MONTHS, DURATION_RANGE_MESSAGE)
     .max(PLAN_MAX_DURATION_MONTHS, DURATION_RANGE_MESSAGE),
-  isActive: z.boolean(),
+  status: planStatusSchema,
+  // Um benefício por linha; vira lista no envio.
+  benefits: z
+    .string()
+    .refine((text) => parseBenefits(text).length <= PLAN_MAX_BENEFITS, BENEFITS_TOO_MANY_MESSAGE)
+    .refine(
+      (text) => parseBenefits(text).every((line) => line.length <= PLAN_BENEFIT_MAX_LENGTH),
+      BENEFIT_TOO_LONG_MESSAGE,
+    ),
+  isFeatured: z.boolean(),
 });
 
 export type PlanFormValues = z.infer<typeof planFormSchema>;
@@ -44,5 +57,7 @@ export const PLAN_FORM_DEFAULT_VALUES: PlanFormValues = {
   description: '',
   monthlyPrice: '',
   durationMonths: DEFAULT_DURATION_MONTHS,
-  isActive: true,
+  status: 'active',
+  benefits: '',
+  isFeatured: false,
 };
