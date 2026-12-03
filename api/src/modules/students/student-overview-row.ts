@@ -30,6 +30,10 @@ function count(row: RawRow, key: string): number {
   return value;
 }
 
+function nullableCount(row: RawRow, key: string): number | null {
+  return row[key] === null ? null : count(row, key);
+}
+
 function nullableDate(row: RawRow, key: string): Date | null {
   const value = row[key];
   if (value === null) return null;
@@ -54,6 +58,8 @@ export function toStudentOverview(row: unknown): StudentOverview {
     name: text(row, 'name'),
     email: text(row, 'email'),
     isActive: bool(row, 'is_active'),
+    birthDate: nullableText(row, 'birth_date'),
+    monthlyWorkoutGoal: nullableCount(row, 'monthly_workout_goal'),
     planName: nullableText(row, 'plan_name'),
     subscriptionStatus: status,
     workoutCount: count(row, 'workout_count'),

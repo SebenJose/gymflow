@@ -6,6 +6,10 @@ export type StudentOverview = {
   name: string;
   email: string;
   isActive: boolean;
+  /** AAAA-MM-DD, para a equipe ver a idade; `null` se o aluno não informou. */
+  birthDate: string | null;
+  /** Meta de treinos por mês definida pela equipe; `null` sem meta. */
+  monthlyWorkoutGoal: number | null;
   /** Plano da matrícula vigente (ativa ou suspensa); `null` sem matrícula. */
   planName: string | null;
   subscriptionStatus: SubscriptionStatus | null;
