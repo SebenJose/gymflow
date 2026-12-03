@@ -1,14 +1,11 @@
 'use client';
 
 import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react';
-import { useId, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
+import { useId, type KeyboardEvent, type ReactElement } from 'react';
 import { ActionMenuList, type ActionMenuItem } from '@/components/ui/action-menu-list';
 import { ICON_BUTTON_CLASSES } from '../constants/exercise-table';
+import { useDragHandleMenu } from '../hooks/use-drag-handle-menu';
 import type { ExerciseReorder } from './exercise-field-row';
-
-// Janela em que um click de ponteiro é o eco de um toque já tratado pelo arraste (alguns
-// navegadores mandam esse click ao botão, outros à lista que tinha a captura).
-const CLICK_AFTER_TAP_MS = 300;
 
 type ExerciseDragHandleProps = {
   index: number;
@@ -23,14 +20,8 @@ export function ExerciseDragHandle({
   count,
   reorder: { onDragStart, onMove },
 }: ExerciseDragHandleProps): ReactElement {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const { isOpen, triggerRef, close, onPointerDown, onClick } = useDragHandleMenu(onDragStart);
   const menuId = useId();
-  // Toque (soltar sem arrastar) já tratado pelo arraste: o onClick que vier logo depois não deve
-  // abrir/fechar de novo. Cliques sem ponteiro (teclado, voz, tecnologias assistivas) chegam só
-  // pelo onClick.
-  const lastTapAt = useRef(Number.NEGATIVE_INFINITY);
-  const wasOpenOnPress = useRef(false);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
     // Com modificador, as setas são atalhos do sistema (ex.: Cmd+↑ no macOS).
@@ -42,11 +33,6 @@ export function ExerciseDragHandle({
     if (to >= 0 && to < count) onMove(to);
   };
 
-  const closeMenu = (returnFocus: boolean): void => {
-    setIsMenuOpen(false);
-    if (returnFocus) triggerRef.current?.focus();
-  };
-
   const items = moveMenuItems(index, count, onMove);
 
   return (
@@ -55,31 +41,19 @@ export function ExerciseDragHandle({
         ref={triggerRef}
         type="button"
         data-drag-handle
-        aria-label={`Mover exercício ${index + 1} de ${count}`}
-        aria-haspopup="menu"
-        aria-expanded={isMenuOpen}
-        aria-controls={isMenuOpen ? menuId : undefined}
+        aria-label={`Mover exercício ${index + 1} de ${count}. Setas para cima e para baixo movem; Enter abre as opções`}
+        aria-keyshortcuts="ArrowUp ArrowDown"
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? menuId : undefined}
         disabled={count <= 1}
-        onPointerDown={(event) => {
-          // Fecha ao pressionar: se virar arraste, o menu não vai junto com a linha.
-          wasOpenOnPress.current = isMenuOpen;
-          setIsMenuOpen(false);
-          onDragStart(event, () => {
-            lastTapAt.current = performance.now();
-            setIsMenuOpen(!wasOpenOnPress.current);
-          });
-        }}
-        onClick={(event) => {
-          const isPointerClick = event.detail > 0;
-          if (isPointerClick && performance.now() - lastTapAt.current < CLICK_AFTER_TAP_MS) return;
-          setIsMenuOpen((open) => !open);
-        }}
+        onPointerDown={onPointerDown}
+        onClick={onClick}
         onKeyDown={handleKeyDown}
         className={`${ICON_BUTTON_CLASSES} cursor-grab touch-none active:cursor-grabbing`}
       >
         <GripVertical aria-hidden="true" className="size-4" />
       </button>
-      {isMenuOpen ? (
+      {isOpen ? (
         // A lista se alinha à direita da caixa: com largura dela, o menu abre para a direita da alça.
         <div className="absolute top-8 left-0 w-56">
           <ActionMenuList
@@ -87,7 +61,7 @@ export function ExerciseDragHandle({
             label={`Mover exercício ${index + 1}`}
             items={items}
             triggerRef={triggerRef}
-            onClose={closeMenu}
+            onClose={close}
           />
         </div>
       ) : null}

@@ -5,7 +5,11 @@ import { dragTargetIndex, edgeScrollDelta, isBeyondTapSlop } from '../utils/drag
 
 export type UseExerciseDragResult = {
   draggingIndex: number | undefined;
-  startDrag: (event: PointerEvent<HTMLElement>, index: number, onTap: () => void) => void;
+  startDrag: (
+    event: PointerEvent<HTMLElement>,
+    index: number,
+    onRelease: (wasTap: boolean) => void,
+  ) => void;
 };
 
 type MoveRow = (from: number, to: number) => void;
@@ -21,7 +25,8 @@ type DragSession = {
   current: number;
   startX: number;
   startY: number;
-  onTap: () => void;
+  // Fim de qualquer gesto; `wasTap`: soltou sem arrastar (clique simples na alça).
+  onRelease: (wasTap: boolean) => void;
 };
 
 // Um arraste por vez. A captura do ponteiro fica na lista (<ol>), que não sai do DOM; a linha
@@ -105,10 +110,9 @@ function runDrag(
     if (event.type === 'lostpointercapture' && event.target !== list) return;
     stop();
     onIndex(-1);
-    if (isTap && event.type === 'pointerup') {
-      session.onTap();
-      return;
-    }
+    const wasTap = isTap && event.type === 'pointerup';
+    session.onRelease(wasTap);
+    if (wasTap) return;
     // O React move a própria linha arrastada no DOM, e o foco cai no body: devolve à alça.
     row.querySelector<HTMLElement>('[data-drag-handle]')?.focus({ preventScroll: true });
   }
@@ -137,7 +141,11 @@ export function useExerciseDrag(
   // Tela fechada no meio do arraste: solta a captura e os ouvintes.
   useEffect(() => () => stopActive.current?.(), []);
 
-  const startDrag = (event: PointerEvent<HTMLElement>, index: number, onTap: () => void): void => {
+  const startDrag = (
+    event: PointerEvent<HTMLElement>,
+    index: number,
+    onRelease: (wasTap: boolean) => void,
+  ): void => {
     const list = listRef.current;
     const row = event.currentTarget.closest('li');
     if (list === null || row === null || event.button !== 0 || stopActive.current) return;
@@ -154,7 +162,7 @@ export function useExerciseDrag(
           current: index,
           startX: event.clientX,
           startY: event.clientY,
-          onTap,
+          onRelease,
         },
         (from, to) => moveRef.current(from, to),
         (next) => {

@@ -3,6 +3,8 @@ import type { FieldControlProps } from '@/components/ui/field';
 
 type ExerciseFieldCellProps = {
   label: string;
+  // Unidade só para leitor de tela: a visível fica dentro do campo, escondida dele.
+  srUnit?: string | undefined;
   error: string | undefined;
   className: string;
   children: (controlProps: FieldControlProps) => ReactNode;
@@ -12,6 +14,7 @@ type ExerciseFieldCellProps = {
 // ligado ao controle, e o erro aparece logo abaixo do campo.
 export function ExerciseFieldCell({
   label,
+  srUnit,
   error,
   className,
   children,
@@ -23,6 +26,7 @@ export function ExerciseFieldCell({
     <div className={`flex min-w-0 flex-col gap-1.5 ${className}`}>
       <label htmlFor={id} className="text-xs font-medium text-muted xl:sr-only">
         {label}
+        {srUnit ? <span className="sr-only"> ({srUnit})</span> : null}
       </label>
       {children({
         id,

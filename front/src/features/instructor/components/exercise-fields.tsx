@@ -52,7 +52,7 @@ export function ExerciseFields({ exercises }: ExerciseFieldsProps): ReactElement
             onRemove={() => removeExercise(index)}
             reorder={{
               isDragging: drag.draggingIndex === index,
-              onDragStart: (event, onTap) => drag.startDrag(event, index, onTap),
+              onDragStart: (event, onRelease) => drag.startDrag(event, index, onRelease),
               onMove: (to) => moveExercise(index, to),
             }}
           />

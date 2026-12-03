@@ -18,11 +18,12 @@ const NUMERIC_FIELDS: readonly {
   label: string;
   inputMode: 'numeric' | 'decimal';
   unit?: string;
+  srUnit?: string;
 }[] = [
   { name: 'sets', label: 'Séries', inputMode: 'numeric' },
   { name: 'reps', label: 'Repetições', inputMode: 'numeric' },
-  { name: 'loadKg', label: 'Carga (kg)', inputMode: 'decimal', unit: 'kg' },
-  { name: 'restSeconds', label: 'Descanso (segundos)', inputMode: 'numeric', unit: 's' },
+  { name: 'loadKg', label: 'Carga', inputMode: 'decimal', unit: 'kg', srUnit: 'quilos' },
+  { name: 'restSeconds', label: 'Descanso', inputMode: 'numeric', unit: 's', srUnit: 'segundos' },
 ];
 
 // Mobile: duas colunas; a partir de xl, a grade (abaixo disso as colunas ficam estreitas demais) da tabela.
@@ -31,8 +32,8 @@ const ROW_CLASSES = `grid grid-cols-2 items-start gap-3 border-t border-border p
 // Reordenar a linha: arrastar pela alça ou mover pelo teclado.
 export type ExerciseReorder = {
   isDragging: boolean;
-  // `onTap`: soltou sem arrastar (clique simples na alça).
-  onDragStart: (event: PointerEvent<HTMLElement>, onTap: () => void) => void;
+  // `onRelease`: fim do gesto; `wasTap` quando soltou sem arrastar (clique simples na alça).
+  onDragStart: (event: PointerEvent<HTMLElement>, onRelease: (wasTap: boolean) => void) => void;
   onMove: (to: number) => void;
 };
 
@@ -80,6 +81,7 @@ export function ExerciseFieldRow({
         <ExerciseFieldCell
           key={field.name}
           label={field.label}
+          srUnit={field.srUnit}
           error={rowErrors?.[field.name]?.message}
           className="col-span-1"
         >
