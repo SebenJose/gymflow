@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { X } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { GlobalSearch } from '@/features/search';
 import { cn } from '@/lib/cn';
 import { ROLE_CRUMB_LABEL } from '@/lib/roles';
 import { BottomNav } from './bottom-nav';
@@ -86,6 +87,11 @@ export function AppShell({ children }: AppShellProps): ReactElement {
         <Topbar
           crumbLabel={user === undefined ? undefined : ROLE_CRUMB_LABEL[user.role]}
           trail={trail}
+          search={
+            user === undefined || navItems === undefined ? null : (
+              <GlobalSearch role={user.role} pages={navItems} />
+            )
+          }
         />
         <ShellMain isReady={user !== undefined} hasBottomNav={bottomItems.length > 0}>
           {children}
