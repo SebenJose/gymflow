@@ -11,10 +11,9 @@ import { ExerciseTableHeader } from './exercise-table-header';
 
 type ExerciseFieldsProps = {
   exercises: ExerciseFieldArray;
-  isEditing: boolean;
 };
 
-export function ExerciseFields({ exercises, isEditing }: ExerciseFieldsProps): ReactElement {
+export function ExerciseFields({ exercises }: ExerciseFieldsProps): ReactElement {
   const {
     formState: { errors },
   } = useFormContext<WorkoutFormValues>();
@@ -35,7 +34,7 @@ export function ExerciseFields({ exercises, isEditing }: ExerciseFieldsProps): R
             {fields.length} {fields.length === 1 ? 'exercício' : 'exercícios'}
           </span>
         </div>
-        {isEditing ? null : <p className="text-sm text-muted">Use as setas para reordenar</p>}
+        <p className="text-sm text-muted">Use as setas para reordenar</p>
       </div>
 
       <ExerciseTableHeader />
@@ -47,7 +46,7 @@ export function ExerciseFields({ exercises, isEditing }: ExerciseFieldsProps): R
             index={index}
             count={fields.length}
             onRemove={() => removeExercise(index)}
-            onMove={isEditing ? undefined : (direction) => moveExercise(index, direction)}
+            onMove={(direction) => moveExercise(index, direction)}
           />
         ))}
       </ol>

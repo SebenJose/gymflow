@@ -29,8 +29,7 @@ type ExerciseFieldRowProps = {
   index: number;
   count: number;
   onRemove: () => void;
-  // Ausente na edição: a posição dos exercícios salvos é da API.
-  onMove: ((direction: MoveDirection) => void) | undefined;
+  onMove: (direction: MoveDirection) => void;
 };
 
 export function ExerciseFieldRow({
@@ -47,13 +46,9 @@ export function ExerciseFieldRow({
 
   return (
     <li className={ROW_CLASSES}>
-      {onMove ? (
-        <div className="col-span-2 md:col-span-1">
-          <ExerciseMoveButtons index={index} count={count} onMove={onMove} />
-        </div>
-      ) : (
-        <div aria-hidden="true" className="hidden md:block" />
-      )}
+      <div className="col-span-2 md:col-span-1">
+        <ExerciseMoveButtons index={index} count={count} onMove={onMove} />
+      </div>
 
       <ExerciseFieldCell
         label="Exercício"

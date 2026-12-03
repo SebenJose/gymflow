@@ -15,7 +15,7 @@ type WorkoutFormProps = {
 // Apresentação do formulário. Durante o envio, a fieldset desabilita os campos sem tirar o
 // foco do botão de salvar (que fica fora dela).
 export function WorkoutForm({ editor, title, subtitle }: WorkoutFormProps): ReactElement {
-  const { form, exercises, onSubmit, isSaving, saveError, isEditing, cancelHref } = editor;
+  const { form, exercises, onSubmit, isSaving, saveError, cancelHref } = editor;
 
   return (
     <FormProvider {...form}>
@@ -34,7 +34,7 @@ export function WorkoutForm({ editor, title, subtitle }: WorkoutFormProps): Reac
         {saveError ? <WorkoutSaveError error={saveError} /> : null}
         <fieldset disabled={isSaving} className="m-0 flex min-w-0 flex-col gap-6 border-0 p-0">
           <WorkoutDetailsFields />
-          <ExerciseFields exercises={exercises} isEditing={isEditing} />
+          <ExerciseFields exercises={exercises} />
         </fieldset>
       </form>
     </FormProvider>
