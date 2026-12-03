@@ -1,4 +1,7 @@
 export type { Completion, Exercise, Workout, WorkoutGoal } from './schemas/workout-schema';
+export type { Session } from './schemas/session-schema';
+export { getOpenSession, listMySessions, listStudentSessions } from './services/sessions-service';
+export { formatDuration } from './utils/session-time';
 export {
   exerciseSchema,
   workoutGoalSchema,

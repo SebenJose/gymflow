@@ -5,7 +5,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { LinkButton } from '@/components/ui/link-button';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { Completion, Workout } from '@/features/workouts';
+import type { Completion, Session, Workout } from '@/features/workouts';
 import type { UseAsyncResult } from '@/lib/use-async';
 import { pickTodayWorkout } from '../utils/today-workout';
 import { TodayWorkoutSummary } from './today-workout-summary';
@@ -14,6 +14,8 @@ type TodayWorkoutCardProps = {
   today: string | null;
   workouts: UseAsyncResult<Workout[]>;
   monthCompletions: UseAsyncResult<Completion[]>;
+  // Opcional para o card: se falhar, ele aparece sem o selo "Em andamento".
+  openSession: UseAsyncResult<Session | null>;
 };
 
 // Depende de duas fontes: só mostra progresso quando as conclusões de hoje chegaram.
@@ -21,6 +23,7 @@ export function TodayWorkoutCard({
   today,
   workouts,
   monthCompletions,
+  openSession,
 }: TodayWorkoutCardProps): ReactElement {
   const error = workouts.error ?? monthCompletions.error;
 
@@ -37,7 +40,7 @@ export function TodayWorkoutCard({
     );
   }
 
-  if (today === null || workouts.isLoading || monthCompletions.isLoading) {
+  if (today === null || workouts.isLoading || monthCompletions.isLoading || openSession.isLoading) {
     return (
       <Card>
         <div role="status" className="flex flex-col gap-4">
@@ -53,7 +56,8 @@ export function TodayWorkoutCard({
   const todayCompletions = (monthCompletions.data ?? []).filter(
     (completion) => completion.completedOn === today,
   );
-  const summary = pickTodayWorkout(workouts.data ?? [], todayCompletions);
+  const openWorkoutId = openSession.data?.workoutId ?? null;
+  const summary = pickTodayWorkout(workouts.data ?? [], todayCompletions, openWorkoutId);
 
   if (summary === undefined) {
     return (
