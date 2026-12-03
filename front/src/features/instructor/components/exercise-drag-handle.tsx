@@ -17,6 +17,8 @@ export function ExerciseDragHandle({
   reorder: { onDragStart, onMove },
 }: ExerciseDragHandleProps): ReactElement {
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
+    // Com modificador, as setas são atalhos do sistema (ex.: Cmd+↑ no macOS).
+    if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
     const to = event.key === 'ArrowUp' ? index - 1 : event.key === 'ArrowDown' ? index + 1 : index;
     if (to === index) return;
     // Nas pontas a seta não move nada, mas também não deve rolar a página.

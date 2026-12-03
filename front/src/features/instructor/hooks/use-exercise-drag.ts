@@ -18,9 +18,11 @@ const SCROLL_STEP_PX = 12;
 // repetir o movimento (o arraste continua).
 const MAX_PENDING_MS = 1000;
 
-function edgeScrollDelta(clientY: number): number {
-  if (clientY < EDGE_PX) return -SCROLL_STEP_PX;
-  if (clientY > window.innerHeight - EDGE_PX) return SCROLL_STEP_PX;
+// Só rola se ainda houver lista escondida além daquela borda.
+function edgeScrollDelta(clientY: number, list: Element): number {
+  const { top, bottom } = list.getBoundingClientRect();
+  if (clientY < EDGE_PX && top < 0) return -SCROLL_STEP_PX;
+  if (clientY > window.innerHeight - EDGE_PX && bottom > window.innerHeight) return SCROLL_STEP_PX;
   return 0;
 }
 
@@ -39,6 +41,8 @@ function runDrag(
   let frame = 0;
   let pending: number | undefined;
   let pendingSince = 0;
+  // Último índice destacado na tela (pode adiantar o DOM enquanto a troca não aparece).
+  let highlighted = session.current;
 
   const step = (): void => {
     // O índice vem do DOM a cada quadro: outra linha pode ser removida no meio do arraste.
@@ -59,7 +63,10 @@ function runDrag(
       return;
     }
     pending = undefined;
-    if (domIndex !== session.current) onIndex(domIndex);
+    if (domIndex !== highlighted) {
+      highlighted = domIndex;
+      onIndex(domIndex);
+    }
     session.current = domIndex;
     if (lastY !== undefined) {
       const rows = Array.from(list.children, (child) => child.getBoundingClientRect());
@@ -67,10 +74,11 @@ function runDrag(
       if (target !== session.current) {
         onMove(session.current, target);
         pending = target;
+        highlighted = target;
         pendingSince = performance.now();
         onIndex(target);
       }
-      window.scrollBy(0, edgeScrollDelta(lastY));
+      window.scrollBy(0, edgeScrollDelta(lastY, list));
     }
     frame = requestAnimationFrame(step);
   };
@@ -91,6 +99,8 @@ function runDrag(
     if (event.type === 'lostpointercapture' && event.target !== list) return;
     stop();
     onIndex(-1);
+    // O React move a própria linha arrastada no DOM, e o foco cai no body: devolve à alça.
+    row.querySelector<HTMLElement>('[data-drag-handle]')?.focus({ preventScroll: true });
   }
 
   // Lança se o ponteiro já não está ativo: quem chama não marca a linha nesse caso.
