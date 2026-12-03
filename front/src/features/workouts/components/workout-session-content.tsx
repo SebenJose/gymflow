@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import { useBreadcrumbTrail } from '@/components/layout/use-breadcrumb-trail';
 import { useTrainingSession } from '../hooks/use-training-session';
 import { useWorkoutSession } from '../hooks/use-workout-session';
 import { getWorkoutProgress } from '../utils/progress';
@@ -26,6 +27,11 @@ type WorkoutSessionContentProps = {
 export function WorkoutSessionContent({ workoutId }: WorkoutSessionContentProps): ReactElement {
   const session = useWorkoutSession(workoutId);
   const training = useTrainingSession(workoutId);
+  useBreadcrumbTrail(
+    session.workout === undefined
+      ? undefined
+      : [{ label: 'Meus treinos', href: '/treinos' }, { label: session.workout.name }],
+  );
 
   if (session.error?.statusCode === NOT_FOUND_STATUS) return <WorkoutNotFound />;
   if (session.error !== undefined) {

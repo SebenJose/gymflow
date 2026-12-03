@@ -39,21 +39,23 @@ Ordem sugerida dentro de cada trilha: tarefas que não esperam API nova primeiro
 
 ## Trilha C — José (aluno, perfil e shell)
 
-| #   | Tarefa                                                                                                                                                                                                                                    | Tipo  | Depende de      | Branch                        | Status |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | --------------- | ----------------------------- | ------ |
-| C1  | **F0-T3 · breadcrumbs**: níveis aninhados ("Meus treinos › Treino A"), rótulos do protótipo e subtítulo do menu lateral ("Aluna · Performance")                                                                                           | front | —               | `feat/front-breadcrumbs`      | [ ]    |
-| C2  | **3. Início** (`aluno-inicio.png`): botões "Agendar aula" e "Começar treino" no cabeçalho, selo "Em andamento", painel "Próximo exercício", calendário sem números, links-texto, "treinou N vezes esta semana", progresso da meta (P1)    | front | P1 ✓            | `feat/front-inicio-prototipo` | [ ]    |
-| C3  | **5. Meus treinos** (`meus-treinos.png`): faixa "Rafael é seu instrutor", letra A/B/C no cartão, selo Em andamento/Concluído/Não iniciado, "último: Hoje", etiquetas com os exercícios                                                    | front | —               | `feat/front-meus-treinos`     | [ ]    |
-| C4  | **6. Executar treino e 6m** (`executar-treino.png`, `treino-mobile.png`): lista num cartão com progresso e selos "Feito/Agora", painel com Séries/Reps/Carga e séries para marcar, cronômetro de descanso, toast, breadcrumb              | front | —               | `feat/front-executar-treino`  | [ ]    |
-| C5  | **8. Histórico** (`historico.png`): 4 KPIs grandes com tendência e sequência, gráfico mais alto com a meta e o mês atual em destaque                                                                                                      | front | P1 ✓            | `feat/front-historico`        | [ ]    |
-| C6  | **P12 · foto de perfil** (API): upload, troca e remoção; ❓ onde guardar (o `AGENTS.md` proíbe SDK externo sem pedido; caminho natural: volume do Docker)                                                                                 | API   | P1 ✓            | `feat/api-foto-perfil`        | [ ]    |
-| C7  | **9. Perfil** (`perfil.png`): cartões editáveis "Dados pessoais" (telefone, nascimento, CPF) e "Senha e acesso", avatar com "Trocar foto", "Aluna desde…", unidade; ❓ CPF pedido no Perfil ou na contratação (combinar com Fernando, B2) | front | P1 ✓, P4a ✓, C6 | `feat/front-perfil`           | [ ]    |
-| C8  | **P14 · busca global ⌘K** (API + front no cabeçalho do shell)                                                                                                                                                                             | ambos | P1 ✓, P4a ✓     | `feat/api-busca-global`       | [ ]    |
-| C9  | **Login e cadastro**: conferência final com `login.png` e `cadastro.png` (fotos já na #105, recuperar senha na #106)                                                                                                                      | front | —               | —                             | [ ]    |
+| #   | Tarefa                                                                                                                                                                                                                                    | Tipo  | Depende de      | Branch                        | Status       |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | --------------- | ----------------------------- | ------------ |
+| C1  | **F0-T3 · breadcrumbs**: níveis aninhados ("Meus treinos › Treino A"), rótulos do protótipo e subtítulo do menu lateral ("Aluna · Performance")                                                                                           | front | —               | `feat/front-breadcrumbs`      | [x] PR de C1 |
+| C2  | **3. Início** (`aluno-inicio.png`): botões "Agendar aula" e "Começar treino" no cabeçalho, selo "Em andamento", painel "Próximo exercício", calendário sem números, links-texto, "treinou N vezes esta semana", progresso da meta (P1)    | front | P1 ✓            | `feat/front-inicio-prototipo` | [ ]          |
+| C3  | **5. Meus treinos** (`meus-treinos.png`): faixa "Rafael é seu instrutor", letra A/B/C no cartão, selo Em andamento/Concluído/Não iniciado, "último: Hoje", etiquetas com os exercícios                                                    | front | —               | `feat/front-meus-treinos`     | [ ]          |
+| C4  | **6. Executar treino e 6m** (`executar-treino.png`, `treino-mobile.png`): lista num cartão com progresso e selos "Feito/Agora", painel com Séries/Reps/Carga e séries para marcar, cronômetro de descanso, toast, breadcrumb              | front | —               | `feat/front-executar-treino`  | [ ]          |
+| C5  | **8. Histórico** (`historico.png`): 4 KPIs grandes com tendência e sequência, gráfico mais alto com a meta e o mês atual em destaque                                                                                                      | front | P1 ✓            | `feat/front-historico`        | [ ]          |
+| C6  | **P12 · foto de perfil** (API): upload, troca e remoção; ❓ onde guardar (o `AGENTS.md` proíbe SDK externo sem pedido; caminho natural: volume do Docker)                                                                                 | API   | P1 ✓            | `feat/api-foto-perfil`        | [ ]          |
+| C7  | **9. Perfil** (`perfil.png`): cartões editáveis "Dados pessoais" (telefone, nascimento, CPF) e "Senha e acesso", avatar com "Trocar foto", "Aluna desde…", unidade; ❓ CPF pedido no Perfil ou na contratação (combinar com Fernando, B2) | front | P1 ✓, P4a ✓, C6 | `feat/front-perfil`           | [ ]          |
+| C8  | **P14 · busca global ⌘K** (API + front no cabeçalho do shell)                                                                                                                                                                             | ambos | P1 ✓, P4a ✓     | `feat/api-busca-global`       | [ ]          |
+| C9  | **Login e cadastro**: conferência final com `login.png` e `cadastro.png` (fotos já na #105, recuperar senha na #106)                                                                                                                      | front | —               | —                             | [ ]          |
 
 ### Correções e achados — José
 
-- _(a IA registra aqui o que descobrir ao implementar)_
+- **C1:** página interna define os níveis da trilha com `useBreadcrumbTrail` (`front/src/components/layout/use-breadcrumb-trail.ts`); a topbar e o título do cabeçalho mobile leem dali. Feito em Treino (aluno), Fichas do aluno, Nova ficha e Editor de ficha.
+- **C1, desvio intencional:** o protótipo escreve "Aluna" e "Administradora"; o app não guarda gênero, então o menu lateral usa "Aluno · <plano>" e "Administrador".
+- **Para C4:** na tela do treino, o link "← Meus treinos" acima do título repete o breadcrumb; o protótipo não tem esse link. Tirar ao refazer a tela.
 
 ## Trilha A — Bruno (aulas, unidades e instrutor)
 
@@ -112,10 +114,11 @@ Cada tarefa que tem API e front vira duas PRs, uma para cada. A PR da API traz o
 
 ## Achados para outras trilhas
 
-| Data       | De       | Para  | Achado                                                                                                                                                                                                            |
-| ---------- | -------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-03 | Fernando | José  | Contratar plano agora exige CPF (400 "Cadastre seu CPF antes de contratar um plano"). Enquanto o Perfil (C7) não pede o CPF, aluno sem CPF não consegue contratar pelo app; o seed já tem CPF em todos os alunos. |
-| 2026-12-03 | Fernando | Bruno | `UnitsService.findActiveOrDefault(user, unitId?)` (exportado pelo `UnitsModule`) devolve a unidade informada, se ativa, ou a padrão: dá para reusar na A1 em vez de repetir a regra.                              |
+| Data       | De       | Para            | Achado                                                                                                                                                                                                            |
+| ---------- | -------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-03 | José     | Bruno, Fernando | Página nova com nível abaixo do menu (ex.: detalhe de aula ou de matrícula) usa `useBreadcrumbTrail([...])` para aparecer na trilha e no título mobile, como em `workout-edit-content.tsx`.                       |
+| 2026-12-03 | Fernando | José            | Contratar plano agora exige CPF (400 "Cadastre seu CPF antes de contratar um plano"). Enquanto o Perfil (C7) não pede o CPF, aluno sem CPF não consegue contratar pelo app; o seed já tem CPF em todos os alunos. |
+| 2026-12-03 | Fernando | Bruno           | `UnitsService.findActiveOrDefault(user, unitId?)` (exportado pelo `UnitsModule`) devolve a unidade informada, se ativa, ou a padrão: dá para reusar na A1 em vez de repetir a regra.                              |
 
 ## Verificação final (quando tudo tiver entrado)
 

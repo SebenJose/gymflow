@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import type { SessionUser } from '@/stores/session-store';
 import { SidebarItem } from './sidebar-item';
 import type { NavItem } from './nav-config';
+import { StudentUserMenu } from './student-user-menu';
 import { UserMenu } from './user-menu';
 
 type SidebarProps = {
@@ -41,7 +42,7 @@ export function Sidebar({ user, navItems, activeHref, onNavigate }: SidebarProps
         </div>
       </div>
       <div className="w-full">
-        <UserMenu user={user} />
+        {user.role === 'student' ? <StudentUserMenu user={user} /> : <UserMenu user={user} />}
       </div>
     </div>
   );
