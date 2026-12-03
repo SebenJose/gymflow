@@ -4,9 +4,15 @@ const POSTGRES_UNIQUE_VIOLATION = '23505';
 const POSTGRES_FOREIGN_KEY_VIOLATION = '23503';
 const POSTGRES_CHECK_VIOLATION = '23514';
 
-/** Indica se o erro veio de uma constraint UNIQUE do Postgres. */
-export function isUniqueViolation(error: unknown): boolean {
-  return hasPostgresCode(error, POSTGRES_UNIQUE_VIOLATION);
+/**
+ * Indica se o erro veio de uma constraint UNIQUE do Postgres. Com `constraint`, só quando foi
+ * aquela constraint (ou índice único) — para tabelas com mais de um valor único.
+ */
+export function isUniqueViolation(error: unknown, constraint?: string): boolean {
+  if (!hasPostgresCode(error, POSTGRES_UNIQUE_VIOLATION)) {
+    return false;
+  }
+  return constraint === undefined || violatedConstraint(error) === constraint;
 }
 
 /** Indica se o erro veio de uma FOREIGN KEY do Postgres (ex.: remover registro ainda referenciado). */

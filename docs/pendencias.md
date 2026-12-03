@@ -1,6 +1,6 @@
 # Pendências do gymflow
 
-Situação em 2026-12-02. Objetivo: sistema completo (front e API), fiel ao protótipo em `docs/design/gynflow.pen`, incluindo as funcionalidades que o protótipo mostra.
+Situação em 2026-12-03. Objetivo: sistema completo (front e API), fiel ao protótipo em `docs/design/gynflow.pen`, incluindo as funcionalidades que o protótipo mostra.
 
 Fora do escopo, por decisão: depoimento fictício na landing e páginas de Termos, Privacidade e FAQ.
 
@@ -17,14 +17,21 @@ Fora do escopo, por decisão: depoimento fictício na landing e páginas de Term
 | #95, #96  | P10 · planos: status rascunho, benefícios, "Mais popular"                                                   |
 | #97, #98  | P11 · avaliações físicas (fichas do aluno e "Próxima reavaliação" em Meus treinos)                          |
 | #99, #100 | F1 · Meus alunos (plano, último treino, frequência, filtros, paginação, exportar) e KPIs em Fichas do aluno |
+| #102      | Landing refeita conforme o protótipo (sem a seção de perfis e sem destaque da agenda, por decisão)          |
+| #104      | F0-T1 · shell mobile (abas inferiores, cabeçalho "‹ título", menu) e 403 com toast                          |
+| #105      | F0-T2 · fotos de fundo no login e no cadastro (`AuthShell`)                                                 |
+| #106      | Recuperar senha no front (`/esqueci-senha`, `/redefinir-senha`) e medidor de força da senha                 |
 
-## 2. Começadas, sem commit (worktrees locais em `.claude/worktrees/`)
+## 2. Começadas, com branch no GitHub (ainda sem PR)
 
-| Tarefa                                                                  | Branch prevista           | Onde parou                                                                                         |
-| ----------------------------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------- |
-| P1 · dados pessoais (telefone, nascimento, CPF) e meta mensal           | `feat/api-dados-pessoais` | migration gerada e conferida; faltam os testes e2e e a definição de pronto                         |
-| P4a · unidades (multiunidade)                                           | `feat/api-unidades`       | módulo e migration criados; falta conferir a migration num banco temporário, e2e, seed de unidades |
-| F0-T1 · shell mobile (abas inferiores, cabeçalho, menu) e 403 com toast | `feat/front-shell-mobile` | `nav-config` e parte do shell feitos; falta terminar o shell, a verificação visual e os checks     |
+Rebaseadas na `main` em 2026-12-03; lint, typecheck e testes unitários da API passam. As migrations foram renumeradas para depois das que já estão na `main`.
+
+| Tarefa                                                        | Branch                    | Falta                                                             |
+| ------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------- |
+| P1 · dados pessoais (telefone, nascimento, CPF) e meta mensal | `feat/api-dados-pessoais` | testes e2e e a definição de pronto                                |
+| P4a · unidades (multiunidade)                                 | `feat/api-unidades`       | conferir a migration num banco temporário, e2e e seed de unidades |
+
+As duas mexem no seed: a segunda a entrar precisa ser atualizada com a `main`.
 
 ## 3. API — ainda não começadas
 
@@ -44,8 +51,7 @@ Decisões que valem para essas PRs: CPF obrigatório para contratar plano; "Mais
 
 ## 4. Front — ainda não começadas
 
-- **F0-T2** · fotos de fundo e citação no login e no cadastro (`feat/front-estados-auth`). Os estados de carregamento, vazio e erro já existem (`EmptyState`, `ErrorState`, esqueletos). Falta decidir a foto: o protótipo aponta para o Unsplash; a ideia é guardar o arquivo em `front/public/`, sem depender do site externo.
-- **F0-T3** · breadcrumbs aninhados com o título da página (`feat/front-breadcrumbs`). Começa depois da F0-T1.
+- **F0-T3** · breadcrumbs aninhados com o título da página (`feat/front-breadcrumbs`). A F0-T1 já entrou (#104).
 - **F1 em diante** · cada tela refeita uma vez, já igual ao protótipo e com a funcionalidade nova da API correspondente (unidades, sala, séries, sessão de treino, avaliações, notificações, busca, troca de plano, relatórios). Desvios que sobraram da #84: botões "Agendar aula"/"Começar treino" no Início; KPIs, sequência e meta no Histórico (a meta depende da P1). Em Fichas do aluno faltam idade e objetivo no cartão (P1) e o último treino por ficha.
 
 Toda tarefa de tela compara a captura do app com o PNG do protótipo, e a PR lista os desvios intencionais.
