@@ -1,4 +1,4 @@
-import type { Exercise, Workout } from '@/features/workouts';
+import type { Exercise, Workout, WorkoutGoal } from '@/features/workouts';
 import type { ExerciseFormValues, WorkoutFormValues } from '../schemas/workout-form-schema';
 
 // Formato que a API recebe (DTOs de criação e edição). Opcional vazio vai como null, nunca como 0.
@@ -14,6 +14,9 @@ export type ExercisePayload = {
 export type WorkoutPayload = {
   name: string;
   notes: string | null;
+  focus: string | null;
+  goal: WorkoutGoal | null;
+  weeklyFrequency: number | null;
 };
 
 function toOptionalText(text: string): string | null {
@@ -27,7 +30,23 @@ function toOptionalNumber(text: string): number | null {
 }
 
 export function toWorkoutPayload(values: WorkoutFormValues): WorkoutPayload {
-  return { name: values.name, notes: toOptionalText(values.notes) };
+  return {
+    name: values.name,
+    notes: toOptionalText(values.notes),
+    focus: toOptionalText(values.focus),
+    goal: values.goal === '' ? null : values.goal,
+    weeklyFrequency: toOptionalNumber(values.weeklyFrequency),
+  };
+}
+
+export function workoutToPayload(workout: Workout): WorkoutPayload {
+  return {
+    name: workout.name,
+    notes: workout.notes,
+    focus: workout.focus,
+    goal: workout.goal,
+    weeklyFrequency: workout.weeklyFrequency,
+  };
 }
 
 export function toExercisePayload(row: ExerciseFormValues): ExercisePayload {
@@ -88,11 +107,21 @@ function exerciseToFormValues(exercise: Exercise): ExerciseFormValues {
 // Sem ficha (criação) o formulário começa com um exercício em branco: a ficha exige pelo menos 1.
 export function toDefaultValues(workout: Workout | undefined): WorkoutFormValues {
   if (workout === undefined) {
-    return { name: '', notes: '', exercises: [createEmptyExercise()] };
+    return {
+      name: '',
+      notes: '',
+      focus: '',
+      goal: '',
+      weeklyFrequency: '',
+      exercises: [createEmptyExercise()],
+    };
   }
   return {
     name: workout.name,
     notes: workout.notes ?? '',
+    focus: workout.focus ?? '',
+    goal: workout.goal ?? '',
+    weeklyFrequency: formatOptional(workout.weeklyFrequency),
     exercises: workout.exercises.map(exerciseToFormValues),
   };
 }

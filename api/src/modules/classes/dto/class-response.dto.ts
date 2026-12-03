@@ -1,3 +1,4 @@
+import { cancellationDeadline } from '../cancellation-deadline.js';
 import type { GymClass } from '../entities/gym-class.entity.js';
 
 type PersonSummary = { id: string; name: string };
@@ -16,6 +17,8 @@ export class ClassResponseDto {
   readonly capacity: number;
   readonly bookedCount: number;
   readonly availableSpots: number;
+  /** Até quando o aluno inscrito pode cancelar a reserva. */
+  readonly cancellableUntil: Date;
 
   constructor(gymClass: GymClass) {
     this.id = gymClass.id;
@@ -31,5 +34,6 @@ export class ClassResponseDto {
     this.capacity = gymClass.capacity;
     this.bookedCount = gymClass.bookedCount;
     this.availableSpots = gymClass.capacity - gymClass.bookedCount;
+    this.cancellableUntil = cancellationDeadline(gymClass.startsAt);
   }
 }

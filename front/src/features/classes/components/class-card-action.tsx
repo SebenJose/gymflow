@@ -1,6 +1,7 @@
 import { useId, type ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
 import type { ReservationStatus } from '../lib/schedule';
+import { CancelDeadlineHint } from './cancel-deadline-hint';
 import { ReserveHint } from './reserve-hint';
 
 const ACTION_WIDTH_CLASSES = 'w-full md:w-[140px] md:shrink-0';
@@ -10,6 +11,7 @@ export type ClassCardBooking = {
   status: ReservationStatus;
   isPending: boolean;
   canReserve: boolean;
+  canCancel: boolean;
   onReserve: () => Promise<void>;
   onCancel: () => void;
 };
@@ -26,7 +28,7 @@ function renderActionButton(
   booking: ClassCardBooking,
   hintId: string,
 ): ReactElement {
-  const { status, isPending, canReserve, onReserve, onCancel } = booking;
+  const { status, isPending, canReserve, canCancel, onReserve, onCancel } = booking;
 
   if (status === 'full') {
     return (
@@ -40,6 +42,8 @@ function renderActionButton(
       <Button
         variant="danger"
         isLoading={isPending}
+        disabled={!canCancel}
+        aria-describedby={canCancel ? undefined : hintId}
         onClick={onCancel}
         aria-label={`Cancelar reserva de ${gymClassName}`}
         className="w-full"
@@ -62,7 +66,7 @@ function renderActionButton(
   );
 }
 
-// Aula passada não tem ação. Só o botão do card clicado entra em carregamento.
+// Aula passada não tem ação. Perto do início a reserva fica travada. Só o botão do card clicado entra em carregamento.
 export function ClassCardAction({
   gymClassName,
   booking,
@@ -70,11 +74,13 @@ export function ClassCardAction({
   const hintId = useId();
   if (booking.status === 'past') return null;
 
-  const showHint = booking.status === 'open' && !booking.canReserve;
+  const showReserveHint = booking.status === 'open' && !booking.canReserve;
+  const showCancelHint = booking.status === 'booked' && !booking.canCancel;
   return (
     <div className={`flex flex-col gap-2 ${ACTION_WIDTH_CLASSES}`}>
       {renderActionButton(gymClassName, booking, hintId)}
-      {showHint ? <ReserveHint id={hintId} /> : null}
+      {showReserveHint ? <ReserveHint id={hintId} /> : null}
+      {showCancelHint ? <CancelDeadlineHint id={hintId} /> : null}
     </div>
   );
 }

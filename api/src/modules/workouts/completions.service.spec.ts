@@ -37,11 +37,13 @@ describe('CompletionsService', () => {
   });
 
   describe('complete', () => {
+    const prescribed = { setNumber: 1, reps: 10, loadKg: 40 };
+
     it('grava uma cópia do que estava prescrito, com a data de hoje', async () => {
       workoutsService.findOne.mockResolvedValue(workout);
       repository.create.mockResolvedValue({ id: 'c1' } as ExerciseCompletion);
 
-      await service.complete(student, 'w1', 'e1');
+      await service.complete(student, 'w1', 'e1', {});
 
       expect(workoutsService.findOne).toHaveBeenCalledWith(student, 'w1');
       expect(repository.create).toHaveBeenCalledWith({
@@ -53,21 +55,51 @@ describe('CompletionsService', () => {
         sets: 4,
         reps: 10,
         loadKg: 40,
+        completedSets: [
+          prescribed,
+          { ...prescribed, setNumber: 2 },
+          { ...prescribed, setNumber: 3 },
+          { ...prescribed, setNumber: 4 },
+        ],
+        notes: null,
         completedOn: '2026-03-10',
         completedAt: now,
       });
     });
 
+    it('grava as séries feitas, numeradas a partir de 1, e o comentário do aluno', async () => {
+      workoutsService.findOne.mockResolvedValue(workout);
+      repository.create.mockResolvedValue({ id: 'c1' } as ExerciseCompletion);
+
+      await service.complete(student, 'w1', 'e1', {
+        completedSets: [{ reps: 12, loadKg: 35 }, { reps: 8 }],
+        notes: 'Carga leve',
+      });
+
+      expect(repository.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sets: 4,
+          completedSets: [
+            { setNumber: 1, reps: 12, loadKg: 35 },
+            { setNumber: 2, reps: 8, loadKg: null },
+          ],
+          notes: 'Carga leve',
+        }),
+      );
+    });
+
     it('propaga o 404 de ficha inexistente ou de outro aluno', async () => {
       workoutsService.findOne.mockRejectedValue(new NotFoundException());
 
-      await expect(service.complete(student, 'w1', 'e1')).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.complete(student, 'w1', 'e1', {})).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
     });
 
     it('lança 404 quando o exercício não é dessa ficha', async () => {
       workoutsService.findOne.mockResolvedValue(workout);
 
-      await expect(service.complete(student, 'w1', 'outro')).rejects.toBeInstanceOf(
+      await expect(service.complete(student, 'w1', 'outro', {})).rejects.toBeInstanceOf(
         NotFoundException,
       );
       expect(repository.create).not.toHaveBeenCalled();
@@ -79,7 +111,9 @@ describe('CompletionsService', () => {
         new QueryFailedError('INSERT', [], Object.assign(new Error('dup'), { code: '23505' })),
       );
 
-      await expect(service.complete(student, 'w1', 'e1')).rejects.toBeInstanceOf(ConflictException);
+      await expect(service.complete(student, 'w1', 'e1', {})).rejects.toBeInstanceOf(
+        ConflictException,
+      );
     });
   });
 

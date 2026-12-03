@@ -8,7 +8,10 @@ import { Clock } from '../../common/clock/clock.js';
 import { isUniqueViolation } from '../../common/database/postgres-errors.js';
 import type { AuthUser } from '../../common/types/auth-user.type.js';
 import { type CompletionFilter, CompletionsRepository } from './completions.repository.js';
+import type { CompleteExerciseDto } from './dto/complete-exercise.dto.js';
+import type { CompletedSetData } from './entities/completed-set.entity.js';
 import type { ExerciseCompletion } from './entities/exercise-completion.entity.js';
+import type { WorkoutExercise } from './entities/workout-exercise.entity.js';
 import { WorkoutsService } from './workouts.service.js';
 
 const EXERCISE_NOT_FOUND = 'Exercício não encontrado nesta ficha';
@@ -24,11 +27,15 @@ export class CompletionsService {
     private readonly clock: Clock,
   ) {}
 
-  /** Registra que o aluno concluiu hoje um exercício da própria ficha. */
+  /**
+   * Registra que o aluno concluiu hoje um exercício da própria ficha, com as séries feitas e um
+   * comentário opcional. Sem séries informadas, vale o que a ficha prescreve.
+   */
   async complete(
     student: AuthUser,
     workoutId: string,
     exerciseId: string,
+    dto: CompleteExerciseDto,
   ): Promise<ExerciseCompletion> {
     // Ficha de outro aluno responde 404 aqui.
     const workout = await this.workoutsService.findOne(student, workoutId);
@@ -47,6 +54,12 @@ export class CompletionsService {
         sets: exercise.sets,
         reps: exercise.reps,
         loadKg: exercise.loadKg,
+        completedSets: (dto.completedSets ?? prescribedSets(exercise)).map((set, index) => ({
+          setNumber: index + 1,
+          reps: set.reps,
+          loadKg: set.loadKg ?? null,
+        })),
+        notes: dto.notes ?? null,
         completedOn: this.clock.today(),
         completedAt: this.clock.now(),
       });
@@ -74,4 +87,12 @@ export class CompletionsService {
     }
     return this.completionsRepository.findAll(filter);
   }
+}
+
+/** O que a ficha prescreve, série a série, para quem conclui sem detalhar. */
+function prescribedSets(exercise: WorkoutExercise): CompletedSetData[] {
+  return Array.from({ length: exercise.sets }, () => ({
+    reps: exercise.reps,
+    loadKg: exercise.loadKg,
+  }));
 }
