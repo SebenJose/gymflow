@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { formatCents } from '@/lib/format';
 import type { Plan } from '../schemas/plan-schema';
+import { PLAN_STATUS_LABELS, PLAN_STATUS_TONES, statusToggle } from '../utils/plan-status';
 
 const ICON_BUTTON_CLASSES =
   'inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-muted transition-colors hover:bg-surface-2 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40';
@@ -31,11 +32,11 @@ export function PlanRow({
 }: PlanRowProps): ReactElement {
   const price = formatCents(plan.monthlyPriceCents);
   const duration = formatDuration(plan.durationMonths);
-  const toggleLabel = plan.isActive ? `Desativar plano ${plan.name}` : `Ativar plano ${plan.name}`;
-  const ToggleIcon = plan.isActive ? ToggleRight : ToggleLeft;
+  const toggleLabel = `${statusToggle(plan).label} plano ${plan.name}`;
+  const ToggleIcon = plan.status === 'active' ? ToggleRight : ToggleLeft;
   const statusBadge = (
-    <Badge tone={plan.isActive ? 'success' : 'neutral'} dot>
-      {plan.isActive ? 'Ativo' : 'Inativo'}
+    <Badge tone={PLAN_STATUS_TONES[plan.status]} dot>
+      {PLAN_STATUS_LABELS[plan.status]}
     </Badge>
   );
 
@@ -43,7 +44,10 @@ export function PlanRow({
     <tr className="border-t border-border">
       <td className="w-full max-w-0 px-3 py-3 sm:px-6">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate text-[15px] font-semibold text-foreground">{plan.name}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="truncate text-[15px] font-semibold text-foreground">{plan.name}</span>
+            {plan.isFeatured ? <Badge tone="primary">Mais popular</Badge> : null}
+          </span>
           <span className="truncate text-[13px] text-muted">
             {plan.description ?? 'Sem descrição'}
           </span>

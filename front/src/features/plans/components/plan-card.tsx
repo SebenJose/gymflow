@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { formatCents } from '@/lib/format';
 import type { Plan } from '../schemas/plan-schema';
+import { PlanBenefits } from './plan-benefits';
 
 type PlanCardProps = {
   plan: Plan;
@@ -31,6 +32,8 @@ export function PlanCard({ plan, isCurrent, canContract, onSelect }: PlanCardPro
           <Badge tone="primary" dot>
             Seu plano
           </Badge>
+        ) : plan.isFeatured ? (
+          <Badge tone="primary">Mais popular</Badge>
         ) : null}
       </div>
       {plan.description ? <p className="text-sm text-muted">{plan.description}</p> : null}
@@ -43,6 +46,7 @@ export function PlanCard({ plan, isCurrent, canContract, onSelect }: PlanCardPro
         </p>
         <p className="text-sm text-muted">{durationLabel(plan.durationMonths)}</p>
       </div>
+      <PlanBenefits benefits={plan.benefits} />
       <Button
         variant={isCurrent ? 'secondary' : 'primary'}
         disabled={isCurrent || !canContract}

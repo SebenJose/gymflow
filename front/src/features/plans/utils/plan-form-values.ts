@@ -2,6 +2,7 @@ import type { PlanPayload } from '../services/plans-admin-service';
 import type { Plan } from '../schemas/plan-schema';
 import type { PlanFormValues } from '../schemas/plan-form-schema';
 import { centsToPriceInput, parseBrlToCents } from './brl-price';
+import { formatBenefits, parseBenefits } from './plan-benefits';
 
 export function planToFormValues(plan: Plan): PlanFormValues {
   return {
@@ -9,7 +10,9 @@ export function planToFormValues(plan: Plan): PlanFormValues {
     description: plan.description ?? '',
     monthlyPrice: centsToPriceInput(plan.monthlyPriceCents),
     durationMonths: plan.durationMonths,
-    isActive: plan.isActive,
+    status: plan.status,
+    benefits: formatBenefits(plan.benefits),
+    isFeatured: plan.isFeatured,
   };
 }
 
@@ -22,6 +25,8 @@ export function toPlanPayload(values: PlanFormValues): PlanPayload | undefined {
     description: values.description === '' ? null : values.description,
     monthlyPriceCents,
     durationMonths: values.durationMonths,
-    isActive: values.isActive,
+    status: values.status,
+    benefits: parseBenefits(values.benefits),
+    isFeatured: values.isFeatured,
   };
 }
