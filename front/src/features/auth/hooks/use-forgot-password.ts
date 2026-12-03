@@ -7,7 +7,7 @@ import {
   toAuthFormError,
   type AuthFormError,
 } from '../services/auth-service';
-import { useSingleFlightSubmit } from './use-single-flight-submit';
+import { useSingleFlightSubmit } from '@/lib/use-single-flight-submit';
 
 export type UseForgotPasswordResult = {
   form: UseFormReturn<ForgotPasswordInput>;

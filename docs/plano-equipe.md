@@ -47,7 +47,7 @@ Ordem sugerida dentro de cada trilha: tarefas que não esperam API nova primeiro
 | C4  | **6. Executar treino e 6m** (`executar-treino.png`, `treino-mobile.png`): lista num cartão com progresso e selos "Feito/Agora", painel com Séries/Reps/Carga e séries para marcar, cronômetro de descanso, toast, breadcrumb              | front | —               | `feat/front-executar-treino`  | [ ]          |
 | C5  | **8. Histórico** (`historico.png`): 4 KPIs grandes com tendência e sequência, gráfico mais alto com a meta e o mês atual em destaque                                                                                                      | front | P1 ✓            | `feat/front-historico`        | [ ]          |
 | C6  | **P12 · foto de perfil** (API): upload, troca e remoção; ❓ onde guardar (o `AGENTS.md` proíbe SDK externo sem pedido; caminho natural: volume do Docker)                                                                                 | API   | P1 ✓            | `feat/api-foto-perfil`        | [ ]          |
-| C7  | **9. Perfil** (`perfil.png`): cartões editáveis "Dados pessoais" (telefone, nascimento, CPF) e "Senha e acesso", avatar com "Trocar foto", "Aluna desde…", unidade; ❓ CPF pedido no Perfil ou na contratação (combinar com Fernando, B2) | front | P1 ✓, P4a ✓, C6 | `feat/front-perfil`           | [ ]          |
+| C7  | **9. Perfil** (`perfil.png`): cartões editáveis "Dados pessoais" (telefone, nascimento, CPF) e "Senha e acesso", avatar com "Trocar foto", "Aluna desde…", unidade; ❓ CPF pedido no Perfil ou na contratação (combinar com Fernando, B2) | front | P1 ✓, P4a ✓, C6 | `feat/front-perfil`           | [x] PR de C7 |
 | C8  | **P14 · busca global ⌘K** (API + front no cabeçalho do shell)                                                                                                                                                                             | ambos | P1 ✓, P4a ✓     | `feat/api-busca-global`       | [ ]          |
 | C9  | **Login e cadastro**: conferência final com `login.png` e `cadastro.png` (fotos já na #105, recuperar senha na #106)                                                                                                                      | front | —               | —                             | [ ]          |
 
@@ -56,6 +56,9 @@ Ordem sugerida dentro de cada trilha: tarefas que não esperam API nova primeiro
 - **C1:** página interna define os níveis da trilha com `useBreadcrumbTrail` (`front/src/components/layout/use-breadcrumb-trail.ts`); a topbar e o título do cabeçalho mobile leem dali. Feito em Treino (aluno), Fichas do aluno, Nova ficha e Editor de ficha.
 - **C1, desvio intencional:** o protótipo escreve "Aluna" e "Administradora"; o app não guarda gênero, então o menu lateral usa "Aluno · <plano>" e "Administrador".
 - **Para C4:** na tela do treino, o link "← Meus treinos" acima do título repete o breadcrumb; o protótipo não tem esse link. Tirar ao refazer a tela.
+- **C7, decisões do José:** a foto fica para depois da C6: o avatar mostra as iniciais e o "Trocar foto" entra com a API de foto. O CPF é pedido no Perfil, em "Dados pessoais"; depois de salvo fica só para leitura ("Para corrigir o CPF, fale com a recepção"). A contratação (B2, Fernando) pode mandar o aluno ao Perfil quando faltar o CPF.
+- **C7, desvios intencionais:** a linha "Unidade" da matrícula fica de fora até a matrícula ter unidade (P6a, B1). "Aluna desde" vira "Aluno desde" (o app não guarda gênero). A troca de senha segue o protótipo, sem campo de confirmação: a senha atual é exigida e, se o aluno errar a nova, ele pode usar "Esqueceu a senha?".
+- **C7:** `useSingleFlightSubmit` saiu de `features/auth/hooks` para `lib/`, porque o Perfil também usa. Exportá-lo pelo `index.ts` do auth quebrava o login (página de servidor importando um hook).
 
 ## Trilha A — Bruno (aulas, unidades e instrutor)
 
@@ -113,6 +116,7 @@ Cada tarefa que tem API e front vira duas PRs, uma para cada. A PR da API traz o
 
 | Data       | De   | Para            | Achado                                                                                                                                                                                      |
 | ---------- | ---- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-03 | José | Fernando        | O CPF agora é pedido no Perfil (C7). Na contratação (B2), se `GET /users/me` vier com `cpf: null`, mande o aluno ao Perfil (`/perfil`) em vez de pedir o CPF de novo.                       |
 | 2026-12-03 | José | Bruno, Fernando | Página nova com nível abaixo do menu (ex.: detalhe de aula ou de matrícula) usa `useBreadcrumbTrail([...])` para aparecer na trilha e no título mobile, como em `workout-edit-content.tsx`. |
 
 ## Verificação final (quando tudo tiver entrado)
