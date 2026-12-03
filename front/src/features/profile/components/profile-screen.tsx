@@ -4,17 +4,17 @@ import type { ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useEditProfile } from '../hooks/use-edit-profile';
 import { useProfile } from '../hooks/use-profile';
-import { EditProfileDialog } from './edit-profile-dialog';
-import { ProfileCard } from './profile-card';
+import { IdentityCard } from './identity-card';
+import { PasswordCard } from './password-card';
+import { PersonalDataCard } from './personal-data-card';
 import { SubscriptionCard } from './subscription-card';
+
+const GRID_CLASSES = 'grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]';
 
 // Compõe o perfil. A matrícula só existe para aluno: para os outros papéis o cartão nem é montado.
 export function ProfileScreen(): ReactElement {
-  const profile = useProfile();
-  const { data, error, isLoading, reload } = profile;
-  const editProfile = useEditProfile(data, reload);
+  const { data, error, reload } = useProfile();
 
   if (error !== undefined) {
     return (
@@ -23,33 +23,27 @@ export function ProfileScreen(): ReactElement {
       </Card>
     );
   }
-  // Com dados antigos durante uma recarga, mostra o esqueleto para não exibir informação desatualizada.
-  if (data === undefined || isLoading) {
+  // Depois de salvar, a recarga mantém os dados atuais na tela: o esqueleto só aparece na primeira carga.
+  if (data === undefined) {
     return (
-      <div
-        role="status"
-        aria-label="Carregando perfil"
-        className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]"
-      >
-        <Skeleton className="h-[260px] rounded-2xl" />
-        <Skeleton className="h-[200px] rounded-2xl" />
+      <div role="status" aria-label="Carregando perfil" className={GRID_CLASSES}>
+        <Skeleton className="h-[330px] rounded-2xl" />
+        <Skeleton className="h-[270px] rounded-2xl" />
       </div>
     );
   }
 
   return (
-    <>
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <ProfileCard profile={data} onEdit={editProfile.open} />
+    <div className={GRID_CLASSES}>
+      <div className="flex flex-col gap-6">
+        <PersonalDataCard profile={data} onSaved={reload} />
+        <PasswordCard />
+      </div>
+      {/* No celular, quem é e a matrícula vêm antes dos formulários. */}
+      <div className="order-first flex flex-col gap-6 lg:order-none">
+        <IdentityCard profile={data} />
         {data.role === 'student' ? <SubscriptionCard /> : null}
       </div>
-      <EditProfileDialog
-        isOpen={editProfile.isOpen}
-        email={data.email}
-        form={editProfile.form}
-        submission={editProfile.submission}
-        onClose={editProfile.close}
-      />
-    </>
+    </div>
   );
 }

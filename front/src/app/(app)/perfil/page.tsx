@@ -14,7 +14,7 @@ export default function PerfilPage(): ReactElement {
         <h1 className="text-[28px] font-semibold tracking-[-0.8px] text-foreground md:text-2xl">
           Meu perfil
         </h1>
-        <p className="text-sm text-muted">Seus dados de cadastro e a sua matrícula.</p>
+        <p className="text-sm text-muted">Seus dados pessoais e de acesso.</p>
       </header>
       <ProfileScreen />
     </div>
