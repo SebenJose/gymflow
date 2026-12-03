@@ -1,7 +1,6 @@
+import { type PersonSummary, toPersonSummary } from '../../users/dto/person-summary.js';
 import { cancellationDeadline } from '../cancellation-deadline.js';
 import type { GymClass } from '../entities/gym-class.entity.js';
-
-type PersonSummary = { id: string; name: string };
 
 const MS_PER_MINUTE = 60_000;
 
@@ -24,10 +23,7 @@ export class ClassResponseDto {
     this.id = gymClass.id;
     this.name = gymClass.name;
     this.description = gymClass.description;
-    this.instructor =
-      gymClass.instructor === null
-        ? null
-        : { id: gymClass.instructor.id, name: gymClass.instructor.name };
+    this.instructor = gymClass.instructor === null ? null : toPersonSummary(gymClass.instructor);
     this.startsAt = gymClass.startsAt;
     this.endsAt = new Date(gymClass.startsAt.getTime() + gymClass.durationMinutes * MS_PER_MINUTE);
     this.durationMinutes = gymClass.durationMinutes;
