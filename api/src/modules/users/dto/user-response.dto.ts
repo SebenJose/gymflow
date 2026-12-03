@@ -15,6 +15,8 @@ export class UserResponseDto {
   readonly birthDate: string | null;
   readonly monthlyWorkoutGoal: number | null;
   readonly createdAt: Date;
+  /** Caminho da foto na API, versionado pela data da troca; `null` sem foto. */
+  readonly avatarUrl: string | null;
 
   constructor(user: User) {
     this.id = user.id;
@@ -25,7 +27,12 @@ export class UserResponseDto {
     this.birthDate = user.birthDate;
     this.monthlyWorkoutGoal = user.monthlyWorkoutGoal;
     this.createdAt = user.createdAt;
+    this.avatarUrl = avatarUrlOf(user);
   }
+}
+
+function avatarUrlOf({ id, avatarUpdatedAt }: User): string | null {
+  return avatarUpdatedAt === null ? null : `/users/${id}/avatar?v=${avatarUpdatedAt.getTime()}`;
 }
 
 /** Saída para o próprio usuário e para o admin: acrescenta CPF e telefone. */
