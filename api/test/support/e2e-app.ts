@@ -8,6 +8,7 @@ import { DataSource } from 'typeorm';
 import { AppModule } from '../../src/app.module.js';
 import { SESSION_COOKIE_NAME } from '../../src/common/http/session-cookie.js';
 import { UserRole } from '../../src/common/types/user-role.js';
+import { isValidCpf } from '../../src/common/validation/cpf.js';
 import { AUTH_THROTTLER_OPTIONS } from '../../src/modules/auth/auth-throttle.js';
 import { PasswordHasher } from '../../src/modules/auth/password-hasher.js';
 import { Unit } from '../../src/modules/units/entities/unit.entity.js';
@@ -180,12 +181,42 @@ export async function createTestPlan(
   return id;
 }
 
-/** Matricula o aluno no plano (reservar aula exige matrícula ativa) e devolve o id da matrícula. */
+const CPF_DIGITS = 11;
+
+/** CPF válido e aleatório (o CPF é único por usuário; repetir entre suítes é improvável). */
+export function randomCpf(): string {
+  for (;;) {
+    const candidate = Array.from({ length: CPF_DIGITS }, () => Math.floor(Math.random() * 10)).join(
+      '',
+    );
+    // Cerca de 1 em 100 sequências tem os dígitos verificadores certos.
+    if (isValidCpf(candidate)) {
+      return candidate;
+    }
+  }
+}
+
+/** Grava um CPF no perfil do aluno (contratar plano exige CPF) e o devolve. */
+export async function giveCpf(app: INestApplication<App>, studentToken: string): Promise<string> {
+  const cpf = randomCpf();
+  await request(app.getHttpServer())
+    .patch('/users/me')
+    .set('Authorization', `Bearer ${studentToken}`)
+    .send({ cpf })
+    .expect(200);
+  return cpf;
+}
+
+/**
+ * Grava um CPF e matricula o aluno no plano, na unidade padrão (reservar aula exige matrícula
+ * ativa); devolve o id da matrícula.
+ */
 export async function subscribeStudent(
   app: INestApplication<App>,
   studentToken: string,
   planId: string,
 ): Promise<string> {
+  await giveCpf(app, studentToken);
   const response = await request(app.getHttpServer())
     .post('/subscriptions')
     .set('Authorization', `Bearer ${studentToken}`)

@@ -24,7 +24,7 @@ export class SubscriptionsController {
     @CurrentUser() user: AuthUser,
     @Body() dto: CreateSubscriptionDto,
   ): Promise<SubscriptionResponseDto> {
-    return toResponse(await this.subscriptionsService.subscribe(user, dto.planId));
+    return toResponse(await this.subscriptionsService.subscribe(user, dto));
   }
 
   // Declarada antes de `:id` para "me" não ser lido como identificador.
@@ -37,11 +37,7 @@ export class SubscriptionsController {
   @Get()
   @Roles([UserRole.Admin])
   async findAll(@Query() query: QuerySubscriptionsDto): Promise<SubscriptionResponseDto[]> {
-    const filter = {
-      ...(query.status !== undefined && { status: query.status }),
-      ...(query.studentId !== undefined && { studentId: query.studentId }),
-    };
-    return (await this.subscriptionsService.findAll(filter)).map(toResponse);
+    return (await this.subscriptionsService.findAll(query)).map(toResponse);
   }
 
   @Get(':id')

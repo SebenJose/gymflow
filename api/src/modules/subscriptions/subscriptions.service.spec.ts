@@ -1,10 +1,14 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { QueryFailedError } from 'typeorm';
 import type { Clock } from '../../common/clock/clock.js';
 import type { AuthUser } from '../../common/types/auth-user.type.js';
 import { UserRole } from '../../common/types/user-role.js';
 import type { Plan } from '../plans/entities/plan.entity.js';
 import type { PlansService } from '../plans/plans.service.js';
+import type { Unit } from '../units/entities/unit.entity.js';
+import type { UnitsService } from '../units/units.service.js';
+import type { User } from '../users/entities/user.entity.js';
+import type { UsersService } from '../users/users.service.js';
 import type { Invoice } from './entities/invoice.entity.js';
 import type { Subscription } from './entities/subscription.entity.js';
 import { InvoiceStatus, SubscriptionStatus } from './subscription-status.js';
@@ -16,6 +20,9 @@ describe('SubscriptionsService', () => {
   const otherStudent: AuthUser = { id: 's2', role: UserRole.Student };
   const admin: AuthUser = { id: 'a1', role: UserRole.Admin };
   const quarterly = { id: 'p1', monthlyPriceCents: 9990, durationMonths: 3 } as Plan;
+  const downtown = { id: 'u2', isActive: true } as Unit;
+  const withCpf = { id: 's1', cpf: '12345678909' } as User;
+  const withoutCpf = { id: 's1', cpf: null } as User;
   const now = new Date('2026-01-31T15:00:00Z');
 
   const repository = {
@@ -28,11 +35,15 @@ describe('SubscriptionsService', () => {
     markInvoicePaid: vi.fn<SubscriptionsRepository['markInvoicePaid']>(),
   };
   const plansService = { findOne: vi.fn<PlansService['findOne']>() };
+  const unitsService = { findActiveOrDefault: vi.fn<UnitsService['findActiveOrDefault']>() };
+  const usersService = { findById: vi.fn<UsersService['findById']>() };
   const clock: Clock = { now: () => now, today: () => '2026-01-31' };
   // Os mocks cobrem só os métodos que o service chama.
   const service = new SubscriptionsService(
     repository as unknown as SubscriptionsRepository,
     plansService as unknown as PlansService,
+    unitsService as unknown as UnitsService,
+    usersService as unknown as UsersService,
     clock,
   );
 
@@ -50,18 +61,27 @@ describe('SubscriptionsService', () => {
   });
 
   describe('subscribe', () => {
-    it('cria a matrícula com o preço do plano e uma mensalidade por mês', async () => {
+    const enrollment = { planId: 'p1', unitId: 'u2' };
+
+    beforeEach(() => {
+      usersService.findById.mockResolvedValue(withCpf);
       plansService.findOne.mockResolvedValue(quarterly);
+      unitsService.findActiveOrDefault.mockResolvedValue(downtown);
+    });
+
+    it('cria a matrícula na unidade com o preço do plano e uma mensalidade por mês', async () => {
       repository.createWithInvoices.mockResolvedValue('sub1');
       repository.findById.mockResolvedValue(subscriptionWith(SubscriptionStatus.Active));
 
-      await service.subscribe(student, 'p1');
+      await service.subscribe(student, enrollment);
 
       expect(plansService.findOne).toHaveBeenCalledWith(student, 'p1');
+      expect(unitsService.findActiveOrDefault).toHaveBeenCalledWith(student, 'u2');
       expect(repository.createWithInvoices).toHaveBeenCalledWith(
         {
           studentId: 's1',
           planId: 'p1',
+          unitId: 'u2',
           status: SubscriptionStatus.Active,
           startDate: '2026-01-31',
           endDate: '2026-04-30',
@@ -75,18 +95,56 @@ describe('SubscriptionsService', () => {
       );
     });
 
-    it('propaga o 404 de plano inexistente ou desativado', async () => {
-      plansService.findOne.mockRejectedValue(new NotFoundException());
+    it('sem unidade informada, pede a padrão', async () => {
+      repository.createWithInvoices.mockResolvedValue('sub1');
+      repository.findById.mockResolvedValue(subscriptionWith(SubscriptionStatus.Active));
 
-      await expect(service.subscribe(student, 'p1')).rejects.toBeInstanceOf(NotFoundException);
+      await service.subscribe(student, { planId: 'p1' });
+
+      expect(unitsService.findActiveOrDefault).toHaveBeenCalledWith(student, undefined);
+    });
+
+    it('lança 400 quando o aluno não tem CPF', async () => {
+      usersService.findById.mockResolvedValue(withoutCpf);
+
+      await expect(service.subscribe(student, enrollment)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
       expect(repository.createWithInvoices).not.toHaveBeenCalled();
     });
 
+    it('propaga o 404 de plano inexistente ou desativado', async () => {
+      plansService.findOne.mockRejectedValue(new NotFoundException());
+
+      await expect(service.subscribe(student, enrollment)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(repository.createWithInvoices).not.toHaveBeenCalled();
+    });
+
+    it('propaga o 404 de unidade inexistente ou desativada', async () => {
+      unitsService.findActiveOrDefault.mockRejectedValue(new NotFoundException());
+
+      await expect(service.subscribe(student, enrollment)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(repository.createWithInvoices).not.toHaveBeenCalled();
+    });
+
+    it('lança 400 se a unidade for desativada antes da gravação', async () => {
+      repository.createWithInvoices.mockResolvedValue(null);
+
+      await expect(service.subscribe(student, enrollment)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
+
     it('lança 409 quando o aluno já tem matrícula aberta', async () => {
-      plansService.findOne.mockResolvedValue(quarterly);
       repository.createWithInvoices.mockRejectedValue(uniqueViolation);
 
-      await expect(service.subscribe(student, 'p1')).rejects.toBeInstanceOf(ConflictException);
+      await expect(service.subscribe(student, enrollment)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
     });
   });
 

@@ -78,6 +78,7 @@ Ordem sugerida dentro de cada trilha: tarefas que não esperam API nova primeiro
 | #   | Tarefa                                                                                                                                                                                                                                                                                                   | Tipo  | Depende de  | Branch                        | Status |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------- | ----------------------------- | ------ |
 | B1  | **P6a · matrícula na unidade e busca por CPF** (API)                                                                                                                                                                                                                                                     | API   | P4a ✓, P1 ✓ | `feat/api-matricula-unidade`  | [ ]    |
+| B1b | **Resumo e paginação das matrículas** (API): contagens para os 4 KPIs, situações derivadas Pendente e Inadimplente para as abas, paginação e CSV — o que a B2 precisa e a B1 não trouxe                                                                                                                  | API   | B1          | `feat/api-resumo-matriculas`  | [ ]    |
 | B2  | **15. Matrículas e mensalidades** (`admin-matriculas.png`): 4 KPIs (Ativas, Pendentes, Inadimplentes, Canceladas), busca por nome ou CPF, matrícula na unidade, abas Pendentes/Inadimplentes, filtro por plano, colunas Desde/Vencimento/Valor, menu ⋮, paginação, "Exportar CSV", "Registrar pagamento" | front | B1          | `feat/front-matriculas`       | [ ]    |
 | B3  | **14. Gestão de planos** (`admin-planos.png`): edição num painel ao lado da tabela (no lugar da janela) e coluna "Assinantes"                                                                                                                                                                            | front | —           | `feat/front-gestao-planos`    | [ ]    |
 | B4  | **P6b · troca e cancelamento do plano** (API): vale no próximo vencimento                                                                                                                                                                                                                                | API   | B1, P10 ✓   | `feat/api-troca-cancelamento` | [ ]    |
@@ -88,7 +89,9 @@ Ordem sugerida dentro de cada trilha: tarefas que não esperam API nova primeiro
 
 ### Correções e achados — Fernando
 
-- _(a IA registra aqui o que descobrir ao implementar)_
+- **B1:** a matrícula ganhou unidade (`unitId`, FK com RESTRICT; as que já existiam foram para a unidade padrão). `POST /subscriptions` aceita `unitId` opcional (sem ele, vale a padrão) e responde 400 "Cadastre seu CPF antes de contratar um plano" a quem não tem CPF. `GET /subscriptions` filtra por `planId`, `unitId` e `search` (nome, e-mail ou começo do CPF, com ou sem máscara). A resposta traz `unit` e o `cpf` do aluno.
+- **B1:** a unidade fica travada para leitura durante a contratação, então desativá-la no meio não deixa entrar matrícula em unidade inativa.
+- **B1:** o protótipo da tela 15 pede contagens, abas Pendentes/Inadimplentes, paginação e CSV, que não cabem na B1: viraram a B1b.
 
 ## Pontos de conflito e combinados
 
@@ -109,9 +112,10 @@ Cada tarefa que tem API e front vira duas PRs, uma para cada. A PR da API traz o
 
 ## Achados para outras trilhas
 
-| Data | De  | Para | Achado |
-| ---- | --- | ---- | ------ |
-|      |     |      |        |
+| Data       | De       | Para  | Achado                                                                                                                                                                                                            |
+| ---------- | -------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-03 | Fernando | José  | Contratar plano agora exige CPF (400 "Cadastre seu CPF antes de contratar um plano"). Enquanto o Perfil (C7) não pede o CPF, aluno sem CPF não consegue contratar pelo app; o seed já tem CPF em todos os alunos. |
+| 2026-12-03 | Fernando | Bruno | `UnitsService.findActiveOrDefault(user, unitId?)` (exportado pelo `UnitsModule`) devolve a unidade informada, se ativa, ou a padrão: dá para reusar na A1 em vez de repetir a regra.                              |
 
 ## Verificação final (quando tudo tiver entrado)
 

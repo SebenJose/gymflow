@@ -13,6 +13,7 @@ export async function seedSubscriptions({
   today,
   users,
   plans,
+  units,
 }: SeedContext): Promise<void> {
   for (const seed of SEED_SUBSCRIPTIONS) {
     const plan = pick(plans, seed.plan);
@@ -24,6 +25,7 @@ export async function seedSubscriptions({
       manager.create(Subscription, {
         studentId: pick(users, seed.student).id,
         planId: plan.id,
+        unitId: pick(units, seed.unit).id,
         status: seed.status,
         startDate: schedule.startDate,
         endDate: schedule.endDate,

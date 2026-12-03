@@ -27,6 +27,10 @@ export class UnitsRepository {
     return this.repository.findOneBy({ id });
   }
 
+  findDefault(): Promise<Unit | null> {
+    return this.repository.findOneBy({ isDefault: true });
+  }
+
   findByIds(ids: readonly string[]): Promise<Unit[]> {
     return ids.length === 0 ? Promise.resolve([]) : this.repository.findBy({ id: In([...ids]) });
   }
