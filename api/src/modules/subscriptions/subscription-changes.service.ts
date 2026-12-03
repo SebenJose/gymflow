@@ -12,13 +12,15 @@ import { PlansService } from '../plans/plans.service.js';
 import { INACTIVE_UNIT_MESSAGE } from '../units/unit-messages.js';
 import { buildPlanChangeEnrollment } from './enrollment.js';
 import type { Subscription } from './entities/subscription.entity.js';
-import { type PlanChangeQuote, quotePlanChange } from './plan-change-billing.js';
+import { hasPrepaidInvoice, type PlanChangeQuote, quotePlanChange } from './plan-change-billing.js';
 import { CANCELLED_IS_FINAL, SUBSCRIPTION_NOT_FOUND } from './subscription-messages.js';
 import { SubscriptionStatus } from './subscription-status.js';
 import { SubscriptionsRepository } from './subscriptions.repository.js';
 
 const SAME_PLAN = 'A matrícula já está neste plano';
 const INACTIVE_PLAN = 'Escolha um plano ativo';
+// Trocar ou cancelar cancelaria a mensalidade já paga: o acerto fica com a recepção.
+const PREPAID = 'Há mensalidade paga adiantada: fale com a recepção para mudar o plano';
 
 export type PlanChangePreview = {
   current: Subscription;
@@ -39,10 +41,7 @@ export class SubscriptionChangesService {
   async previewPlanChange(user: AuthUser, id: string, planId: string): Promise<PlanChangePreview> {
     const current = await this.getChangeable(id);
     const plan = await this.getTargetPlan(user, current, planId);
-    const quote = quotePlanChange(current.startDate, this.clock.today(), {
-      currentCents: current.monthlyPriceCents,
-      newCents: plan.monthlyPriceCents,
-    });
+    const quote = quotePlanChange(current, this.clock.today(), plan.monthlyPriceCents);
     return { current, plan, quote };
   }
 
@@ -78,6 +77,9 @@ export class SubscriptionChangesService {
     const current = await this.getById(id);
     if (current.status === SubscriptionStatus.Cancelled) {
       throw new ConflictException(CANCELLED_IS_FINAL);
+    }
+    if (hasPrepaidInvoice(current.invoices, this.clock.today())) {
+      throw new ConflictException(PREPAID);
     }
     return current;
   }

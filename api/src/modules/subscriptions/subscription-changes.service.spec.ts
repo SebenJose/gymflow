@@ -7,7 +7,8 @@ import { PlanStatus } from '../plans/plan-status.js';
 import type { PlansService } from '../plans/plans.service.js';
 import type { Subscription } from './entities/subscription.entity.js';
 import { SubscriptionChangesService } from './subscription-changes.service.js';
-import { SubscriptionStatus } from './subscription-status.js';
+import type { Invoice } from './entities/invoice.entity.js';
+import { InvoiceStatus, SubscriptionStatus } from './subscription-status.js';
 import type { SubscriptionsRepository } from './subscriptions.repository.js';
 
 describe('SubscriptionChangesService', () => {
@@ -35,7 +36,15 @@ describe('SubscriptionChangesService', () => {
     clock,
   );
 
-  const current = (status: SubscriptionStatus): Subscription =>
+  // Mensalidades no dia 5; a de novembro (mês corrente) está em aberto.
+  const invoices = (prepaidDecember = false): Invoice[] =>
+    [
+      ['2026-10-05', InvoiceStatus.Paid],
+      ['2026-11-05', InvoiceStatus.Pending],
+      ['2026-12-05', prepaidDecember ? InvoiceStatus.Paid : InvoiceStatus.Pending],
+      ['2027-01-05', InvoiceStatus.Pending],
+    ].map(([dueDate, status]) => ({ id: dueDate, dueDate, amountCents: 14990, status }) as Invoice);
+  const current = (status: SubscriptionStatus, prepaid = false): Subscription =>
     ({
       id: 'sub1',
       studentId: 's1',
@@ -45,6 +54,7 @@ describe('SubscriptionChangesService', () => {
       startDate: '2026-08-05',
       monthlyPriceCents: 14990,
       plan: { id: 'p1', name: 'Performance' },
+      invoices: invoices(prepaid),
     }) as Subscription;
   const replaced = { id: 'sub2' } as Subscription;
 
@@ -103,6 +113,15 @@ describe('SubscriptionChangesService', () => {
     repository.findById.mockResolvedValue(current(SubscriptionStatus.Active));
     await expect(service.changePlan(admin, 'sub1', 'p1')).rejects.toBeInstanceOf(ConflictException);
     expect(repository.replacePlan).not.toHaveBeenCalled();
+  });
+
+  it('409 com mensalidade futura já paga: o acerto fica com a recepção', async () => {
+    repository.findById.mockResolvedValue(current(SubscriptionStatus.Active, true));
+
+    await expect(service.previewPlanChange(admin, 'sub1', 'p2')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(plansService.findOne).not.toHaveBeenCalled();
   });
 
   it('400 para plano que não está ativo', async () => {
