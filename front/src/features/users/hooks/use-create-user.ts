@@ -29,13 +29,17 @@ export type UseCreateUserResult = {
   submit: (event?: BaseSyntheticEvent) => Promise<void>;
 };
 
-// `onCreated` avisa a tela para recarregar a lista depois de criar.
-export function useCreateUser(onCreated: () => void): UseCreateUserResult {
+// `onCreated` avisa a tela para recarregar a lista depois de criar. Com `openWithRole`, a tela já
+// abre com o diálogo aberto nesse papel (o "Novo aluno" da Visão geral).
+export function useCreateUser(
+  onCreated: () => void,
+  openWithRole?: CreateUserInput['role'],
+): UseCreateUserResult {
   const form = useForm<CreateUserInput>({
     resolver: zodResolver(createUserSchema),
-    defaultValues: CREATE_USER_DEFAULT_VALUES,
+    defaultValues: { ...CREATE_USER_DEFAULT_VALUES, role: openWithRole ?? DEFAULT_ROLE },
   });
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(openWithRole !== undefined);
   const [submitError, setSubmitError] = useState<string | undefined>(undefined);
   // Trava síncrona: um segundo envio antes do render não cria o usuário duas vezes.
   const isInFlight = useRef(false);

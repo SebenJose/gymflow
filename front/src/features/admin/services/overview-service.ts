@@ -1,9 +1,20 @@
+import { z } from 'zod';
 import { api } from '@/lib/api-client';
-import type { OverviewRange } from '../lib/overview-metrics';
-import { overviewClassListSchema, type OverviewClass } from '../schemas/overview-class-schema';
+import {
+  overviewSchema,
+  unitOptionSchema,
+  type Overview,
+  type UnitOption,
+} from '../schemas/overview-schema';
 
-const CLASSES_PATH = '/classes';
+const OVERVIEW_PATH = '/reports/overview';
+const UNITS_PATH = '/units';
 
-export function listOverviewClasses(range: OverviewRange): Promise<OverviewClass[]> {
-  return api.get(CLASSES_PATH, overviewClassListSchema, range);
+/** Sem unidade, a API soma todas. */
+export function getOverview(unitId: string | undefined): Promise<Overview> {
+  return api.get(OVERVIEW_PATH, overviewSchema, unitId === undefined ? undefined : { unitId });
+}
+
+export function listUnitOptions(): Promise<UnitOption[]> {
+  return api.get(UNITS_PATH, z.array(unitOptionSchema));
 }

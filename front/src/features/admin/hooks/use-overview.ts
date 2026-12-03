@@ -1,27 +1,45 @@
+'use client';
+
+import { useState } from 'react';
 import { getAcademyToday } from '@/lib/academy-time';
+import { CSV_MIME_TYPE } from '@/lib/csv';
+import { downloadTextFile } from '@/lib/download';
 import { useAsync, type UseAsyncResult } from '@/lib/use-async';
-import { getOccupancyRange } from '../lib/overview-metrics';
-import type { OverviewClass } from '../schemas/overview-class-schema';
-import type { AdminSubscription } from '../schemas/subscription-schema';
-import { listOverviewClasses } from '../services/overview-service';
-import { listSubscriptions } from '../services/subscriptions-admin-service';
+import type { Overview, UnitOption } from '../schemas/overview-schema';
+import { getOverview, listUnitOptions } from '../services/overview-service';
+import { toUpcomingInvoicesCsv } from '../utils/overview-view';
 
 export type UseOverviewResult = {
-  subscriptions: UseAsyncResult<AdminSubscription[]>;
-  classes: UseAsyncResult<OverviewClass[]>;
+  overview: UseAsyncResult<Overview>;
+  // Só as ativas; vazia enquanto carrega ou se falhar (o seletor fica em "Todas as unidades").
+  units: UnitOption[];
+  // undefined: todas as unidades.
+  unitId: string | undefined;
+  changeUnit: (unitId: string | undefined) => void;
+  exportInvoices: () => void;
 };
 
-// Cada bloco carrega sozinho: a falha de um não derruba os outros.
-function loadSubscriptions(): Promise<AdminSubscription[]> {
-  return listSubscriptions();
-}
-
-function loadRecentClasses(): Promise<OverviewClass[]> {
-  return listOverviewClasses(getOccupancyRange(getAcademyToday()));
-}
-
 export function useOverview(): UseOverviewResult {
-  const subscriptions = useAsync(loadSubscriptions);
-  const classes = useAsync(loadRecentClasses);
-  return { subscriptions, classes };
+  const [unitId, setUnitId] = useState<string | undefined>(undefined);
+  const overview = useAsync(() => getOverview(unitId));
+  const units = useAsync(listUnitOptions);
+
+  return {
+    overview,
+    units: (units.data ?? []).filter((unit) => unit.isActive),
+    unitId,
+    changeUnit: (next) => {
+      setUnitId(next);
+      // No mesmo handler do estado: a troca de unidade e a nova carga saem no mesmo render.
+      overview.reload();
+    },
+    exportInvoices: () => {
+      if (overview.data === undefined) return;
+      downloadTextFile(
+        `mensalidades-a-receber-${getAcademyToday()}.csv`,
+        toUpcomingInvoicesCsv(overview.data.upcomingInvoices),
+        CSV_MIME_TYPE,
+      );
+    },
+  };
 }
