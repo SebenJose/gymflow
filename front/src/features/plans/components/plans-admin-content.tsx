@@ -44,7 +44,7 @@ export function PlansAdminContent({ admin }: PlansAdminContentProps): ReactEleme
       plans={admin.plans}
       togglingIds={admin.togglingIds}
       onEdit={admin.form.openEdit}
-      onToggle={admin.toggleActive}
+      onToggle={admin.toggleStatus}
       onDelete={admin.deletion.request}
     />
   );

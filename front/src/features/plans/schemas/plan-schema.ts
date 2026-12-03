@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+// Só `active` aparece para contratação; `draft` ainda não foi publicado e `inactive` saiu de venda.
+export const planStatusSchema = z.enum(['draft', 'active', 'inactive']);
+
 // Valores espelham as respostas da API (PlanResponseDto, SubscriptionResponseDto, InvoiceResponseDto).
 export const planSchema = z.object({
   id: z.string(),
@@ -7,7 +10,10 @@ export const planSchema = z.object({
   description: z.string().nullable(),
   monthlyPriceCents: z.number(),
   durationMonths: z.number(),
-  isActive: z.boolean(),
+  status: planStatusSchema,
+  benefits: z.array(z.string()),
+  // "Mais popular": no máximo um plano, escolhido pelo admin.
+  isFeatured: z.boolean(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -37,5 +43,6 @@ export const subscriptionSchema = z.object({
 });
 
 export type Plan = z.infer<typeof planSchema>;
+export type PlanStatus = z.infer<typeof planStatusSchema>;
 export type SubscriptionStatus = z.infer<typeof subscriptionStatusSchema>;
 export type Subscription = z.infer<typeof subscriptionSchema>;
