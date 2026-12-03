@@ -137,7 +137,6 @@ Nada disto é exigido pelos requisitos funcionais. Ficou no projeto porque compl
 - **Formatação:** Prettier único na raiz (`.prettierrc.json`) para front e api. Use `pnpm format` para formatar e `pnpm format:check` para conferir.
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `chore:`…).
 - **Branches:** a `main` é protegida. Todo trabalho entra por Pull Request, e o merge só é liberado com o CI verde.
-- **Agentes:** o front é implementado pelo fluxo `/implementar-front` (`.claude/skills` e `.claude/agents`). O agente `front-reviewer` revisa cada tarefa contra o `AGENTS.md`, abre a PR e faz o merge sozinho quando o CI fica verde; o merge automático é intencional.
 - **CI** (`.github/workflows/ci.yml`), em toda PR para a `main`:
   - formatação, lint e checagem de tipos;
   - testes unitários e e2e da API contra um Postgres de serviço;

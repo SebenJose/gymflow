@@ -1,13 +1,6 @@
-import { ClipboardList, Dumbbell, IdCard, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, ClipboardList, TrendingUp, type LucideIcon } from 'lucide-react';
 
-// Texto institucional fixo. Números ou depoimentos de demonstração não entram aqui: dado real vem da API.
-
-export type ProfileHighlight = {
-  role: string;
-  title: string;
-  items: readonly string[];
-  icon: LucideIcon;
-};
+// Texto institucional fixo. Os planos vêm da API; aqui só entra o que descreve o produto.
 
 export type LandingStep = {
   title: string;
@@ -19,51 +12,30 @@ export type LandingNavLink = {
   href: string;
 };
 
+export type HeroBenefit = {
+  title: string;
+  caption: string;
+  icon: LucideIcon;
+};
+
 export const NAV_LINKS: readonly LandingNavLink[] = [
-  { label: 'Recursos', href: '#recursos' },
+  { label: 'Recursos', href: '#destaques' },
   { label: 'Como funciona', href: '#como-funciona' },
   { label: 'Planos', href: '#planos' },
 ];
 
-export const HERO_STATS: readonly { caption: string; value: string }[] = [
-  { caption: 'perfis: aluno, instrutor e admin', value: '3' },
-  { caption: 'vagas em aulas coletivas', value: 'Tempo real' },
-  { caption: 'sistema para a academia inteira', value: '1' },
-];
-
-export const PROFILE_HIGHLIGHTS: readonly ProfileHighlight[] = [
+export const HERO_BENEFITS: readonly HeroBenefit[] = [
   {
-    role: 'Aluno',
-    title: 'Treina com a ficha na mão',
-    icon: Dumbbell,
-    items: [
-      'Contrata e acompanha o plano',
-      'Vê a ficha montada pelo instrutor',
-      'Marca aulas coletivas',
-      'Consulta o histórico de frequência',
-    ],
+    title: 'Aulas na palma da mão',
+    caption: 'Reserve e cancele pelo celular',
+    icon: CalendarCheck,
   },
   {
-    role: 'Instrutor',
-    title: 'Monta treinos sem papel',
+    title: 'Treino feito para você',
+    caption: 'Ficha montada pelo seu instrutor',
     icon: ClipboardList,
-    items: [
-      'Lista os alunos que acompanha',
-      'Cria fichas com séries, carga e descanso',
-      'Atualiza a ficha conforme a evolução',
-    ],
   },
-  {
-    role: 'Administrador',
-    title: 'Enxerga a academia toda',
-    icon: IdCard,
-    items: [
-      'Cadastra e edita planos',
-      'Controla mensalidades e inadimplência',
-      'Gerencia a situação das matrículas',
-      'Define aulas, horários e vagas',
-    ],
-  },
+  { title: 'Evolução à vista', caption: 'Treinos e frequência no histórico', icon: TrendingUp },
 ];
 
 export const STEPS: readonly LandingStep[] = [
@@ -79,7 +51,7 @@ export const STEPS: readonly LandingStep[] = [
   {
     title: 'Receba sua ficha',
     description:
-      'Seu instrutor monta o treino. Você abre no celular e marca os exercícios conforme faz.',
+      'Seu instrutor monta o treino. Você abre no celular e começa a marcar os exercícios.',
   },
   {
     title: 'Acompanhe a evolução',
