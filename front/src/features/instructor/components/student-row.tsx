@@ -1,18 +1,21 @@
+import { TriangleAlert } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Avatar } from '@/components/ui/avatar';
 import { LinkButton } from '@/components/ui/link-button';
-import type { StudentRow as StudentRowData } from '../utils/student-rows';
-
-const WORKOUT_COUNT_FORMATTER = new Intl.NumberFormat('pt-BR');
+import type { Student } from '../schemas/student-schema';
+import { formatLastTrained, formatWorkoutCount, isInactive } from '../utils/student-activity';
+import { StudentFrequency } from './student-frequency';
 
 type StudentRowProps = {
-  row: StudentRowData;
+  student: Student;
+  today: string;
 };
 
-export function StudentRow({ row }: StudentRowProps): ReactElement {
-  const { student, workoutCount } = row;
-  const workoutLabel = workoutCount === 1 ? 'ficha' : 'fichas';
-  const countText = `${WORKOUT_COUNT_FORMATTER.format(workoutCount)} ${workoutLabel}`;
+const CELL = 'hidden px-6 py-3 text-sm whitespace-nowrap text-foreground tabular-nums';
+
+export function StudentRow({ student, today }: StudentRowProps): ReactElement {
+  const countText = formatWorkoutCount(student.workoutCount);
+  const isAlert = isInactive(student, today);
 
   return (
     <tr className="border-t border-border">
@@ -27,8 +30,16 @@ export function StudentRow({ row }: StudentRowProps): ReactElement {
           </div>
         </div>
       </td>
-      <td className="hidden px-6 py-3 text-sm whitespace-nowrap text-foreground tabular-nums sm:table-cell">
-        {countText}
+      <td className={`${CELL} lg:table-cell`}>{student.planName ?? 'Sem plano'}</td>
+      <td className={`${CELL} sm:table-cell`}>{countText}</td>
+      <td className={`${CELL} md:table-cell`}>
+        <span className={`inline-flex items-center gap-1.5 ${isAlert ? 'text-danger' : ''}`}>
+          {isAlert ? <TriangleAlert aria-hidden="true" className="size-3.5" /> : null}
+          {formatLastTrained(student.lastTrainedAt, today)}
+        </span>
+      </td>
+      <td className={`${CELL} lg:table-cell`}>
+        <StudentFrequency days={student.recentTrainingDays} />
       </td>
       <td className="px-3 py-3 text-right whitespace-nowrap sm:px-6">
         <LinkButton

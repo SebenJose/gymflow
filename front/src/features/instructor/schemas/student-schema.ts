@@ -1,11 +1,18 @@
 import { z } from 'zod';
 
-// Espelha o DTO de usuário da API (api/src/modules/users/dto/user-response.dto.ts), só com os campos usados.
-
+// Espelha StudentOverviewResponseDto da API (GET /students).
 export const studentSchema = z.object({
   id: z.string(),
   name: z.string(),
   email: z.string(),
+  isActive: z.boolean(),
+  planName: z.string().nullable(),
+  subscriptionStatus: z.enum(['active', 'suspended', 'cancelled']).nullable(),
+  workoutCount: z.number(),
+  workoutsUpdatedAt: z.string().nullable(),
+  lastTrainedAt: z.string().nullable(),
+  // Dias distintos com treino nos últimos 30 dias, contando hoje.
+  recentTrainingDays: z.number(),
 });
 
 export const studentListSchema = z.array(studentSchema);

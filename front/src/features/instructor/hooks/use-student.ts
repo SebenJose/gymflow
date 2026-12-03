@@ -1,13 +1,20 @@
 'use client';
 
+import { ApiError } from '@/lib/api-error';
 import { useAsync, type UseAsyncResult } from '@/lib/use-async';
 import type { Student } from '../schemas/student-schema';
-import { listStudents } from '../services/instructor-service';
+import { getStudent } from '../services/instructor-service';
 
-// A API não tem GET de aluno por id: busca na lista de alunos. Retorna null se o id não é de um aluno.
+const NOT_FOUND_STATUS = 404;
+
+// null quando o id não é de um aluno (a API responde 404): a tela mostra "aluno não encontrado".
 export function useStudent(studentId: string): UseAsyncResult<Student | null> {
   return useAsync(async (): Promise<Student | null> => {
-    const students = await listStudents();
-    return students.find((student) => student.id === studentId) ?? null;
+    try {
+      return await getStudent(studentId);
+    } catch (cause: unknown) {
+      if (cause instanceof ApiError && cause.statusCode === NOT_FOUND_STATUS) return null;
+      throw cause;
+    }
   });
 }
