@@ -39,13 +39,13 @@ export function StudentRow({ student, today }: StudentRowProps): ReactElement {
         </span>
       </td>
       <td className={`${CELL} lg:table-cell`}>
-        <StudentFrequency days={student.recentTrainingDays} />
+        <StudentFrequency days={student.recentTrainingDays} isAlert={isAlert} />
       </td>
       <td className="px-3 py-3 text-right whitespace-nowrap sm:px-6">
         <LinkButton
           href={`/instrutor/alunos/${student.id}`}
           aria-label={`Ver fichas de ${student.name}`}
-          variant="primary"
+          variant="ghost"
         >
           Ver fichas
         </LinkButton>
