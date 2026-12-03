@@ -1,11 +1,15 @@
 import { ExerciseCompletion } from '../../modules/workouts/entities/exercise-completion.entity.js';
 import { WorkoutExercise } from '../../modules/workouts/entities/workout-exercise.entity.js';
+import { WorkoutSession } from '../../modules/workouts/entities/workout-session.entity.js';
 import { Workout } from '../../modules/workouts/entities/workout.entity.js';
 import { SEED_WORKOUTS } from './seed-activities.js';
 import { pick, type SeedContext, type SeedScope } from './seed-context.js';
 import { addDays, atBusinessTime } from './seed-dates.js';
 
 const WORKOUT_TIME = '19:00';
+// Os treinos do seed começam 50 min antes das conclusões, com 5 min de pausa: 45 min de treino.
+const SESSION_START_TIME = '18:10';
+const SESSION_PAUSED_SECONDS = 300;
 
 type SeedWorkout = (typeof SEED_WORKOUTS)[number];
 
@@ -38,6 +42,7 @@ export async function seedWorkouts(context: SeedContext): Promise<void> {
       ),
     );
     await manager.save(buildCompletions(context, seed, workout, exercises));
+    await manager.save(buildSessions(context, seed, workout));
   }
 }
 
@@ -73,6 +78,26 @@ function buildCompletions(
         completedOn: day,
         completedAt: atBusinessTime(day, WORKOUT_TIME),
       });
+    });
+  });
+}
+
+/** Um treino finalizado em cada dia com exercícios concluídos, para o histórico ter duração. */
+function buildSessions(
+  { manager, today }: SeedScope,
+  seed: SeedWorkout,
+  workout: Workout,
+): WorkoutSession[] {
+  return seed.completedDaysAgo.map(({ daysAgo }) => {
+    const day = addDays(today, -daysAgo);
+    return manager.create(WorkoutSession, {
+      studentId: workout.studentId,
+      workoutId: workout.id,
+      workoutName: workout.name,
+      startedAt: atBusinessTime(day, SESSION_START_TIME),
+      pausedAt: null,
+      pausedSeconds: SESSION_PAUSED_SECONDS,
+      finishedAt: atBusinessTime(day, WORKOUT_TIME),
     });
   });
 }
