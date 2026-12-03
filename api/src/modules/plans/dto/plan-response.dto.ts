@@ -1,4 +1,5 @@
 import type { Plan } from '../entities/plan.entity.js';
+import type { PlanStatus } from '../plan-status.js';
 
 export class PlanResponseDto {
   readonly id: string;
@@ -6,7 +7,9 @@ export class PlanResponseDto {
   readonly description: string | null;
   readonly monthlyPriceCents: number;
   readonly durationMonths: number;
-  readonly isActive: boolean;
+  readonly status: PlanStatus;
+  readonly benefits: string[];
+  readonly isFeatured: boolean;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 
@@ -16,7 +19,9 @@ export class PlanResponseDto {
     this.description = plan.description;
     this.monthlyPriceCents = plan.monthlyPriceCents;
     this.durationMonths = plan.durationMonths;
-    this.isActive = plan.isActive;
+    this.status = plan.status;
+    this.benefits = plan.benefits;
+    this.isFeatured = plan.isFeatured;
     this.createdAt = plan.createdAt;
     this.updatedAt = plan.updatedAt;
   }

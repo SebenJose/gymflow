@@ -1,18 +1,11 @@
-import {
-  IsBoolean,
-  IsInt,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  Max,
-  MaxLength,
-  Min,
-} from 'class-validator';
+import { IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import {
   PLAN_DESCRIPTION_MAX_LENGTH,
   PLAN_MAX_DURATION_MONTHS,
   PLAN_NAME_MAX_LENGTH,
 } from './plan-constraints.js';
+import { IsFeaturedFlag, IsPlanBenefits, IsPlanStatus } from './plan-details-validation.js';
+import type { PlanStatus } from '../plan-status.js';
 
 export class CreatePlanDto {
   @IsString({ message: 'O nome deve ser um texto' })
@@ -40,7 +33,17 @@ export class CreatePlanDto {
   })
   durationMonths: number;
 
+  /** Sem status, o plano é criado ativo, como antes do rascunho existir. */
   @IsOptional()
-  @IsBoolean({ message: 'isActive deve ser verdadeiro ou falso' })
-  isActive?: boolean;
+  @IsPlanStatus()
+  status?: PlanStatus;
+
+  @IsOptional()
+  @IsPlanBenefits()
+  benefits?: string[];
+
+  /** Marcar um plano tira o destaque do anterior. */
+  @IsOptional()
+  @IsFeaturedFlag()
+  isFeatured?: boolean;
 }

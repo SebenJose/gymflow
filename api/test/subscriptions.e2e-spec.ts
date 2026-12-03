@@ -55,7 +55,7 @@ describe('Matrículas e mensalidades (e2e)', () => {
       name: 'Descontinuado',
       monthlyPriceCents: 5000,
       durationMonths: 1,
-      isActive: false,
+      status: 'inactive',
     });
   });
 

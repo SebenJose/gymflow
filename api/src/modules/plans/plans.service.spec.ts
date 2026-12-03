@@ -3,14 +3,15 @@ import { QueryFailedError } from 'typeorm';
 import type { AuthUser } from '../../common/types/auth-user.type.js';
 import { UserRole } from '../../common/types/user-role.js';
 import type { Plan } from './entities/plan.entity.js';
+import { PlanStatus } from './plan-status.js';
 import type { PlansRepository } from './plans.repository.js';
 import { PlansService } from './plans.service.js';
 
 describe('PlansService', () => {
   const admin: AuthUser = { id: 'a1', role: UserRole.Admin };
   const student: AuthUser = { id: 's1', role: UserRole.Student };
-  const activePlan = { id: 'p1', name: 'Mensal', isActive: true } as Plan;
-  const inactivePlan = { id: 'p2', name: 'Antigo', isActive: false } as Plan;
+  const activePlan = { id: 'p1', name: 'Mensal', status: PlanStatus.Active } as Plan;
+  const inactivePlan = { id: 'p2', name: 'Antigo', status: PlanStatus.Inactive } as Plan;
 
   const repository = {
     findAll: vi.fn<PlansRepository['findAll']>(),
@@ -83,6 +84,12 @@ describe('PlansService', () => {
       await expect(service.findOne(undefined, 'p2')).rejects.toBeInstanceOf(NotFoundException);
     });
 
+    it('esconde plano em rascunho de quem não é admin', async () => {
+      repository.findById.mockResolvedValue({ ...activePlan, status: PlanStatus.Draft });
+
+      await expect(service.findOne(student, 'p1')).rejects.toBeInstanceOf(NotFoundException);
+    });
+
     it('mostra plano ativo ao visitante anônimo', async () => {
       repository.findById.mockResolvedValue(activePlan);
 
@@ -110,6 +117,20 @@ describe('PlansService', () => {
 
       await expect(service.update('p1', { name: 'Antigo' })).rejects.toBeInstanceOf(
         ConflictException,
+      );
+    });
+
+    it('explica o 409 quando outro admin destacou um plano ao mesmo tempo', async () => {
+      repository.update.mockRejectedValue(
+        new QueryFailedError(
+          'UPDATE',
+          [],
+          Object.assign(new Error('dup'), { code: '23505', constraint: 'uq_plans_featured' }),
+        ),
+      );
+
+      await expect(service.update('p1', { isFeatured: true })).rejects.toThrow(
+        'Outro plano acabou de ser destacado. Tente novamente',
       );
     });
 
