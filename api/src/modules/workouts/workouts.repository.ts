@@ -43,14 +43,15 @@ export class WorkoutsRepository {
    * Cria a ficha no fim da lista do aluno e os exercícios na ordem recebida, na mesma transação.
    * O aluno fica travado para duas fichas criadas juntas não ganharem a mesma posição nem
    * furarem o limite: `ensureCapacity` recebe a contagem atual já sob o lock e lança para desfazer.
+   * Retorna `null` se o aluno deixou de existir.
    */
   createWithExercises(
     data: NewWorkout,
     exercises: ExerciseData[],
     ensureCapacity: (workoutCount: number) => void,
-  ): Promise<string> {
+  ): Promise<string | null> {
     return this.dataSource.transaction(async (manager) => {
-      await lockStudent(manager, data.studentId);
+      if (!(await lockStudent(manager, data.studentId))) return null;
       ensureCapacity(await manager.countBy(Workout, { studentId: data.studentId }));
       const last = await manager.findOne(Workout, {
         where: { studentId: data.studentId },
@@ -155,14 +156,15 @@ export class WorkoutsRepository {
    * removida ao mesmo tempo: `ensureSameWorkouts` recebe os ids atuais já sob o lock e lança para
    * desfazer a transação. A data de atualização das fichas não muda: trocar a ordem não altera
    * o conteúdo, e ela marca a ficha como recente para o aluno e para a equipe.
+   * Retorna se o aluno ainda existia.
    */
   reorderWorkouts(
     studentId: string,
     workoutIds: readonly string[],
     ensureSameWorkouts: (currentIds: string[]) => void,
-  ): Promise<void> {
+  ): Promise<boolean> {
     return this.dataSource.transaction(async (manager) => {
-      await lockStudent(manager, studentId);
+      if (!(await lockStudent(manager, studentId))) return false;
       const current = await manager.find(Workout, { where: { studentId }, select: { id: true } });
       ensureSameWorkouts(current.map((workout) => workout.id));
       for (const [position, id] of workoutIds.entries()) {
@@ -173,6 +175,7 @@ export class WorkoutsRepository {
           .where('id = :id AND student_id = :studentId', { id, studentId })
           .execute();
       }
+      return true;
     });
   }
 
@@ -203,6 +206,16 @@ export class WorkoutsRepository {
   }
 }
 
-async function lockStudent(manager: EntityManager, studentId: string): Promise<void> {
-  await manager.findOne(User, { where: { id: studentId }, lock: { mode: 'pessimistic_write' } });
+/**
+ * Serializa criação, remoção e troca de ordem das fichas do aluno. `for_no_key_update` não
+ * conflita com as travas de chave estrangeira: conclusões e sessões do aluno seguem livres.
+ * Retorna se o aluno ainda existe.
+ */
+async function lockStudent(manager: EntityManager, studentId: string): Promise<boolean> {
+  const student = await manager.findOne(User, {
+    where: { id: studentId },
+    select: { id: true },
+    lock: { mode: 'for_no_key_update' },
+  });
+  return student !== null;
 }

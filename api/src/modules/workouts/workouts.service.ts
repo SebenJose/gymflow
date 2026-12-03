@@ -50,6 +50,7 @@ export class WorkoutsService {
       dto.exercises.map(toExerciseData),
       ensureRoomForWorkout,
     );
+    if (id === null) throw new NotFoundException(STUDENT_NOT_FOUND);
     return this.getById(id);
   }
 
@@ -127,9 +128,12 @@ export class WorkoutsService {
     if (student.role !== UserRole.Student) {
       throw new NotFoundException(STUDENT_NOT_FOUND);
     }
-    await this.workoutsRepository.reorderWorkouts(studentId, workoutIds, (currentIds) =>
-      ensureSameIds(currentIds, workoutIds, WORKOUT_ORDER_MISMATCH),
+    const found = await this.workoutsRepository.reorderWorkouts(
+      studentId,
+      workoutIds,
+      (currentIds) => ensureSameIds(currentIds, workoutIds, WORKOUT_ORDER_MISMATCH),
     );
+    if (!found) throw new NotFoundException(STUDENT_NOT_FOUND);
     return this.workoutsRepository.findAll({ studentId });
   }
 

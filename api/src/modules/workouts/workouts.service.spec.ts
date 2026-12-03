@@ -253,7 +253,7 @@ describe('WorkoutsService', () => {
     function withCurrentWorkouts(currentIds: string[]): void {
       repository.reorderWorkouts.mockImplementation((_studentId, _ids, ensureSameWorkouts) => {
         ensureSameWorkouts(currentIds);
-        return Promise.resolve();
+        return Promise.resolve(true);
       });
     }
 
