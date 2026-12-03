@@ -58,10 +58,15 @@ export function ActionMenuList({
 }: ActionMenuListProps): ReactElement {
   const menuRef = useRef<HTMLDivElement>(null);
 
+  // Foco inicial só ao abrir: refazê-lo a cada render do pai levaria o foco de volta ao
+  // primeiro item enquanto a pessoa anda pelas setas.
   useEffect(() => {
     menuItems(menuRef.current)
       .find((item) => !item.disabled)
       ?.focus();
+  }, []);
+
+  useEffect(() => {
     const closeOnOutside = (event: PointerEvent): void => {
       const target = event.target;
       if (!(target instanceof Node)) return;

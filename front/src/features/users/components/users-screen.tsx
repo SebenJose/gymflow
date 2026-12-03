@@ -9,9 +9,11 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { useCreateUser } from '../hooks/use-create-user';
 import { useCurrentUserId } from '../hooks/use-current-user-id';
-import { useUserActions } from '../hooks/use-user-actions';
+import { useRoleChange, type UseRoleChangeResult } from '../hooks/use-role-change';
+import { useUserActions, type UseUserActionsResult } from '../hooks/use-user-actions';
 import { useUsersAdmin, type UseUsersAdminResult } from '../hooks/use-users-admin';
 import { CreateUserDialog } from './create-user-dialog';
+import { RoleChangeDialog } from './role-change-dialog';
 import { ToggleUserDialog } from './toggle-user-dialog';
 import { UsersFilters } from './users-filters';
 import { UsersSkeleton } from './users-skeleton';
@@ -32,10 +34,12 @@ export function UsersScreen({ createRole }: UsersScreenProps): ReactElement {
   // Depois de uma ação a linha some do DOM (esqueleto na recarga): o foco vai à região da lista, não ao body.
   const listRef = useRef<HTMLElement>(null);
   const shouldFocusList = useRef(false);
-  const actions = useUserActions(() => {
+  const reloadAfterChange = (): void => {
     shouldFocusList.current = true;
     list.reload();
-  });
+  };
+  const actions = useUserActions(reloadAfterChange);
+  const roleChange = useRoleChange(reloadAfterChange);
   const hasActiveFilter = list.filter.role !== 'all' || list.filter.status !== 'all';
 
   useEffect(() => {
@@ -44,13 +48,7 @@ export function UsersScreen({ createRole }: UsersScreenProps): ReactElement {
     listRef.current?.focus();
   }, [list.isLoading]);
 
-  const rowActions: RowActionProps = {
-    currentUserId,
-    isBusy: list.isLoading || actions.isBusy,
-    pendingRoles: actions.pendingRoles,
-    onRoleChange: actions.changeRole,
-    onToggle: actions.requestToggle,
-  };
+  const rowActions = buildRowActions({ list, actions, roleChange, currentUserId });
 
   return (
     <div className="flex flex-col gap-8">
@@ -98,8 +96,43 @@ export function UsersScreen({ createRole }: UsersScreenProps): ReactElement {
         onConfirm={actions.confirmToggle}
         onClose={actions.closeToggle}
       />
+
+      <RoleChangeDialog
+        isOpen={roleChange.isOpen}
+        request={roleChange.request}
+        isSaving={roleChange.isSaving}
+        error={roleChange.error}
+        onConfirm={roleChange.confirm}
+        onClose={roleChange.close}
+      />
     </div>
   );
+}
+
+type RowActionSources = {
+  list: UseUsersAdminResult;
+  actions: UseUserActionsResult;
+  roleChange: UseRoleChangeResult;
+  currentUserId: string | undefined;
+};
+
+// Uma ação por vez: um menu ou botão que já estava aberto não começa outra em paralelo.
+function buildRowActions({
+  list,
+  actions,
+  roleChange,
+  currentUserId,
+}: RowActionSources): RowActionProps {
+  return {
+    currentUserId,
+    isBusy: list.isLoading || actions.isBusy || roleChange.isSaving,
+    onRoleChange: (user, role) => {
+      if (!actions.isBusy) roleChange.requestRoleChange(user, role);
+    },
+    onToggle: (user) => {
+      if (!roleChange.isSaving) actions.requestToggle(user);
+    },
+  };
 }
 
 function renderList(
