@@ -41,7 +41,7 @@ export function StudentsContent({ title, students }: StudentsContentProps): Reac
           </Button>
         }
       />
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <StudentSearch value={list.query} onChange={list.setQuery} />
         <StudentFilterChips value={list.filter} counts={list.counts} onChange={list.setFilter} />
       </div>

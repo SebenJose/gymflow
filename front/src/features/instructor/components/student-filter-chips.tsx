@@ -25,10 +25,10 @@ export function StudentFilterChips({
             aria-pressed={isSelected}
             onClick={() => onChange(filter.value)}
             className={cn(
-              'rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
+              'h-9 cursor-pointer rounded-full border px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
               isSelected
-                ? 'border-primary bg-primary/15 text-primary'
-                : 'border-border bg-surface text-muted hover:text-foreground',
+                ? 'border-foreground bg-foreground text-background'
+                : 'border-border text-foreground hover:bg-surface',
             )}
           >
             {filter.label} · {counts[filter.value]}

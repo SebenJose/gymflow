@@ -92,7 +92,7 @@ Em 2026-12-03 o José assumiu a trilha A, que era do Bruno (A1 feita por ele). O
 | A6  | **Seletor de unidade** na Visão geral (`/admin`); combinar com Fernando, que refaz essa tela em B6                                                                                                                                                             | front | P4a ✓      | `feat/front-visao-geral`      | [x] #133 |
 | A7  | **11. Fichas do aluno** (`fichas-aluno.png`): lista única com letras, alça de arrastar, "Atualizar ficha", menu ⋮, datas de avaliação no cartão do aluno, "Últimas execuções" e último treino por ficha, idade e objetivo (P1), definir a meta mensal do aluno | front | P1 ✓       | `feat/front-fichas-aluno`     | [ ]      |
 | A8  | **12. Editor de ficha** (`editor-ficha.png`): os 4 campos do cabeçalho numa linha, reordenar arrastando, unidades nos campos ("40 kg", "90s"); corrigir o breadcrumb que mostra só "Instrutor"                                                                 | front | —          | `feat/front-editor-ficha`     | [ ]      |
-| A9  | **10. Meus alunos** (`meus-alunos.png`): "Ver fichas" como link-texto e filtros ao lado da busca                                                                                                                                                               | front | —          | `feat/front-meus-alunos`      | [ ]      |
+| A9  | **10. Meus alunos** (`meus-alunos.png`): "Ver fichas" como link-texto e filtros ao lado da busca                                                                                                                                                               | front | —          | `feat/front-meus-alunos`      | [x]      |
 
 ### Correções e achados — trilha A
 
@@ -102,6 +102,8 @@ Em 2026-12-03 o José assumiu a trilha A, que era do Bruno (A1 feita por ele). O
 - **A1:** instrutor criado ou promovido depois da P4a não atua em nenhuma unidade e só consegue criar aula depois que o admin o vincular (`PUT /users/:id/units`). Hoje isso só é possível pela API; a tela é a A5, que deve vir antes ou junto da A3.
 - **A1, ❓ para a equipe:** reservar aula não confere a unidade da matrícula do aluno (aluno matriculado na Unidade Centro pode reservar aula da Principal). Decidir se a matrícula restringe as aulas ou se vale para a rede toda.
 - **A4:** "Sala 2 · Rafael" nas próximas aulas do Início e nas aulas do Histórico, como no protótipo: sala e primeiro nome do instrutor (`formatClassPlace`, exportado por `features/classes`). Sem sala, fica só o instrutor. No Histórico continua a presença depois ("Sala 2 · Rafael · Presença confirmada"), que o protótipo não mostra mas a C5 manteve para a falta aparecer.
+- **A9:** filtros logo ao lado da busca, com o ativo em fundo claro e os outros só com borda; "Ver fichas" como link-texto; barra de frequência mais larga, cheia em 20 dias de treino (a escala do protótipo) e vermelha quando o "Último treino" está em alerta; paginação com borda e a página atual em fundo claro.
+- **A9, desvios intencionais:** a busca continua com 48 px de altura, como os outros campos do app (o protótipo usa 40 px). O menu do instrutor continua com "Aulas" no lugar de "Fichas" (as fichas ficam dentro de cada aluno).
 - **A6:** coberta pela B6 (#133), que já trouxe o seletor de unidade na Visão geral.
 
 ## Trilha B — Fernando (matrícula, planos e admin)
