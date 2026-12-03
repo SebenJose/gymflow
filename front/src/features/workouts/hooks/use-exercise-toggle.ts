@@ -5,6 +5,7 @@ import { ApiError } from '@/lib/api-error';
 import { toast } from '@/stores/toast-store';
 import { completeExercise, undoCompletion } from '../services/completions-service';
 import { getWorkout } from '../services/workouts-service';
+import type { CompleteExerciseBody } from '../utils/complete-exercise-payload';
 
 // 409 ao concluir: o servidor já tem a conclusão de hoje (ex.: outro aparelho).
 const ALREADY_COMPLETED_STATUS = 409;
@@ -16,7 +17,8 @@ const SAVE_ERROR_HINT = 'Verifique sua conexão e tente novamente.';
 export type ExerciseToggle = {
   completedIds: ReadonlySet<string>;
   savingIds: ReadonlySet<string>;
-  toggle: (exerciseId: string) => void;
+  // `details` só vale ao concluir: séries feitas e comentário. Sem ele, vale o prescrito.
+  toggle: (exerciseId: string, details?: CompleteExerciseBody) => void;
 };
 
 // Valor local de cada exercício tocado. Guardado por ID: salvar ou reverter um exercício
@@ -37,9 +39,10 @@ async function saveChange(
   workoutId: string,
   exerciseId: string,
   completed: boolean,
+  details: CompleteExerciseBody | undefined,
 ): Promise<void> {
   if (completed) {
-    await completeExercise(workoutId, exerciseId);
+    await completeExercise(workoutId, exerciseId, details);
   } else {
     await undoCompletion(workoutId, exerciseId);
   }
@@ -97,9 +100,10 @@ export function useExerciseToggle(
     exerciseId: string,
     completed: boolean,
     previous: boolean,
+    details: CompleteExerciseBody | undefined,
   ): Promise<void> => {
     try {
-      await saveChange(workoutId, exerciseId, completed);
+      await saveChange(workoutId, exerciseId, completed, details);
     } catch (cause: unknown) {
       const isInState = await isServerInState(cause, completed, workoutId, exerciseId);
       if (!isInState) {
@@ -115,14 +119,14 @@ export function useExerciseToggle(
     }
   };
 
-  const toggle = (exerciseId: string): void => {
+  const toggle = (exerciseId: string, details?: CompleteExerciseBody): void => {
     if (savingRef.current.has(exerciseId)) return;
     const previous = completedIds.has(exerciseId);
     const next = !previous;
     savingRef.current.add(exerciseId);
     setSavingIds((current) => withId(current, exerciseId, true));
     setOverrides((current) => ({ ...current, [exerciseId]: next }));
-    void persist(exerciseId, next, previous);
+    void persist(exerciseId, next, previous, details);
   };
 
   return { completedIds, savingIds, toggle };

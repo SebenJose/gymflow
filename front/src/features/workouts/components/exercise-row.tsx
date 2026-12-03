@@ -1,9 +1,8 @@
 import type { ReactElement } from 'react';
 import { cn } from '@/lib/cn';
 import type { Exercise } from '../schemas/workout-schema';
+import { describePrescription } from '../utils/prescription';
 
-const LOAD_LOCALE = 'pt-BR';
-const LOAD_MAX_FRACTION_DIGITS = 2;
 const NUMBER_PAD_LENGTH = 2;
 
 type ExerciseRowState = {
@@ -19,19 +18,6 @@ type ExerciseRowProps = {
   state: ExerciseRowState;
   onToggle: () => void;
 };
-
-// Só mostra o que a ficha tem: carga e descanso podem ser nulos.
-function describePrescription(exercise: Exercise): string {
-  const parts = [`${exercise.sets} × ${exercise.reps}`];
-  if (exercise.loadKg !== null) {
-    const load = exercise.loadKg.toLocaleString(LOAD_LOCALE, {
-      maximumFractionDigits: LOAD_MAX_FRACTION_DIGITS,
-    });
-    parts.push(`${load} kg`);
-  }
-  if (exercise.restSeconds !== null) parts.push(`descanso ${exercise.restSeconds}s`);
-  return parts.join(' · ');
-}
 
 function statusLabel(isCompleted: boolean, isSaving: boolean): string | null {
   if (isSaving) return 'Salvando…';
