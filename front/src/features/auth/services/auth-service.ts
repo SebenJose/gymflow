@@ -8,11 +8,14 @@ import type { RegisterInput } from '../schemas/register-schema';
 const LOGIN_PATH = '/auth/login';
 const REGISTER_PATH = '/auth/register';
 const LOGOUT_PATH = '/auth/logout';
+const FORGOT_PASSWORD_PATH = '/auth/forgot-password';
+const RESET_PASSWORD_PATH = '/auth/reset-password';
 
 const UNEXPECTED_ERROR_MESSAGE = 'Não foi possível concluir. Tente novamente.';
 const INVALID_CREDENTIALS_MESSAGE = 'E-mail ou senha incorretos. Confira e tente de novo.';
 const EMAIL_IN_USE_MESSAGE = 'Este e-mail já está cadastrado.';
 const INVALID_DATA_MESSAGE = 'Revise os dados informados.';
+const INVALID_RESET_LINK_MESSAGE = 'Link inválido ou expirado. Solicite um novo.';
 
 // O JWT vai no cookie httpOnly da resposta: o corpo traz só o usuário.
 const authResponseSchema = z.object({
@@ -39,6 +42,16 @@ export function logout(): Promise<void> {
   return api.post(LOGOUT_PATH, z.undefined());
 }
 
+// A API responde 204 sempre, exista ou não a conta, para não revelar quais e-mails têm cadastro.
+export function requestPasswordReset(email: string): Promise<void> {
+  return api.post(FORGOT_PASSWORD_PATH, z.undefined(), { email });
+}
+
+// Link inválido, vencido ou já usado responde 400 com a mensagem da API nos detalhes.
+export function resetPassword(token: string, password: string): Promise<void> {
+  return api.post(RESET_PASSWORD_PATH, z.undefined(), { token, password });
+}
+
 // Traduz o erro da API para a mensagem exibida no formulário. Erros de rede (status 0) e
 // os demais seguem a mensagem do ApiError, que já vem em português.
 export function toAuthFormError(cause: unknown): AuthFormError {
@@ -54,4 +67,12 @@ export function toAuthFormError(cause: unknown): AuthFormError {
     default:
       return { message: cause.message, details: [] };
   }
+}
+
+// Na redefinição, o front já valida a senha: um 400 da API é o token (inválido, vencido ou usado).
+export function toResetPasswordFormError(cause: unknown): AuthFormError {
+  if (cause instanceof ApiError && cause.statusCode === 400) {
+    return { message: INVALID_RESET_LINK_MESSAGE, details: [] };
+  }
+  return toAuthFormError(cause);
 }

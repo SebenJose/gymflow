@@ -6,6 +6,8 @@ import type { ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { AuthFooterLink } from './auth-footer-link';
+import { AuthHeading } from './auth-heading';
 import { FormError } from './form-error';
 import { useLogin } from '../hooks/use-login';
 import { useRedirectIfSignedIn } from '../hooks/use-redirect-if-signed-in';
@@ -22,12 +24,10 @@ export function LoginForm(): ReactElement | null {
 
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <h1 className="text-[26px] font-semibold tracking-[-0.8px] text-foreground">
-          Entrar na sua conta
-        </h1>
-        <p className="text-base text-muted">Bom te ver de novo. Acesse com seu e-mail.</p>
-      </div>
+      <AuthHeading
+        title="Entrar na sua conta"
+        subtitle="Bom te ver de novo. Acesse com seu e-mail."
+      />
 
       <form
         onSubmit={onSubmit}
@@ -48,7 +48,18 @@ export function LoginForm(): ReactElement | null {
           )}
         </Field>
 
-        <Field label="Senha" error={errors.password?.message}>
+        <Field
+          label="Senha"
+          error={errors.password?.message}
+          labelAction={
+            <Link
+              href="/esqueci-senha"
+              className="text-sm font-medium text-primary hover:underline"
+            >
+              Esqueceu a senha?
+            </Link>
+          }
+        >
           {(controlProps) => (
             <Input
               {...controlProps}
@@ -61,19 +72,14 @@ export function LoginForm(): ReactElement | null {
           )}
         </Field>
 
-        {serverError ? <FormError error={serverError} /> : null}
-
         <Button type="submit" size="lg" isLoading={isSubmitting} className="w-full">
           Entrar
         </Button>
+
+        {serverError ? <FormError error={serverError} /> : null}
       </form>
 
-      <p className="text-center text-[15px] text-muted">
-        Ainda não tem conta?{' '}
-        <Link href="/cadastro" className="font-semibold text-primary hover:underline">
-          Criar conta de aluno
-        </Link>
-      </p>
+      <AuthFooterLink prompt="Ainda não tem conta?" href="/cadastro" label="Criar conta de aluno" />
     </>
   );
 }

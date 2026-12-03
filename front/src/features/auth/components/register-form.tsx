@@ -1,12 +1,14 @@
 'use client';
 
 import { Lock, Mail, User } from 'lucide-react';
-import Link from 'next/link';
 import type { ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { AuthFooterLink } from './auth-footer-link';
+import { AuthHeading } from './auth-heading';
 import { FormError } from './form-error';
+import { PasswordStrengthMeter } from './password-strength-meter';
 import { useRegister } from '../hooks/use-register';
 import { useRedirectIfSignedIn } from '../hooks/use-redirect-if-signed-in';
 
@@ -15,6 +17,7 @@ export function RegisterForm(): ReactElement | null {
   const { form, onSubmit, serverError, isSubmitting } = useRegister();
   const {
     register,
+    watch,
     formState: { errors },
   } = form;
 
@@ -22,12 +25,10 @@ export function RegisterForm(): ReactElement | null {
 
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <h1 className="text-[26px] font-semibold tracking-[-0.8px] text-foreground">
-          Criar conta de aluno
-        </h1>
-        <p className="text-base text-muted">Depois do cadastro você escolhe seu plano.</p>
-      </div>
+      <AuthHeading
+        title="Criar conta de aluno"
+        subtitle="Depois do cadastro você escolhe seu plano."
+      />
 
       <form
         onSubmit={onSubmit}
@@ -72,20 +73,16 @@ export function RegisterForm(): ReactElement | null {
             />
           )}
         </Field>
-
-        {serverError ? <FormError error={serverError} /> : null}
+        <PasswordStrengthMeter password={watch('password')} />
 
         <Button type="submit" size="lg" isLoading={isSubmitting} className="w-full">
           Criar conta
         </Button>
+
+        {serverError ? <FormError error={serverError} /> : null}
       </form>
 
-      <p className="text-center text-[15px] text-muted">
-        Já tem conta?{' '}
-        <Link href="/login" className="font-semibold text-primary hover:underline">
-          Entrar
-        </Link>
-      </p>
+      <AuthFooterLink prompt="Já tem conta?" href="/login" label="Entrar" />
     </>
   );
 }

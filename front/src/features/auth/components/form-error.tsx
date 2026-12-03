@@ -6,7 +6,7 @@ type FormErrorProps = {
   error: AuthFormError;
 };
 
-// Erro da API acima do botão; role="alert" anuncia a falha para leitores de tela.
+// Erro da API abaixo do botão, como no protótipo; role="alert" anuncia a falha para leitores de tela.
 export function FormError({ error }: FormErrorProps): ReactElement {
   return (
     <div
