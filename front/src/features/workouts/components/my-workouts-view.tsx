@@ -1,30 +1,28 @@
 'use client';
 
 import { Dumbbell } from 'lucide-react';
-import Link from 'next/link';
-import { NextAssessmentNote } from '@/features/assessments';
 import type { ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import { LinkButton } from '@/components/ui/link-button';
 import { PageHeader } from '@/components/ui/page-header';
-import { useMyWorkouts } from '../hooks/use-my-workouts';
-import { useTodayCompletions } from '../hooks/use-today-completions';
-import { getCompletedExerciseIds } from '../utils/progress';
+import { useNextAssessmentOn } from '@/features/assessments';
+import { useMyWorkoutsOverview } from '../hooks/use-my-workouts-overview';
+import { summarizeInstructor } from '../utils/instructor-summary';
+import { InstructorBanner } from './instructor-banner';
 import { WorkoutCardsSkeleton } from './workout-cards-skeleton';
 import { WorkoutList } from './workout-list';
 
-const SCHEDULE_LINK_CLASSES =
-  'inline-flex h-10 items-center justify-center rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90';
-
-// Lista de fichas do aluno, com o progresso de hoje de cada uma.
+// Lista de fichas do aluno: quem é o instrutor e, em cada ficha, a última vez que foi feita.
 export function MyWorkoutsView(): ReactElement {
-  const workouts = useMyWorkouts();
-  const completions = useTodayCompletions();
+  const { today, workouts, completions, openSession } = useMyWorkoutsOverview();
+  const nextAssessmentOn = useNextAssessmentOn();
   const error = workouts.error ?? completions.error;
-  const isLoading = workouts.isLoading || completions.isLoading;
+  const isLoading =
+    today === null || workouts.isLoading || completions.isLoading || openSession.isLoading;
   const list = workouts.data ?? [];
-  const completedIds = getCompletedExerciseIds(completions.data ?? []);
+  const instructor = summarizeInstructor(list);
 
   const reloadAll = (): void => {
     workouts.reload();
@@ -33,13 +31,10 @@ export function MyWorkoutsView(): ReactElement {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <PageHeader
-          title="Meus treinos"
-          subtitle="Fichas montadas pelo seu instrutor. Toque em uma para começar."
-        />
-        <NextAssessmentNote />
-      </div>
+      <PageHeader
+        title="Meus treinos"
+        subtitle="Fichas montadas pelo seu instrutor. Toque em uma para começar."
+      />
       {error !== undefined ? (
         <Card>
           <ErrorState message="Não foi possível carregar suas fichas" onRetry={reloadAll} />
@@ -53,15 +48,25 @@ export function MyWorkoutsView(): ReactElement {
             title="Nenhuma ficha ainda"
             description="Seu instrutor ainda não montou uma ficha para você. Enquanto isso, veja as aulas da academia."
             action={
-              <Link href="/aulas" className={SCHEDULE_LINK_CLASSES}>
+              <LinkButton href="/aulas" variant="primary">
                 Ver aulas
-              </Link>
+              </LinkButton>
             }
           />
         </Card>
       ) : null}
-      {error === undefined && !isLoading && list.length > 0 ? (
-        <WorkoutList workouts={list} completedIds={completedIds} />
+      {error === undefined && !isLoading && today !== null && list.length > 0 ? (
+        <>
+          {instructor === undefined ? null : (
+            <InstructorBanner {...instructor} nextAssessmentOn={nextAssessmentOn} />
+          )}
+          <WorkoutList
+            workouts={list}
+            completions={completions.data ?? []}
+            today={today}
+            openWorkoutId={openSession.data?.workoutId ?? null}
+          />
+        </>
       ) : null}
     </div>
   );

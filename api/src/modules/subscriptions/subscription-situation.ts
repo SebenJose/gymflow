@@ -20,6 +20,15 @@ export enum SubscriptionSituation {
 export const OVERDUE_TOLERANCE_DAYS = 30;
 
 /** Datas de corte da regra: vencida antes de `today` atrasa; antes de `overdueBefore`, inadimple. */
+// "Canceladas (30d)" do resumo do admin.
+const RECENT_CANCELLATION_DAYS = 30;
+const MS_PER_DAY = 86_400_000;
+
+/** Instante a partir do qual um cancelamento ainda conta como recente. */
+export function recentCancellationCutoff(now: Date): Date {
+  return new Date(now.getTime() - RECENT_CANCELLATION_DAYS * MS_PER_DAY);
+}
+
 export type BillingCutoffs = { today: string; overdueBefore: string };
 
 export function billingCutoffs(today: string): BillingCutoffs {
