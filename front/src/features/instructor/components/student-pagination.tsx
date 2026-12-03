@@ -11,7 +11,7 @@ type StudentPaginationProps = {
 
 const PAGE_BUTTON =
   'flex size-8 cursor-pointer items-center justify-center rounded-lg border text-[13px] font-semibold tabular-nums focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40';
-const IDLE = 'border-border text-foreground hover:bg-surface-2';
+const IDLE = 'border-border text-foreground enabled:hover:bg-surface-2';
 
 export function StudentPagination({ page, onChange }: StudentPaginationProps): ReactElement {
   const pages = Array.from({ length: page.pageCount }, (_, index) => index + 1);

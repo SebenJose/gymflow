@@ -24,7 +24,7 @@ const VALUE_CLASSES = {
 
 export function StudentFrequency({ days, isAlert }: StudentFrequencyProps): ReactElement {
   return (
-    <div className="flex w-[200px] items-center gap-2.5">
+    <div className="flex w-40 items-center gap-2.5 xl:w-[200px]">
       {/* A barra usa a escala de 20 dias e só ilustra; o leitor de tela lê o número com a janela. */}
       <progress
         aria-hidden="true"
