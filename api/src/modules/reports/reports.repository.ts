@@ -140,13 +140,16 @@ export class ReportsRepository {
     return byUnit(query, unitId).getMany();
   }
 
-  /** Aulas da janela (todas as unidades: a aula ainda não tem unidade). */
-  findSessions(period: DayRange): Promise<OccupancySession[]> {
+  /** Aulas da janela, da unidade pedida ou de todas. */
+  findSessions(unitId: string | undefined, period: DayRange): Promise<OccupancySession[]> {
     const query = this.dataSource
       .getRepository(GymClass)
       .createQueryBuilder('gymClass')
       .select(['gymClass.id', 'gymClass.name', 'gymClass.startsAt'])
       .addSelect(['gymClass.capacity', 'gymClass.bookedCount']);
+    if (unitId !== undefined) {
+      query.andWhere('gymClass.unitId = :unitId', { unitId });
+    }
     return whereStartsWithin(query, 'gymClass', period).getMany();
   }
 }

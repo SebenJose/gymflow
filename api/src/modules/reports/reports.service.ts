@@ -54,7 +54,7 @@ export class ReportsService {
       this.reportsRepository.countSubscriptions(unitId, cutoffs, month.start),
       this.reportsRepository.sumRevenue(unitId, month),
       this.reportsRepository.findUpcomingInvoices(unitId, today, upcomingWindowEnd(today)),
-      this.reportsRepository.findSessions(occupancyPeriod(today)),
+      this.reportsRepository.findSessions(unitId, occupancyPeriod(today)),
     ]);
     return {
       month: today.slice(0, 7),

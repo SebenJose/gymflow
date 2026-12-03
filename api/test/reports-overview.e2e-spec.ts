@@ -67,9 +67,11 @@ describe('Visão geral do admin (e2e)', () => {
     // Spinning lotado no mesmo horário em 3 dias: gera a dica.
     const classes = app.get(DataSource).getRepository(GymClass);
     const now = Date.now();
+    const unitId = await defaultUnitId(app);
     await classes.save(
       [1, 2, 3].map((daysAgo) => ({
         name: 'Spinning',
+        unitId,
         startsAt: new Date(now - daysAgo * DAY_MS),
         durationMinutes: 45,
         capacity: 10,
@@ -116,7 +118,7 @@ describe('Visão geral do admin (e2e)', () => {
     expect(tip).toMatch(/^Spinning das \d{2}:\d{2} lotou em 3 dos últimos 7 dias/);
   });
 
-  it('filtra matrículas e mensalidades pela unidade', async () => {
+  it('filtra matrículas, mensalidades e aulas pela unidade', async () => {
     const unitId = await defaultUnitId(app);
     const same = await overview(adminToken, `?unitId=${unitId}`).expect(200);
     expect(bodyOf(same).data).toMatchObject({ subscriptions: { active: 3 } });
@@ -127,6 +129,7 @@ describe('Visão geral do admin (e2e)', () => {
       subscriptions: { active: 0, open: 0, overdue: 0, newThisMonth: 0 },
       revenue: { currentMonthCents: 0, previousMonthCents: 0 },
       upcomingInvoices: [],
+      occupancy: { averagePercent: null, modalities: [], tip: null },
     });
   });
 });

@@ -46,7 +46,10 @@ describe('ReportsService', () => {
       nextStart: '2027-01-01',
     });
     expect(repository.findUpcomingInvoices).toHaveBeenCalledWith('u1', '2026-12-03', '2026-12-10');
-    expect(repository.findSessions).toHaveBeenCalledWith({ from: '2026-11-27', to: '2026-12-03' });
+    expect(repository.findSessions).toHaveBeenCalledWith('u1', {
+      from: '2026-11-27',
+      to: '2026-12-03',
+    });
     expect(overview).toMatchObject({ month: '2026-12', subscriptions: counts, revenue });
     expect(overview.upcomingInvoices.map(({ situation }) => situation)).toEqual([
       'overdue',
