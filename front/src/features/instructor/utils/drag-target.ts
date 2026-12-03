@@ -47,3 +47,18 @@ type Point = { clientX: number; clientY: number };
 export function isBeyondTapSlop(point: Point, start: { startX: number; startY: number }): boolean {
   return Math.hypot(point.clientX - start.startX, point.clientY - start.startY) > TAP_SLOP_PX;
 }
+
+// Espera pela troca no DOM. Passado isso a lista mudou por fora: vale o índice do DOM, sem
+// repetir o movimento (o arraste continua).
+const MAX_PENDING_MS = 1000;
+
+// Sem a troca anterior no DOM, medir de novo repetiria o movimento sobre o estado já mudado.
+export function isWaitingForDom(
+  pending: number | undefined,
+  domIndex: number,
+  since: number,
+): boolean {
+  return (
+    pending !== undefined && domIndex !== pending && performance.now() - since < MAX_PENDING_MS
+  );
+}
