@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { getAcademyToday } from '@/lib/academy-time';
+import { CSV_MIME_TYPE } from '@/lib/csv';
 import { downloadTextFile } from '@/lib/download';
 import type { Student } from '../schemas/student-schema';
 import { paginate, type Page } from '../utils/pagination';
@@ -14,7 +15,6 @@ import {
 import { toStudentsCsv } from '../utils/students-csv';
 
 export const STUDENTS_PAGE_SIZE = 10;
-const CSV_MIME_TYPE = 'text/csv;charset=utf-8';
 
 export type UseStudentListResult = {
   today: string;

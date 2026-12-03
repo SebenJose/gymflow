@@ -13,7 +13,7 @@ export type UseOverviewResult = {
 
 // Cada bloco carrega sozinho: a falha de um não derruba os outros.
 function loadSubscriptions(): Promise<AdminSubscription[]> {
-  return listSubscriptions('all');
+  return listSubscriptions();
 }
 
 function loadRecentClasses(): Promise<OverviewClass[]> {
