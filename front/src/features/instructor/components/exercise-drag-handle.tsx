@@ -46,20 +46,7 @@ export function ExerciseDragHandle({
     if (returnFocus) triggerRef.current?.focus();
   };
 
-  const items: ActionMenuItem[] = [
-    {
-      label: 'Mover para cima',
-      icon: ArrowUp,
-      disabled: index === 0,
-      onSelect: () => onMove(index - 1),
-    },
-    {
-      label: 'Mover para baixo',
-      icon: ArrowDown,
-      disabled: index === count - 1,
-      onSelect: () => onMove(index + 1),
-    },
-  ];
+  const items = moveMenuItems(index, count, onMove);
 
   return (
     <div className="relative">
@@ -108,4 +95,25 @@ export function ExerciseDragHandle({
       ) : null}
     </div>
   );
+}
+
+function moveMenuItems(
+  index: number,
+  count: number,
+  onMove: (to: number) => void,
+): ActionMenuItem[] {
+  return [
+    {
+      label: 'Mover para cima',
+      icon: ArrowUp,
+      disabled: index === 0,
+      onSelect: () => onMove(index - 1),
+    },
+    {
+      label: 'Mover para baixo',
+      icon: ArrowDown,
+      disabled: index === count - 1,
+      onSelect: () => onMove(index + 1),
+    },
+  ];
 }
