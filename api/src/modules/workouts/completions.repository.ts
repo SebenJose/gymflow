@@ -25,6 +25,7 @@ export class CompletionsRepository {
     private readonly repository: Repository<ExerciseCompletion>,
   ) {}
 
+  /** Grava a conclusão e as séries juntas (cascade), numa única transação. */
   create(data: NewExerciseCompletion): Promise<ExerciseCompletion> {
     return this.repository.save(this.repository.create(data));
   }
@@ -47,6 +48,10 @@ export class CompletionsRepository {
     } else if (filter.to !== undefined) {
       where.completedOn = LessThanOrEqual(filter.to);
     }
-    return this.repository.find({ where, order: { completedAt: 'DESC' } });
+    return this.repository.find({
+      where,
+      relations: { completedSets: true },
+      order: { completedAt: 'DESC', completedSets: { setNumber: 'ASC' } },
+    });
   }
 }

@@ -20,6 +20,8 @@ export const SEED_WORKOUTS: readonly {
   exercises: readonly SeedExercise[];
   /** Exercícios (por posição) concluídos em cada um dos dias anteriores a hoje. */
   completedDaysAgo: readonly { daysAgo: number; positions: readonly number[] }[];
+  /** Comentário do aluno ao concluir o exercício da posição indicada. */
+  completionNotes?: Readonly<Record<number, string>>;
 }[] = [
   {
     student: 'ana',
@@ -35,6 +37,7 @@ export const SEED_WORKOUTS: readonly {
       { name: 'Desenvolvimento com halteres', sets: 3, reps: 12, loadKg: 8, restSeconds: 60 },
       { name: 'Prancha (segundos)', sets: 3, reps: 40 },
     ],
+    completionNotes: { 1: 'Carga leve, dá para subir na próxima.' },
     completedDaysAgo: [
       { daysAgo: 2, positions: [0, 1, 2, 3] },
       { daysAgo: 4, positions: [0, 1] },
