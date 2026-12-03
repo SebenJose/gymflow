@@ -1,13 +1,14 @@
 import { UserRole } from '../../common/types/user-role.js';
 import { PlanStatus } from '../../modules/plans/plan-status.js';
 import { SubscriptionStatus } from '../../modules/subscriptions/subscription-status.js';
+import type { SeedUnitKey } from './seed-units.js';
 
 /** Senha de todos os usuários de exemplo (documentada no README). */
 export const SEED_PASSWORD = 'gymflow123';
 
 /**
  * Telefones só com dígitos e CPFs com dígitos verificadores válidos (fictícios): contratar plano
- * vai exigir CPF no perfil, então todos os alunos já têm um. Ana e Bruno têm meta mensal de treinos
+ * exige CPF no perfil, então todos os alunos já têm um. Ana e Bruno têm meta mensal de treinos
  * para o Histórico mostrar o progresso.
  */
 export const SEED_USERS = [
@@ -148,12 +149,14 @@ export type SeedPlanKey = (typeof SEED_PLANS)[number]['key'];
 export const SEED_SUBSCRIPTIONS: readonly {
   student: SeedUserKey;
   plan: SeedPlanKey;
+  unit: SeedUnitKey;
   status: SubscriptionStatus;
   startedDaysAgo: number;
   paidInvoices: number;
 }[] = [
   {
     student: 'ana',
+    unit: 'main',
     plan: 'anual',
     status: SubscriptionStatus.Active,
     startedDaysAgo: 65,
@@ -162,6 +165,7 @@ export const SEED_SUBSCRIPTIONS: readonly {
   // A segunda mensalidade já venceu e segue pendente: aparece como atrasada.
   {
     student: 'bruno',
+    unit: 'downtown',
     plan: 'trimestral',
     status: SubscriptionStatus.Active,
     startedDaysAgo: 40,
@@ -169,6 +173,7 @@ export const SEED_SUBSCRIPTIONS: readonly {
   },
   {
     student: 'carol',
+    unit: 'main',
     plan: 'mensal',
     status: SubscriptionStatus.Suspended,
     startedDaysAgo: 10,

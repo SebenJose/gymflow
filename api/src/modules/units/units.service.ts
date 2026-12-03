@@ -44,6 +44,22 @@ export class UnitsService {
     return unit;
   }
 
+  /**
+   * Unidade em que algo novo (matrícula, aula) vai acontecer: a informada, se estiver ativa, ou a
+   * padrão quando nenhuma é informada.
+   */
+  async findActiveOrDefault(user: AuthUser, id: string | undefined): Promise<Unit> {
+    const unit =
+      id === undefined ? await this.unitsRepository.findDefault() : await this.findOne(user, id);
+    if (unit === null) {
+      throw new NotFoundException(UNIT_NOT_FOUND_MESSAGE);
+    }
+    if (!unit.isActive) {
+      throw new BadRequestException(INACTIVE_UNIT_MESSAGE);
+    }
+    return unit;
+  }
+
   create(dto: CreateUnitDto): Promise<Unit> {
     return this.withConstraints(() =>
       this.unitsRepository.create({ name: dto.name, address: dto.address }),

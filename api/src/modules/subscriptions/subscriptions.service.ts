@@ -1,9 +1,17 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Clock } from '../../common/clock/clock.js';
 import { isUniqueViolation } from '../../common/database/postgres-errors.js';
 import type { AuthUser } from '../../common/types/auth-user.type.js';
 import { UserRole } from '../../common/types/user-role.js';
 import { PlansService } from '../plans/plans.service.js';
+import { INACTIVE_UNIT_MESSAGE } from '../units/unit-messages.js';
+import { UnitsService } from '../units/units.service.js';
+import { UsersService } from '../users/users.service.js';
 import { buildBillingSchedule } from './billing-schedule.js';
 import type { Invoice } from './entities/invoice.entity.js';
 import type { Subscription } from './entities/subscription.entity.js';
@@ -15,27 +23,41 @@ const INVOICE_NOT_FOUND = 'Mensalidade não encontrada';
 const ALREADY_SUBSCRIBED = 'O aluno já possui uma matrícula ativa ou suspensa';
 const CANCELLED_IS_FINAL = 'Matrícula cancelada não pode mudar de situação';
 const ONLY_PENDING_CAN_BE_PAID = 'Somente mensalidades pendentes podem ser pagas';
+const CPF_REQUIRED = 'Cadastre seu CPF antes de contratar um plano';
+
+export type NewEnrollment = { planId: string; unitId?: string | undefined };
 
 @Injectable()
 export class SubscriptionsService {
   constructor(
     private readonly subscriptionsRepository: SubscriptionsRepository,
     private readonly plansService: PlansService,
+    private readonly unitsService: UnitsService,
+    private readonly usersService: UsersService,
     private readonly clock: Clock,
   ) {}
 
-  /** Contrata um plano ativo: cria a matrícula e todas as mensalidades da vigência. */
-  async subscribe(student: AuthUser, planId: string): Promise<Subscription> {
-    // Para o aluno, plano desativado é tratado como inexistente (404).
+  /**
+   * Contrata um plano ativo numa unidade ativa (a padrão, se nenhuma for informada): cria a
+   * matrícula e todas as mensalidades da vigência. Exige o CPF no cadastro do aluno.
+   */
+  async subscribe(student: AuthUser, { planId, unitId }: NewEnrollment): Promise<Subscription> {
+    const account = await this.usersService.findById(student.id);
+    if (account.cpf === null) {
+      throw new BadRequestException(CPF_REQUIRED);
+    }
+    // Para o aluno, plano e unidade desativados são tratados como inexistentes (404).
     const plan = await this.plansService.findOne(student, planId);
+    const unit = await this.unitsService.findActiveOrDefault(student, unitId);
     const schedule = buildBillingSchedule(this.clock.today(), plan.durationMonths);
 
-    let id: string;
+    let id: string | null;
     try {
       id = await this.subscriptionsRepository.createWithInvoices(
         {
           studentId: student.id,
           planId: plan.id,
+          unitId: unit.id,
           status: SubscriptionStatus.Active,
           startDate: schedule.startDate,
           endDate: schedule.endDate,
@@ -45,6 +67,10 @@ export class SubscriptionsService {
       );
     } catch (error) {
       throw isUniqueViolation(error) ? new ConflictException(ALREADY_SUBSCRIBED) : error;
+    }
+    if (id === null) {
+      // A unidade foi desativada entre a consulta e a gravação.
+      throw new BadRequestException(INACTIVE_UNIT_MESSAGE);
     }
     return this.getById(id);
   }

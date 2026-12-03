@@ -11,6 +11,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { Plan } from '../../plans/entities/plan.entity.js';
+import { Unit } from '../../units/entities/unit.entity.js';
 import { User } from '../../users/entities/user.entity.js';
 import { SubscriptionStatus } from '../subscription-status.js';
 import { Invoice } from './invoice.entity.js';
@@ -21,6 +22,7 @@ import { Invoice } from './invoice.entity.js';
  * mesmo com duas contratações simultâneas.
  */
 @Entity('subscriptions')
+@Index('idx_subscriptions_unit', ['unitId'])
 @Index('uq_subscriptions_open_per_student', ['studentId'], {
   unique: true,
   where: `"status" IN ('active', 'suspended')`,
@@ -43,6 +45,14 @@ export class Subscription {
   @ManyToOne(() => Plan, { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'plan_id' })
   plan: Relation<Plan>;
+
+  @Column({ name: 'unit_id', type: 'uuid' })
+  unitId: string;
+
+  /** RESTRICT: unidade com matrícula não pode ser apagada, só desativada. */
+  @ManyToOne(() => Unit, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'unit_id', foreignKeyConstraintName: 'fk_subscriptions_unit' })
+  unit: Relation<Unit>;
 
   @Column({ type: 'enum', enum: SubscriptionStatus, enumName: 'subscription_status' })
   status: SubscriptionStatus;
@@ -69,5 +79,5 @@ export class Subscription {
 
 export type NewSubscription = Pick<
   Subscription,
-  'studentId' | 'planId' | 'status' | 'startDate' | 'endDate' | 'monthlyPriceCents'
+  'studentId' | 'planId' | 'unitId' | 'status' | 'startDate' | 'endDate' | 'monthlyPriceCents'
 >;

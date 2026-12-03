@@ -27,6 +27,7 @@ describe('UnitsService', () => {
     findAll: vi.fn<UnitsRepository['findAll']>(),
     findById: vi.fn<UnitsRepository['findById']>(),
     findByIds: vi.fn<UnitsRepository['findByIds']>(),
+    findDefault: vi.fn<UnitsRepository['findDefault']>(),
     create: vi.fn<UnitsRepository['create']>(),
     update: vi.fn<UnitsRepository['update']>(),
     delete: vi.fn<UnitsRepository['delete']>(),
@@ -79,6 +80,49 @@ describe('UnitsService', () => {
       repository.findById.mockResolvedValue(inactiveUnit);
 
       await expect(service.findOne(admin, 'u3')).resolves.toBe(inactiveUnit);
+    });
+  });
+
+  describe('findActiveOrDefault', () => {
+    it('usa a unidade padrão quando nenhuma é informada', async () => {
+      repository.findDefault.mockResolvedValue(defaultUnit);
+
+      await expect(service.findActiveOrDefault(student, undefined)).resolves.toBe(defaultUnit);
+      expect(repository.findById).not.toHaveBeenCalled();
+    });
+
+    it('usa a unidade informada quando está ativa', async () => {
+      repository.findById.mockResolvedValue(activeUnit);
+
+      await expect(service.findActiveOrDefault(student, 'u2')).resolves.toBe(activeUnit);
+    });
+
+    it('lança 404 para unidade inexistente ou desativada, para quem não é admin', async () => {
+      repository.findById.mockResolvedValueOnce(null);
+      repository.findById.mockResolvedValueOnce(inactiveUnit);
+
+      await expect(service.findActiveOrDefault(student, 'x')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      await expect(service.findActiveOrDefault(student, 'u3')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    });
+
+    it('lança 400 ao admin para unidade desativada', async () => {
+      repository.findById.mockResolvedValue(inactiveUnit);
+
+      await expect(service.findActiveOrDefault(admin, 'u3')).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
+
+    it('lança 404 se não houver unidade padrão', async () => {
+      repository.findDefault.mockResolvedValue(null);
+
+      await expect(service.findActiveOrDefault(student, undefined)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
     });
   });
 

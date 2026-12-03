@@ -14,5 +14,6 @@ import { UnitsService } from './units.service.js';
   imports: [TypeOrmModule.forFeature([Unit, InstructorUnit]), UsersModule],
   controllers: [UnitsController, InstructorUnitsController],
   providers: [UnitsService, UnitsRepository, InstructorUnitsService, InstructorUnitsRepository],
+  exports: [UnitsService],
 })
 export class UnitsModule {}
