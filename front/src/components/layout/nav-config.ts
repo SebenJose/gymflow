@@ -14,35 +14,73 @@ import {
 import { USER_ROLES, type UserRole } from '@/lib/roles';
 
 export type NavItem = {
+  // Sidebar e, quando não há tabLabel, a barra inferior.
   label: string;
+  // Rótulo curto só da barra inferior (protótipo: "Treinos" na barra, "Meus treinos" no menu).
+  tabLabel?: string;
+  // Folha do breadcrumb e título do cabeçalho mobile.
+  title: string;
   href: string;
   icon: LucideIcon;
+  // Rotas filhas que mantêm o item ativo sem estar sob o href (ex.: /instrutor/fichas para "Alunos").
+  extraPrefixes?: readonly string[];
+  // Só aluno: Início, Meus treinos, Aulas, Histórico e Perfil.
+  inBottomBar?: boolean;
 };
 
 export const LOGIN_PATH = '/login';
-export const FORBIDDEN_PATH = '/sem-permissao';
 
 export const NAV_ITEMS: Record<UserRole, readonly NavItem[]> = {
   student: [
-    { label: 'Início', href: '/inicio', icon: House },
-    { label: 'Planos', href: '/planos', icon: CreditCard },
-    { label: 'Meus treinos', href: '/treinos', icon: Dumbbell },
-    { label: 'Aulas', href: '/aulas', icon: CalendarDays },
-    { label: 'Histórico', href: '/historico', icon: ChartColumn },
-    { label: 'Perfil', href: '/perfil', icon: User },
+    { label: 'Início', title: 'Início', href: '/inicio', icon: House, inBottomBar: true },
+    { label: 'Planos', title: 'Planos', href: '/planos', icon: CreditCard },
+    {
+      label: 'Meus treinos',
+      tabLabel: 'Treinos',
+      title: 'Meus treinos',
+      href: '/treinos',
+      icon: Dumbbell,
+      inBottomBar: true,
+    },
+    {
+      label: 'Aulas',
+      title: 'Aulas coletivas',
+      href: '/aulas',
+      icon: CalendarDays,
+      inBottomBar: true,
+    },
+    {
+      label: 'Histórico',
+      title: 'Histórico',
+      href: '/historico',
+      icon: ChartColumn,
+      inBottomBar: true,
+    },
+    { label: 'Perfil', title: 'Perfil', href: '/perfil', icon: User, inBottomBar: true },
   ],
   instructor: [
-    { label: 'Alunos', href: '/instrutor/alunos', icon: Users },
-    { label: 'Aulas', href: '/equipe/aulas', icon: CalendarDays },
-    { label: 'Perfil', href: '/perfil', icon: User },
+    {
+      label: 'Alunos',
+      title: 'Meus alunos',
+      href: '/instrutor/alunos',
+      icon: Users,
+      extraPrefixes: ['/instrutor/fichas'],
+    },
+    { label: 'Aulas', title: 'Gestão de aulas', href: '/equipe/aulas', icon: CalendarDays },
+    { label: 'Perfil', title: 'Perfil', href: '/perfil', icon: User },
   ],
   admin: [
-    { label: 'Visão geral', href: '/admin', icon: LayoutDashboard },
-    { label: 'Planos', href: '/admin/planos', icon: CreditCard },
-    { label: 'Matrículas', href: '/admin/matriculas', icon: IdCard },
-    { label: 'Usuários', href: '/admin/usuarios', icon: UserCog },
-    { label: 'Aulas', href: '/equipe/aulas', icon: CalendarDays },
-    { label: 'Perfil', href: '/perfil', icon: User },
+    { label: 'Visão geral', title: 'Visão geral', href: '/admin', icon: LayoutDashboard },
+    { label: 'Planos', title: 'Gestão de planos', href: '/admin/planos', icon: CreditCard },
+    {
+      label: 'Matrículas',
+      title: 'Matrículas e mensalidades',
+      href: '/admin/matriculas',
+      icon: IdCard,
+    },
+    { label: 'Aulas', title: 'Gestão de aulas', href: '/equipe/aulas', icon: CalendarDays },
+    { label: 'Usuários', title: 'Usuários', href: '/admin/usuarios', icon: UserCog },
+    { label: 'Perfil', title: 'Perfil', href: '/perfil', icon: User },
   ],
 };
 
@@ -66,7 +104,6 @@ const ROUTE_ACCESS: readonly RouteAccess[] = [
   { prefix: '/aulas', roles: STUDENT_ONLY },
   { prefix: '/historico', roles: STUDENT_ONLY },
   { prefix: '/perfil', roles: USER_ROLES },
-  { prefix: FORBIDDEN_PATH, roles: USER_ROLES },
 ];
 
 export function isPathWithin(pathname: string, prefix: string): boolean {
@@ -78,13 +115,17 @@ export function getAllowedRoles(pathname: string): readonly UserRole[] {
   return rule?.roles ?? NO_ROLES;
 }
 
-// Vale o href mais específico: em /admin/planos só "Planos" fica ativo, não "Visão geral".
+// Vale o prefixo mais específico (href ou extraPrefixes): em /admin/planos só "Planos" fica ativo.
 export function findActiveNavItem(
   items: readonly NavItem[],
   pathname: string,
 ): NavItem | undefined {
   return items
-    .filter((item) => isPathWithin(pathname, item.href))
-    .sort((a, b) => b.href.length - a.href.length)
-    .at(0);
+    .flatMap((item) =>
+      [item.href, ...(item.extraPrefixes ?? [])]
+        .filter((prefix) => isPathWithin(pathname, prefix))
+        .map((prefix) => ({ item, length: prefix.length })),
+    )
+    .sort((a, b) => b.length - a.length)
+    .at(0)?.item;
 }

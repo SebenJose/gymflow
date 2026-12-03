@@ -5,7 +5,10 @@ import { X } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/cn';
-import { ROLE_LABEL } from '@/lib/roles';
+import { ROLE_CRUMB_LABEL } from '@/lib/roles';
+import { BottomNav } from './bottom-nav';
+import { MobileHeader } from './mobile-header';
+import { ShellMain } from './shell-main';
 import { findActiveNavItem, getAllowedRoles, NAV_ITEMS } from './nav-config';
 import { Sidebar } from './sidebar';
 import { Topbar } from './topbar';
@@ -34,6 +37,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
   const user = guard.status === 'authorized' ? guard.user : undefined;
   const navItems = user === undefined ? undefined : NAV_ITEMS[user.role];
   const activeItem = navItems === undefined ? undefined : findActiveNavItem(navItems, pathname);
+  const bottomItems = navItems?.filter((item) => item.inBottomBar === true) ?? [];
 
   return (
     <div className="flex min-h-dvh bg-background">
@@ -71,26 +75,23 @@ export function AppShell({ children }: AppShellProps): ReactElement {
         )}
       </aside>
       <div inert={isOpen} className="flex min-w-0 flex-1 flex-col">
-        <Topbar
-          roleLabel={user === undefined ? undefined : ROLE_LABEL[user.role]}
-          pageTitle={activeItem?.label}
+        <MobileHeader
+          title={activeItem?.title}
           isMenuOpen={isOpen}
           menuButtonRef={buttonRef}
           onMenuOpen={open}
         />
-        <main className="flex-1 px-4 py-6 md:px-10 md:py-8">
-          <div className="mx-auto w-full max-w-[1112px]">
-            {user === undefined ? (
-              <div role="status">
-                <span className="sr-only">Carregando</span>
-                <Skeleton className="h-96 w-full" />
-              </div>
-            ) : (
-              children
-            )}
-          </div>
-        </main>
+        <Topbar
+          crumbLabel={user === undefined ? undefined : ROLE_CRUMB_LABEL[user.role]}
+          pageTitle={activeItem?.title}
+        />
+        <ShellMain isReady={user !== undefined} hasBottomNav={bottomItems.length > 0}>
+          {children}
+        </ShellMain>
       </div>
+      {bottomItems.length > 0 ? (
+        <BottomNav items={bottomItems} activeHref={activeItem?.href} />
+      ) : null}
       {isOpen ? (
         <button
           type="button"

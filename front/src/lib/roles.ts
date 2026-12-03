@@ -13,3 +13,10 @@ export const ROLE_LABEL: Record<UserRole, string> = {
   instructor: 'Instrutor',
   admin: 'Administrador',
 };
+
+// Primeiro nível da trilha de navegação (desktop), mais curto que o rótulo do menu do admin.
+export const ROLE_CRUMB_LABEL: Record<UserRole, string> = {
+  student: 'Aluno',
+  instructor: 'Instrutor',
+  admin: 'Admin',
+};
