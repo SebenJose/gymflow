@@ -26,11 +26,7 @@ export function ExerciseDragHandle({
 
   return (
     <>
-      <ScreenReaderMoveButtons
-        index={index}
-        count={count}
-        onMove={(to) => onMove(to, 'screen-reader')}
-      />
+      <ScreenReaderMoveButtons index={index} count={count} onMove={onMove} />
       <button
         type="button"
         data-drag-handle

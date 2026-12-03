@@ -20,13 +20,15 @@ export type UseExerciseListResult = {
 const NAME_INPUT_SELECTOR = 'input[data-exercise-name]';
 // Depois de mover, o foco segue o exercício no mesmo tipo de controle que foi usado.
 const MOVE_FOCUS_SELECTOR = {
-  handle: 'button[data-drag-handle]',
-  'screen-reader': 'button[data-sr-move]',
+  handle: ['button[data-drag-handle]'],
+  // Mesmo sentido do botão usado; na ponta da lista ele some, e o foco vai para o outro.
+  up: ['button[data-sr-move="up"]', 'button[data-sr-move]'],
+  down: ['button[data-sr-move="down"]', 'button[data-sr-move]'],
 } as const;
 
 export type MoveFocus = keyof typeof MOVE_FOCUS_SELECTOR;
 
-type PendingFocus = { index: number; selector: string };
+type PendingFocus = { index: number; selectors: readonly string[] };
 
 // Lista de exercícios: ações do formulário e foco. Depois de adicionar ou remover, o campo de nome
 // da linha certa recebe o foco, para ele não cair no body quando a linha some. Depois de mover,
@@ -40,11 +42,16 @@ export function useExerciseList(exercises: ExerciseFieldArray): UseExerciseListR
     const pending = pendingFocus.current;
     if (pending === undefined) return;
     pendingFocus.current = undefined;
-    listRef.current?.children[pending.index]?.querySelector<HTMLElement>(pending.selector)?.focus();
+    const row = listRef.current?.children[pending.index];
+    // O primeiro dos seletores que existir na linha.
+    const target = pending.selectors
+      .map((selector) => row?.querySelector<HTMLElement>(selector))
+      .find((element) => element !== null && element !== undefined);
+    target?.focus();
   }, [fields]);
 
   const addExercise = (): void => {
-    pendingFocus.current = { index: fields.length, selector: NAME_INPUT_SELECTOR };
+    pendingFocus.current = { index: fields.length, selectors: [NAME_INPUT_SELECTOR] };
     append(createEmptyExercise());
   };
 
@@ -52,13 +59,13 @@ export function useExerciseList(exercises: ExerciseFieldArray): UseExerciseListR
     // Sem a linha removida, a próxima sobe para o índice atual; na última, foca a anterior.
     pendingFocus.current = {
       index: Math.min(index, fields.length - 2),
-      selector: NAME_INPUT_SELECTOR,
+      selectors: [NAME_INPUT_SELECTOR],
     };
     remove(index);
   };
 
   const moveExercise = (from: number, to: number, focus: MoveFocus = 'handle'): void => {
-    pendingFocus.current = { index: to, selector: MOVE_FOCUS_SELECTOR[focus] };
+    pendingFocus.current = { index: to, selectors: MOVE_FOCUS_SELECTOR[focus] };
     move(from, to);
   };
 

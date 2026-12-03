@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 type ScreenReaderMoveButtonsProps = {
   index: number;
   count: number;
-  onMove: (to: number) => void;
+  onMove: (to: number, focus: 'up' | 'down') => void;
 };
 
 // No modo de leitura, o leitor de tela usa as setas para navegar e elas não chegam à alça.
@@ -18,10 +18,10 @@ export function ScreenReaderMoveButtons({
       {index > 0 ? (
         <button
           type="button"
-          data-sr-move
+          data-sr-move="up"
           tabIndex={-1}
           className="sr-only"
-          onClick={() => onMove(index - 1)}
+          onClick={() => onMove(index - 1, 'up')}
         >
           Subir exercício {index + 1}
         </button>
@@ -29,10 +29,10 @@ export function ScreenReaderMoveButtons({
       {index < count - 1 ? (
         <button
           type="button"
-          data-sr-move
+          data-sr-move="down"
           tabIndex={-1}
           className="sr-only"
-          onClick={() => onMove(index + 1)}
+          onClick={() => onMove(index + 1, 'down')}
         >
           Descer exercício {index + 1}
         </button>

@@ -59,6 +59,7 @@ function runDrag(
       return;
     }
     pending = undefined;
+    if (domIndex !== session.current) onIndex(domIndex);
     session.current = domIndex;
     if (lastY !== undefined) {
       const rows = Array.from(list.children, (child) => child.getBoundingClientRect());
@@ -86,6 +87,8 @@ function runDrag(
   };
   function handleEnd(event: globalThis.PointerEvent): void {
     if (event.pointerId !== pointerId) return;
+    // lostpointercapture borbulha: só a perda da captura da própria lista encerra o arraste.
+    if (event.type === 'lostpointercapture' && event.target !== list) return;
     stop();
     onIndex(-1);
   }
@@ -119,6 +122,9 @@ export function useExerciseDrag(
     const row = event.currentTarget.closest('li');
     if (list === null || row === null || event.button !== 0 || stopActive.current) return;
     event.preventDefault();
+    // O preventDefault impede o foco natural; sem isto, um campo focado em outra linha perderia
+    // o foco (e validaria) quando o React movesse a linha dele.
+    event.currentTarget.focus({ preventScroll: true });
     try {
       stopActive.current = runDrag(
         { list, row, pointerId: event.pointerId, current: index },

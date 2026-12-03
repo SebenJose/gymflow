@@ -10,7 +10,10 @@ describe('ScreenReaderMoveButtons', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Subir exercício 2' }));
     fireEvent.click(screen.getByRole('button', { name: 'Descer exercício 2' }));
 
-    expect(onMove.mock.calls).toEqual([[0], [2]]);
+    expect(onMove.mock.calls).toEqual([
+      [0, 'up'],
+      [2, 'down'],
+    ]);
     for (const button of screen.getAllByRole('button')) {
       expect(button.tabIndex).toBe(-1);
     }
