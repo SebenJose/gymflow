@@ -14,6 +14,7 @@ import { AttendanceModule } from './modules/attendance/attendance.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { ClassesModule } from './modules/classes/classes.module.js';
 import { PlansModule } from './modules/plans/plans.module.js';
+import { StudentsModule } from './modules/students/students.module.js';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { WorkoutsModule } from './modules/workouts/workouts.module.js';
@@ -45,6 +46,7 @@ import { WorkoutsModule } from './modules/workouts/workouts.module.js';
     ClassesModule,
     AssessmentsModule,
     AttendanceModule,
+    StudentsModule,
   ],
   controllers: [AppController],
   providers: [
