@@ -94,6 +94,7 @@ Ordem sugerida dentro de cada trilha: tarefas que não esperam API nova primeiro
 - **B1:** a matrícula ganhou unidade (`unitId`, FK com RESTRICT; as que já existiam foram para a unidade padrão). `POST /subscriptions` aceita `unitId` opcional (sem ele, vale a padrão) e responde 400 "Cadastre seu CPF antes de contratar um plano" a quem não tem CPF. `GET /subscriptions` filtra por `planId`, `unitId` e `search` (nome, e-mail ou começo do CPF, com ou sem máscara). A resposta traz `unit` e o `cpf` do aluno.
 - **B1:** a unidade fica travada para leitura durante a contratação, então desativá-la no meio não deixa entrar matrícula em unidade inativa.
 - **B1:** o protótipo da tela 15 pede contagens, abas Pendentes/Inadimplentes, paginação e CSV, que não cabem na B1: viraram a B1b.
+- ❓ **Pendência — merge da #114 (B1):** a PR está pronta e com o CI verde, mas não entra na `main` até decidirmos o CPF. Contratar plano passa a exigir CPF, e o app ainda não tem onde o aluno informá-lo; com a #114 na `main`, aluno recém-cadastrado não contrata plano pelo app. Opções: (1) mergear e priorizar o Perfil com CPF (C7, José); (2) PR pequena no front pedindo o CPF na contratação (B5, Fernando); (3) segurar a #114 até a C7 entrar. Decidir com José; a B2 e a B4 dependem da #114.
 
 ## Pontos de conflito e combinados
 
