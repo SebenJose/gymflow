@@ -1,5 +1,11 @@
-export type { Completion, Exercise, Workout } from './schemas/workout-schema';
-export { exerciseSchema, workoutListSchema, workoutSchema } from './schemas/workout-schema';
+export type { Completion, Exercise, Workout, WorkoutGoal } from './schemas/workout-schema';
+export {
+  exerciseSchema,
+  workoutGoalSchema,
+  workoutListSchema,
+  workoutSchema,
+} from './schemas/workout-schema';
+export { formatWorkoutTitle, WORKOUT_GOAL_LABELS } from './utils/workout-goal';
 export { getWorkout } from './services/workouts-service';
 export { ProgressBar } from './components/progress-bar';
 export { getCompletedExerciseIds, getWorkoutProgress } from './utils/progress';

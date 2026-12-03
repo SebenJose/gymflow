@@ -6,10 +6,12 @@ Fora do escopo, por decisão: depoimento fictício na landing e páginas de Term
 
 ## 1. Em revisão (PR aberta)
 
-| PR  | Branch                     | Assunto                                                                   |
-| --- | -------------------------- | ------------------------------------------------------------------------- |
-| #84 | `feat/front-page-header`   | F0-T0 · `PageHeader` e títulos de 24 px                                   |
-| #85 | `feat/api-recuperar-senha` | P2 · recuperar senha por e-mail (Mailpit) e encerrar sessões ao redefinir |
+| PR  | Branch                          | Assunto                                                                   |
+| --- | ------------------------------- | ------------------------------------------------------------------------- |
+| #84 | `feat/front-page-header`        | F0-T0 · `PageHeader` e títulos de 24 px                                   |
+| #85 | `feat/api-recuperar-senha`      | P2 · recuperar senha por e-mail (Mailpit) e encerrar sessões ao redefinir |
+| #87 | `feat/api-prazo-cancelamento`   | P3 · cancelar reserva até 2h antes (API)                                  |
+| #88 | `feat/front-prazo-cancelamento` | P3 · cancelar reserva até 2h antes (tela de aulas; depende da #87)        |
 
 ## 2. Começadas, sem commit (worktrees locais em `.claude/worktrees/`)
 
@@ -30,7 +32,6 @@ Cada PR tem uma migration própria, gerada num banco temporário e conferida com
 | A2   | P8a · séries por exercício e nota do aluno                       | `feat/api-series-e-notas`     | —                          |
 | A3   | P9 · sessão de treino (iniciar, pausar, finalizar, duração)      | `feat/api-sessao-treino`      | P8a                        |
 | A3   | P12 · foto de perfil                                             | `feat/api-foto-perfil`        | P1                         |
-| A3   | P3 · cancelar reserva até 2h antes                               | `feat/api-prazo-cancelamento` | —                          |
 | A4   | P6a · matrícula na unidade e busca por CPF                       | `feat/api-matricula-unidade`  | P4a, P1                    |
 | A4   | P10 · planos: status rascunho, benefícios, "Mais popular"        | `feat/api-planos-beneficios`  | —                          |
 | A4   | P11 · avaliações físicas                                         | `feat/api-avaliacoes`         | —                          |

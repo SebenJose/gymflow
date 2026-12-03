@@ -86,6 +86,36 @@ export class WorkoutsRepository {
     });
   }
 
+  /**
+   * Grava a nova ordem com a ficha travada, para não disputar com uma inclusão ou remoção
+   * simultânea: `ensureSameExercises` recebe os ids atuais já sob o lock e lança para desfazer a
+   * transação. Retorna se a ficha existia.
+   */
+  reorderExercises(
+    workoutId: string,
+    exerciseIds: readonly string[],
+    ensureSameExercises: (currentIds: string[]) => void,
+  ): Promise<boolean> {
+    return this.dataSource.transaction(async (manager) => {
+      const workout = await manager.findOne(Workout, {
+        where: { id: workoutId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (workout === null) {
+        return false;
+      }
+      const current = await manager.find(WorkoutExercise, {
+        where: { workoutId },
+        select: { id: true },
+      });
+      ensureSameExercises(current.map((exercise) => exercise.id));
+      for (const [position, id] of exerciseIds.entries()) {
+        await manager.update(WorkoutExercise, { id, workoutId }, { position });
+      }
+      return true;
+    });
+  }
+
   /** Retorna `null` se o exercício não existir nessa ficha. */
   async updateExercise(
     workoutId: string,

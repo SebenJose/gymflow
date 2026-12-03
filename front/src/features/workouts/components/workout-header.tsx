@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card';
 import { formatDate } from '@/lib/format';
 import type { Workout } from '../schemas/workout-schema';
 import type { ProgressSummary } from '../utils/progress';
+import { formatWorkoutPlan, formatWorkoutTitle } from '../utils/workout-goal';
 import { WorkoutProgress } from './workout-progress';
 
 type WorkoutHeaderProps = {
@@ -29,6 +30,7 @@ export function WorkoutHeader({ workout, progress }: WorkoutHeaderProps): ReactE
   const exerciseCount = workout.exercises.length;
   const meta = [
     `${exerciseCount} ${exerciseCount === 1 ? 'exercício' : 'exercícios'}`,
+    formatWorkoutPlan(workout),
     workout.instructor === null ? null : `montado por ${workout.instructor.name}`,
     `atualizado em ${formatDate(workout.updatedAt)}`,
   ];
@@ -49,7 +51,7 @@ export function WorkoutHeader({ workout, progress }: WorkoutHeaderProps): ReactE
             tabIndex={-1}
             className="text-xl font-semibold text-foreground md:text-[28px]"
           >
-            {workout.name}
+            {formatWorkoutTitle(workout)}
           </h1>
           <p className="text-sm text-muted">{meta.filter((part) => part !== null).join(' · ')}</p>
           {workout.notes === null ? null : <p className="text-sm text-muted">{workout.notes}</p>}

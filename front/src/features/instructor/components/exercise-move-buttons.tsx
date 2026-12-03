@@ -9,7 +9,6 @@ type ExerciseMoveButtonsProps = {
   onMove: (direction: MoveDirection) => void;
 };
 
-// Reordenação só na criação: a API define a posição de exercícios já salvos.
 export function ExerciseMoveButtons({
   index,
   count,

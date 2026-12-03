@@ -18,6 +18,9 @@ export async function seedWorkouts(context: SeedContext): Promise<void> {
         instructorId: pick(users, seed.instructor).id,
         name: seed.name,
         notes: seed.notes ?? null,
+        focus: seed.focus,
+        goal: seed.goal,
+        weeklyFrequency: seed.weeklyFrequency,
       }),
     );
     const exercises = await manager.save(

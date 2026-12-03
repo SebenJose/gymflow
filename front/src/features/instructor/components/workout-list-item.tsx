@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { LinkButton } from '@/components/ui/link-button';
 import type { Workout } from '@/features/workouts';
 import { formatDate } from '@/lib/format';
+import { formatWorkoutTitle } from '@/features/workouts';
 
 type WorkoutListItemProps = {
   workout: Workout;
@@ -17,7 +18,9 @@ export function WorkoutListItem({ workout, onDelete }: WorkoutListItemProps): Re
   return (
     <li className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
       <div className="flex min-w-0 flex-col gap-1">
-        <h2 className="text-base font-semibold break-words text-foreground">{workout.name}</h2>
+        <h2 className="text-base font-semibold break-words text-foreground">
+          {formatWorkoutTitle(workout)}
+        </h2>
         <p className="text-sm text-muted">
           {exerciseCount} {exerciseLabel} · Atualizada em {formatDate(workout.updatedAt)}
         </p>
