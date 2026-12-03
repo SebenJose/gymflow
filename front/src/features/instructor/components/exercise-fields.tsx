@@ -52,7 +52,7 @@ export function ExerciseFields({ exercises }: ExerciseFieldsProps): ReactElement
             reorder={{
               isDragging: drag.draggingIndex === index,
               onDragStart: (event) => drag.startDrag(event, index),
-              onMove: (to) => moveExercise(index, to),
+              onMove: (to, focus) => moveExercise(index, to, focus),
             }}
           />
         ))}

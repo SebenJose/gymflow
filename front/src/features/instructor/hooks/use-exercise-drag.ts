@@ -14,8 +14,9 @@ type MoveRow = (from: number, to: number) => void;
 // (no toque a alça bloqueia a rolagem do navegador).
 const EDGE_PX = 64;
 const SCROLL_STEP_PX = 12;
-// Quadros de espera pela troca no DOM; passado isso, o arraste termina onde está.
-const MAX_PENDING_FRAMES = 10;
+// Espera pela troca no DOM. Passado isso a lista mudou por fora: vale o índice do DOM, sem
+// repetir o movimento (o arraste continua).
+const MAX_PENDING_MS = 1000;
 
 function edgeScrollDelta(clientY: number): number {
   if (clientY < EDGE_PX) return -SCROLL_STEP_PX;
@@ -37,7 +38,7 @@ function runDrag(
   let lastY: number | undefined;
   let frame = 0;
   let pending: number | undefined;
-  let waited = 0;
+  let pendingSince = 0;
 
   const step = (): void => {
     // O índice vem do DOM a cada quadro: outra linha pode ser removida no meio do arraste.
@@ -48,18 +49,16 @@ function runDrag(
       return;
     }
     // Espera a troca anterior aparecer no DOM antes de medir de novo.
-    if (pending !== undefined && domIndex !== pending) {
-      // Sem a troca no DOM, medir de novo repetiria o movimento sobre o estado já mudado.
-      if (waited++ < MAX_PENDING_FRAMES) {
-        frame = requestAnimationFrame(step);
-        return;
-      }
-      stop();
-      onIndex(-1);
+    // Sem a troca no DOM, medir de novo repetiria o movimento sobre o estado já mudado.
+    if (
+      pending !== undefined &&
+      domIndex !== pending &&
+      performance.now() - pendingSince < MAX_PENDING_MS
+    ) {
+      frame = requestAnimationFrame(step);
       return;
     }
     pending = undefined;
-    waited = 0;
     session.current = domIndex;
     if (lastY !== undefined) {
       const rows = Array.from(list.children, (child) => child.getBoundingClientRect());
@@ -67,6 +66,7 @@ function runDrag(
       if (target !== session.current) {
         onMove(session.current, target);
         pending = target;
+        pendingSince = performance.now();
         onIndex(target);
       }
       window.scrollBy(0, edgeScrollDelta(lastY));
@@ -90,6 +90,7 @@ function runDrag(
     onIndex(-1);
   }
 
+  // Lança se o ponteiro já não está ativo: quem chama não marca a linha nesse caso.
   list.setPointerCapture(pointerId);
   list.addEventListener('pointermove', handleMove);
   list.addEventListener('pointerup', handleEnd);
@@ -118,16 +119,20 @@ export function useExerciseDrag(
     const row = event.currentTarget.closest('li');
     if (list === null || row === null || event.button !== 0 || stopActive.current) return;
     event.preventDefault();
+    try {
+      stopActive.current = runDrag(
+        { list, row, pointerId: event.pointerId, current: index },
+        (from, to) => moveRef.current(from, to),
+        (next) => {
+          if (next >= 0) return setDraggingIndex(next);
+          stopActive.current = undefined;
+          setDraggingIndex(undefined);
+        },
+      );
+    } catch {
+      return;
+    }
     setDraggingIndex(index);
-    stopActive.current = runDrag(
-      { list, row, pointerId: event.pointerId, current: index },
-      (from, to) => moveRef.current(from, to),
-      (next) => {
-        if (next >= 0) return setDraggingIndex(next);
-        stopActive.current = undefined;
-        setDraggingIndex(undefined);
-      },
-    );
   };
 
   return { draggingIndex, startDrag };

@@ -16,12 +16,24 @@ export function ScreenReaderMoveButtons({
   return (
     <>
       {index > 0 ? (
-        <button type="button" tabIndex={-1} className="sr-only" onClick={() => onMove(index - 1)}>
+        <button
+          type="button"
+          data-sr-move
+          tabIndex={-1}
+          className="sr-only"
+          onClick={() => onMove(index - 1)}
+        >
           Subir exercício {index + 1}
         </button>
       ) : null}
       {index < count - 1 ? (
-        <button type="button" tabIndex={-1} className="sr-only" onClick={() => onMove(index + 1)}>
+        <button
+          type="button"
+          data-sr-move
+          tabIndex={-1}
+          className="sr-only"
+          onClick={() => onMove(index + 1)}
+        >
           Descer exercício {index + 1}
         </button>
       ) : null}

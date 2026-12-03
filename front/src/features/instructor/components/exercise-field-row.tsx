@@ -6,6 +6,7 @@ import {
   EXERCISE_TRACK_CLASSES,
   ICON_BUTTON_DANGER_CLASSES,
 } from '../constants/exercise-table';
+import type { MoveFocus } from '../hooks/use-exercise-list';
 import type { WorkoutFormValues } from '../schemas/workout-form-schema';
 import { ExerciseFieldCell } from './exercise-field-cell';
 import { ExerciseDragHandle } from './exercise-drag-handle';
@@ -32,7 +33,7 @@ const ROW_CLASSES = `grid grid-cols-2 items-start gap-3 border-t border-border p
 export type ExerciseReorder = {
   isDragging: boolean;
   onDragStart: (event: PointerEvent<HTMLElement>) => void;
-  onMove: (to: number) => void;
+  onMove: (to: number, focus?: MoveFocus) => void;
 };
 
 type ExerciseFieldRowProps = {
