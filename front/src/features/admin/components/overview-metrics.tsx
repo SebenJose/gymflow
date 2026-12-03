@@ -20,13 +20,11 @@ type OverviewMetricsProps = {
 
 // Os quatro KPIs do topo, com a tendência de cada um.
 export function OverviewMetrics({ overview }: OverviewMetricsProps): ReactElement {
-  const retry = overview.reload;
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <MetricCard
         label="Matrículas ativas"
         icon={Users}
-        onRetry={retry}
         state={toMetricState(overview, ({ subscriptions }) => ({
           value: formatCount(subscriptions.active),
           trend: newSubscriptionsTrend(subscriptions.newThisMonth),
@@ -35,7 +33,6 @@ export function OverviewMetrics({ overview }: OverviewMetricsProps): ReactElemen
       <MetricCard
         label="Receita prevista"
         icon={Wallet}
-        onRetry={retry}
         state={toMetricState(overview, ({ revenue, month }) => ({
           value: formatRevenue(revenue.currentMonthCents),
           trend: revenueTrend(revenue.currentMonthCents, revenue.previousMonthCents, month),
@@ -44,7 +41,6 @@ export function OverviewMetrics({ overview }: OverviewMetricsProps): ReactElemen
       <MetricCard
         label="Inadimplentes"
         icon={CircleAlert}
-        onRetry={retry}
         state={toMetricState(overview, ({ subscriptions }) => ({
           value: formatCount(subscriptions.overdue),
           trend: delinquencyTrend(subscriptions.overdue, subscriptions.open),
@@ -53,7 +49,6 @@ export function OverviewMetrics({ overview }: OverviewMetricsProps): ReactElemen
       <MetricCard
         label="Ocupação das aulas"
         icon={CalendarDays}
-        onRetry={retry}
         state={toMetricState(overview, ({ occupancy }) =>
           occupancy.averagePercent === null
             ? { value: '—', trend: { text: 'Sem aulas no período', tone: 'neutral' } }

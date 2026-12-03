@@ -3,7 +3,6 @@ import Link from 'next/link';
 import type { ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { UpcomingInvoice } from '../schemas/overview-schema';
 import { UpcomingInvoicesTable } from './upcoming-invoices-table';
@@ -15,22 +14,16 @@ const UPCOMING_WINDOW_DAYS = 7;
 type UpcomingInvoicesPanelProps = {
   invoices: readonly UpcomingInvoice[] | undefined;
   today: string;
-  hasError: boolean;
-  onRetry: () => void;
   onExport: () => void;
 };
 
 export function UpcomingInvoicesPanel({
   invoices,
   today,
-  hasError,
-  onRetry,
   onExport,
 }: UpcomingInvoicesPanelProps): ReactElement {
   let body: ReactElement;
-  if (hasError) {
-    body = <ErrorState message="Não foi possível carregar as mensalidades" onRetry={onRetry} />;
-  } else if (invoices === undefined) {
+  if (invoices === undefined) {
     body = (
       <div aria-busy="true" className="flex flex-col gap-3 p-6">
         <span className="sr-only">Carregando mensalidades</span>

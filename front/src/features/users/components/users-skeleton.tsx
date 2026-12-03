@@ -6,7 +6,11 @@ const ROW_COUNT = 4;
 // Esqueleto durante a carga e as recargas de filtro: a tabela anterior não fica visível com o filtro novo.
 export function UsersSkeleton(): ReactElement {
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 sm:p-6">
+    <div
+      role="status"
+      aria-label="Carregando usuários"
+      className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 sm:p-6"
+    >
       {Array.from({ length: ROW_COUNT }, (_, index) => (
         <div key={index} className="flex items-center justify-between gap-4">
           <div className="flex flex-1 flex-col gap-2">
