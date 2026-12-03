@@ -4,9 +4,11 @@ import type { ExerciseFormValues, WorkoutFormValues } from '../schemas/workout-f
 import {
   addExercise,
   removeExercise,
+  reorderExercises,
   updateExercise,
   updateWorkout,
 } from '../services/workout-editor-service';
+import { isSameOrder, nextExerciseOrder } from './exercise-order';
 import { isSameExercise, isSameWorkout, type WorkoutBaseline } from './workout-changes';
 import { reconcileWithServer } from './reconcile-with-server';
 import {
@@ -41,6 +43,7 @@ async function createExercise(
     const created = await addExercise(workoutId, payload);
     baseline.pendingCreate = undefined;
     baseline.exercises.set(created.id, payload);
+    baseline.order.push(created.id);
     return created.id;
   } catch (cause: unknown) {
     if (isDefinitiveRejection(cause)) baseline.pendingCreate = undefined;
@@ -56,8 +59,9 @@ type SendChangesInput = {
   onExerciseIdChange: ExerciseIdChange;
 };
 
-// Ordem: ficha, depois criar/alterar, por último excluir. Assim a ficha nunca fica sem exercícios
-// no meio do caminho. Cada sucesso atualiza a base.
+// Ordem: ficha, depois criar/alterar, excluir e, por fim, a ordem dos exercícios. Assim a ficha nunca
+// fica sem exercícios no meio do caminho, e a nova ordem já tem exatamente os exercícios que
+// ficaram. Cada sucesso atualiza a base.
 async function sendChanges({
   workoutId,
   baseline,
@@ -91,6 +95,13 @@ async function sendChanges({
     if (keptIds.has(exerciseId)) continue;
     await removeExercise(workoutId, exerciseId);
     baseline.exercises.delete(exerciseId);
+    baseline.order = baseline.order.filter((id) => id !== exerciseId);
+  }
+
+  const order = nextExerciseOrder([...keptIds], baseline.order);
+  if (!isSameOrder(order, baseline.order)) {
+    await reorderExercises(workoutId, order);
+    baseline.order = order;
   }
 }
 

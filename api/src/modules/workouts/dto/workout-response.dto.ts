@@ -1,5 +1,6 @@
 import type { User } from '../../users/entities/user.entity.js';
 import type { Workout } from '../entities/workout.entity.js';
+import type { WorkoutGoal } from '../workout-goal.js';
 import { ExerciseResponseDto } from './exercise-response.dto.js';
 
 type PersonSummary = { id: string; name: string };
@@ -11,6 +12,9 @@ export class WorkoutResponseDto {
   readonly id: string;
   readonly name: string;
   readonly notes: string | null;
+  readonly focus: string | null;
+  readonly goal: WorkoutGoal | null;
+  readonly weeklyFrequency: number | null;
   readonly student: PersonSummary;
   readonly instructor: PersonSummary | null;
   readonly exercises: ExerciseResponseDto[];
@@ -21,6 +25,9 @@ export class WorkoutResponseDto {
     this.id = workout.id;
     this.name = workout.name;
     this.notes = workout.notes;
+    this.focus = workout.focus;
+    this.goal = workout.goal;
+    this.weeklyFrequency = workout.weeklyFrequency;
     this.student = toPerson(workout.student);
     this.instructor = workout.instructor === null ? null : toPerson(workout.instructor);
     this.exercises = workout.exercises.map((exercise) => new ExerciseResponseDto(exercise));

@@ -1,10 +1,14 @@
 import { z } from 'zod';
+import { workoutGoalSchema } from '@/features/workouts';
 
 // Limites espelham api/src/modules/workouts/dto/workout-constraints.ts. A API valida de novo;
 // aqui o erro aparece no campo certo, antes do envio.
 export const WORKOUT_NAME_MAX_LENGTH = 80;
 export const WORKOUT_NOTES_MAX_LENGTH = 500;
 export const WORKOUT_MAX_EXERCISES = 30;
+export const WORKOUT_FOCUS_MAX_LENGTH = 80;
+export const WORKOUT_MIN_WEEKLY_FREQUENCY = 1;
+export const WORKOUT_MAX_WEEKLY_FREQUENCY = 7;
 export const EXERCISE_NAME_MAX_LENGTH = 80;
 export const EXERCISE_NOTES_MAX_LENGTH = 200;
 export const EXERCISE_MAX_SETS = 20;
@@ -114,6 +118,20 @@ export const workoutFormSchema = z.object({
       WORKOUT_NOTES_MAX_LENGTH,
       `A observação deve ter no máximo ${WORKOUT_NOTES_MAX_LENGTH} caracteres.`,
     ),
+  focus: z
+    .string()
+    .trim()
+    .max(
+      WORKOUT_FOCUS_MAX_LENGTH,
+      `O foco deve ter no máximo ${WORKOUT_FOCUS_MAX_LENGTH} caracteres.`,
+    ),
+  // Vazio no select significa "não definido".
+  goal: z.union([z.literal(''), workoutGoalSchema]),
+  weeklyFrequency: optionalInteger(
+    WORKOUT_MIN_WEEKLY_FREQUENCY,
+    WORKOUT_MAX_WEEKLY_FREQUENCY,
+    `Frequência: escolha de ${WORKOUT_MIN_WEEKLY_FREQUENCY} a ${WORKOUT_MAX_WEEKLY_FREQUENCY} vezes por semana.`,
+  ),
   exercises: z
     .array(exerciseFormSchema)
     .min(1, 'Adicione pelo menos 1 exercício.')

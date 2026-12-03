@@ -4,17 +4,20 @@ import {
   Index,
   JoinColumn,
   ManyToOne,
+  OneToMany,
   PrimaryGeneratedColumn,
   type Relation,
 } from 'typeorm';
 import { User } from '../../users/entities/user.entity.js';
+import { CompletedSet } from './completed-set.entity.js';
 import { WorkoutExercise } from './workout-exercise.entity.js';
 import { Workout } from './workout.entity.js';
 
 /**
  * Registro de que o aluno concluiu um exercício em um dia.
- * Guarda uma cópia do que estava prescrito, para o histórico não mudar quando a ficha for
- * editada ou removida (as referências viram nulas, o registro fica).
+ * Guarda uma cópia do que estava prescrito (`sets`, `reps`, `loadKg`), para o histórico não mudar
+ * quando a ficha for editada ou removida (as referências viram nulas, o registro fica). O que o
+ * aluno de fato fez fica em `completedSets`, uma linha por série.
  * O índice único impede concluir o mesmo exercício duas vezes no mesmo dia.
  */
 @Entity('exercise_completions')
@@ -62,6 +65,14 @@ export class ExerciseCompletion {
   @Column({ name: 'load_kg', type: 'real', nullable: true })
   loadKg: number | null;
 
+  /** Séries feitas, em ordem. Vazio em conclusões registradas antes de existir o detalhe. */
+  @OneToMany(() => CompletedSet, (set) => set.completion, { cascade: ['insert'] })
+  completedSets: Relation<CompletedSet[]>;
+
+  /** Comentário do aluno para o instrutor, ex.: "carga leve no leg press". */
+  @Column({ type: 'varchar', length: 200, nullable: true })
+  notes: string | null;
+
   /** Dia da conclusão no fuso da academia. */
   @Column({ name: 'completed_on', type: 'date' })
   completedOn: string;
@@ -72,5 +83,5 @@ export class ExerciseCompletion {
 
 export type NewExerciseCompletion = Omit<
   ExerciseCompletion,
-  'id' | 'student' | 'workout' | 'exercise'
->;
+  'id' | 'student' | 'workout' | 'exercise' | 'completedSets'
+> & { completedSets: Pick<CompletedSet, 'setNumber' | 'reps' | 'loadKg'>[] };

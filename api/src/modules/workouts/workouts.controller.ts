@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
@@ -18,6 +19,7 @@ import { CreateExerciseDto } from './dto/create-exercise.dto.js';
 import { CreateWorkoutDto } from './dto/create-workout.dto.js';
 import { ExerciseResponseDto } from './dto/exercise-response.dto.js';
 import { QueryWorkoutsDto } from './dto/query-workouts.dto.js';
+import { ReorderExercisesDto } from './dto/reorder-exercises.dto.js';
 import { UpdateExerciseDto } from './dto/update-exercise.dto.js';
 import { UpdateWorkoutDto } from './dto/update-workout.dto.js';
 import { WorkoutResponseDto } from './dto/workout-response.dto.js';
@@ -79,6 +81,15 @@ export class WorkoutsController {
     @Body() dto: CreateExerciseDto,
   ): Promise<ExerciseResponseDto> {
     return new ExerciseResponseDto(await this.workoutsService.addExercise(id, dto));
+  }
+
+  @Put(':id/exercises/order')
+  @Roles(STAFF)
+  async reorderExercises(
+    @IdParam() id: string,
+    @Body() dto: ReorderExercisesDto,
+  ): Promise<WorkoutResponseDto> {
+    return toResponse(await this.workoutsService.reorderExercises(id, dto.exerciseIds));
   }
 
   @Patch(':id/exercises/:exerciseId')

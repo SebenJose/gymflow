@@ -19,6 +19,7 @@ export function StudentHome(): ReactElement {
         today={home.today}
         workouts={home.workouts}
         monthCompletions={home.monthCompletions}
+        openSession={home.openSession}
       />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <MonthlyFrequency today={home.today} completions={home.monthCompletions} />

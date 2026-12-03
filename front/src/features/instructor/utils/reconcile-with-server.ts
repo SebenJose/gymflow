@@ -1,7 +1,12 @@
 import type { Workout } from '@/features/workouts';
 import type { ExerciseFormValues } from '../schemas/workout-form-schema';
 import { isSameExercise, type WorkoutBaseline } from './workout-changes';
-import { exerciseToPayload, toExercisePayload, type ExercisePayload } from './workout-payload';
+import {
+  exerciseToPayload,
+  toExercisePayload,
+  workoutToPayload,
+  type ExercisePayload,
+} from './workout-payload';
 
 type ReconcileInput = {
   baseline: WorkoutBaseline;
@@ -69,7 +74,8 @@ export function reconcileWithServer({
     }
   });
 
-  baseline.workout = { name: server.name, notes: server.notes };
+  baseline.workout = workoutToPayload(server);
   baseline.exercises = next;
+  baseline.order = server.exercises.map((exercise) => exercise.id);
   baseline.pendingCreate = undefined;
 }

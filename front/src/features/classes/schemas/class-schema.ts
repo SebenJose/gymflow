@@ -16,6 +16,7 @@ export const gymClassSchema = z.object({
   capacity: z.number().int(),
   bookedCount: z.number().int(),
   availableSpots: z.number().int(),
+  cancellableUntil: z.iso.datetime(),
 });
 
 export const bookingSchema = z.object({
