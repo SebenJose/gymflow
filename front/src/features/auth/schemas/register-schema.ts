@@ -16,6 +16,12 @@ function isWithinByteLimit(value: string): boolean {
   return utf8Encoder.encode(value).length <= PASSWORD_MAX_BYTES;
 }
 
+// Regra de senha nova, usada no cadastro e na redefinição de senha.
+export const newPasswordSchema = z
+  .string()
+  .min(PASSWORD_MIN_LENGTH, `A senha deve ter pelo menos ${PASSWORD_MIN_LENGTH} caracteres.`)
+  .refine(isWithinByteLimit, PASSWORD_TOO_LONG_MESSAGE);
+
 export const registerSchema = z.object({
   name: z
     .string()
@@ -23,10 +29,7 @@ export const registerSchema = z.object({
     .min(1, 'Informe seu nome.')
     .max(NAME_MAX_LENGTH, `O nome deve ter no máximo ${NAME_MAX_LENGTH} caracteres.`),
   email: emailSchema,
-  password: z
-    .string()
-    .min(PASSWORD_MIN_LENGTH, `A senha deve ter pelo menos ${PASSWORD_MIN_LENGTH} caracteres.`)
-    .refine(isWithinByteLimit, PASSWORD_TOO_LONG_MESSAGE),
+  password: newPasswordSchema,
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;

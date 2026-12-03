@@ -1,5 +1,6 @@
 import { Dumbbell } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
+import { AuthBackdrop } from '@/features/auth';
 
 type AuthLayoutProps = {
   children: ReactNode;
@@ -8,8 +9,9 @@ type AuthLayoutProps = {
 // Painel de marca só a partir de xl: entre md e xl ele sobreporia o cartão, que fica à esquerda.
 export default function AuthLayout({ children }: AuthLayoutProps): ReactElement {
   return (
-    <main className="relative flex min-h-screen flex-col items-center justify-center gap-8 overflow-hidden bg-linear-to-br from-section to-background px-4 py-12 md:flex-row md:justify-start md:px-[120px]">
-      <section className="flex w-full max-w-[460px] flex-col gap-[22px] rounded-2xl border border-border-strong bg-surface p-6 shadow-2xl md:p-10">
+    <main className="relative isolate flex min-h-screen flex-col items-center justify-center gap-8 overflow-hidden bg-background px-4 py-12 md:flex-row md:justify-start md:px-[120px]">
+      <AuthBackdrop />
+      <section className="flex w-full max-w-[460px] flex-col gap-[22px] rounded-2xl border border-border-strong bg-surface/95 p-6 shadow-2xl backdrop-blur-xl md:p-10">
         <div className="flex items-center gap-2.5">
           <span className="flex size-7 items-center justify-center rounded-lg bg-primary">
             <Dumbbell aria-hidden="true" className="size-4 text-primary-foreground" />

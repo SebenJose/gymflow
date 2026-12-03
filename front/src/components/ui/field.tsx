@@ -11,20 +11,25 @@ export type FieldControlProps = {
 type FieldProps = {
   label: string;
   error?: string | undefined;
+  // Link curto alinhado à direita do rótulo (ex.: "Esqueceu a senha?").
+  labelAction?: ReactNode | undefined;
   children: (controlProps: FieldControlProps) => ReactNode;
 };
 
 // O controle é passado por render prop: recebe id e atributos ARIA já ligados ao label e ao erro.
-export function Field({ label, error, children }: FieldProps): ReactElement {
+export function Field({ label, error, labelAction, children }: FieldProps): ReactElement {
   const id = useId();
   const errorId = `${id}-error`;
   const hasError = Boolean(error);
 
   return (
     <div className="flex w-full flex-col gap-2">
-      <label htmlFor={id} className="text-sm font-medium text-foreground">
-        {label}
-      </label>
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor={id} className="text-sm font-medium text-foreground">
+          {label}
+        </label>
+        {labelAction}
+      </div>
       {children({
         id,
         'aria-invalid': hasError || undefined,
