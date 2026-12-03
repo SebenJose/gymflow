@@ -12,6 +12,7 @@ import type { UsersService } from '../users/users.service.js';
 import type { Invoice } from './entities/invoice.entity.js';
 import type { Subscription } from './entities/subscription.entity.js';
 import { SubscriptionSituation } from './subscription-situation.js';
+import type { SubscriptionNotifier } from './subscription-notifier.js';
 import { InvoiceStatus, SubscriptionStatus } from './subscription-status.js';
 import type { SubscriptionsRepository } from './subscriptions.repository.js';
 import { SubscriptionsService } from './subscriptions.service.js';
@@ -42,12 +43,21 @@ describe('SubscriptionsService', () => {
   const usersService = { findById: vi.fn<UsersService['findById']>() };
   const clock: Clock = { now: () => now, today: () => '2026-01-31' };
   // Os mocks cobrem só os métodos que o service chama.
+  // Os avisos têm teste próprio; aqui só repassam o resultado.
+  const notifier = {
+    subscribed: vi.fn(async (value: unknown) => value),
+    statusChanged: vi.fn(async (value: unknown) => value),
+    invoicePaid: vi.fn(async (value: unknown) => value),
+    planChanged: vi.fn(async (_actor: unknown, _previous: unknown, next: unknown) => next),
+    cancelledByStudent: vi.fn(async (value: unknown) => value),
+  };
   const service = new SubscriptionsService(
     repository as unknown as SubscriptionsRepository,
     plansService as unknown as PlansService,
     unitsService as unknown as UnitsService,
     usersService as unknown as UsersService,
     clock,
+    notifier as unknown as SubscriptionNotifier,
   );
 
   const subscriptionWith = (status: SubscriptionStatus, studentId = student.id): Subscription =>

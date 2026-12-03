@@ -23,6 +23,7 @@ import {
   quotePlanChange,
 } from './plan-change-billing.js';
 import { CANCELLED_IS_FINAL, SUBSCRIPTION_NOT_FOUND } from './subscription-messages.js';
+import { SubscriptionNotifier } from './subscription-notifier.js';
 import { SubscriptionStatus } from './subscription-status.js';
 import { SubscriptionChangesRepository } from './subscription-changes.repository.js';
 import { SubscriptionsRepository } from './subscriptions.repository.js';
@@ -53,6 +54,7 @@ export class SubscriptionChangesService {
     private readonly changesRepository: SubscriptionChangesRepository,
     private readonly plansService: PlansService,
     private readonly clock: Clock,
+    private readonly notifier: SubscriptionNotifier,
   ) {}
 
   /** O que a troca cobraria hoje, sem gravar nada (diálogo de confirmação). */
@@ -88,7 +90,7 @@ export class SubscriptionChangesService {
       // Foi cancelada por outra requisição entre a leitura e a transação.
       throw new ConflictException(CANCELLED_IS_FINAL);
     }
-    return this.getById(result.id);
+    return this.notifier.planChanged(user, current, await this.getById(result.id));
   }
 
   /**
@@ -109,7 +111,7 @@ export class SubscriptionChangesService {
       // Mudou de situação entre a leitura e o UPDATE.
       throw new ConflictException(CANCELLED_IS_FINAL);
     }
-    return this.getById(id);
+    return this.notifier.cancelledByStudent(await this.getById(id));
   }
 
   private async getChangeable(user: AuthUser, id: string): Promise<Subscription> {
