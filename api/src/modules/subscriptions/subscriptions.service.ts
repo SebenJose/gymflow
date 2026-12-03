@@ -8,12 +8,12 @@ import { Clock } from '../../common/clock/clock.js';
 import { isUniqueViolation } from '../../common/database/postgres-errors.js';
 import type { AuthUser } from '../../common/types/auth-user.type.js';
 import { UserRole } from '../../common/types/user-role.js';
-import { PlanStatus } from '../plans/plan-status.js';
 import { PlansService } from '../plans/plans.service.js';
 import { INACTIVE_UNIT_MESSAGE } from '../units/unit-messages.js';
 import { UnitsService } from '../units/units.service.js';
 import { UsersService } from '../users/users.service.js';
 import { buildEnrollment } from './enrollment.js';
+import { CANCELLED_IS_FINAL, SUBSCRIPTION_NOT_FOUND } from './subscription-messages.js';
 import type { Subscription } from './entities/subscription.entity.js';
 import type { Invoice } from './entities/invoice.entity.js';
 import { InvoiceStatus, SubscriptionStatus } from './subscription-status.js';
@@ -31,14 +31,10 @@ import {
   SubscriptionsRepository,
 } from './subscriptions.repository.js';
 
-const SUBSCRIPTION_NOT_FOUND = 'Matrícula não encontrada';
 const INVOICE_NOT_FOUND = 'Mensalidade não encontrada';
 const ALREADY_SUBSCRIBED = 'O aluno já possui uma matrícula ativa ou suspensa';
-const CANCELLED_IS_FINAL = 'Matrícula cancelada não pode mudar de situação';
 const ONLY_PENDING_CAN_BE_PAID = 'Somente mensalidades pendentes podem ser pagas';
 const CPF_REQUIRED = 'Cadastre seu CPF antes de contratar um plano';
-const SAME_PLAN = 'A matrícula já está neste plano';
-const INACTIVE_PLAN = 'Escolha um plano ativo';
 
 /** Janela das "Canceladas" no resumo do admin. */
 
@@ -133,13 +129,17 @@ export class SubscriptionsService {
     return subscription;
   }
 
-  /** Matrícula ativa e com a data de hoje dentro da vigência (`startDate`..`endDate`). */
+  /**
+   * Matrícula ativa com hoje dentro da vigência (`startDate`..`endDate`), ou cancelada pelo aluno
+   * com o acesso ainda valendo (até `accessUntil`, a véspera do vencimento que não será cobrado).
+   */
   async hasActiveSubscription(studentId: string): Promise<boolean> {
     const today = this.clock.today();
     const subscriptions = await this.subscriptionsRepository.findByStudent(studentId);
     return subscriptions.some(
-      ({ status, startDate, endDate }) =>
-        status === SubscriptionStatus.Active && startDate <= today && today <= endDate,
+      ({ status, startDate, endDate, accessUntil }) =>
+        (status === SubscriptionStatus.Active && startDate <= today && today <= endDate) ||
+        (status === SubscriptionStatus.Cancelled && accessUntil !== null && today <= accessUntil),
     );
   }
 
@@ -164,44 +164,6 @@ export class SubscriptionsService {
       throw new ConflictException(CANCELLED_IS_FINAL);
     }
     return this.getById(id);
-  }
-
-  /**
-   * Troca de plano com nova vigência: a matrícula atual é encerrada hoje e uma nova, no plano
-   * escolhido, começa hoje na mesma unidade e na mesma situação (ativa ou suspensa). As
-   * mensalidades já vencidas continuam cobradas na matrícula antiga.
-   */
-  async changePlan(admin: AuthUser, id: string, planId: string): Promise<Subscription> {
-    const current = await this.getById(id);
-    if (current.status === SubscriptionStatus.Cancelled) {
-      throw new ConflictException(CANCELLED_IS_FINAL);
-    }
-    if (current.planId === planId) {
-      throw new ConflictException(SAME_PLAN);
-    }
-    const plan = await this.plansService.findOne(admin, planId);
-    if (plan.status !== PlanStatus.Active) {
-      throw new BadRequestException(INACTIVE_PLAN);
-    }
-    const { data, invoices } = buildEnrollment(this.clock.today(), {
-      studentId: current.studentId,
-      plan,
-      unitId: current.unitId,
-      status: current.status,
-    });
-    const result = await this.subscriptionsRepository.replacePlan(
-      { id, changedAt: this.clock.now(), today: this.clock.today() },
-      data,
-      invoices,
-    );
-    if (result.outcome === 'inactive-unit') {
-      throw new BadRequestException(INACTIVE_UNIT_MESSAGE);
-    }
-    if (result.outcome === 'already-cancelled') {
-      // Foi cancelada por outra requisição entre a leitura e a transação.
-      throw new ConflictException(CANCELLED_IS_FINAL);
-    }
-    return this.getById(result.id);
   }
 
   async payInvoice(id: string): Promise<Invoice> {

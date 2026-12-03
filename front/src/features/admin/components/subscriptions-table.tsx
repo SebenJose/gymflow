@@ -1,56 +1,45 @@
-import type { ReactElement } from 'react';
-import type { SubscriptionActions } from '../hooks/use-subscription-actions';
+import type { ReactElement, ReactNode } from 'react';
 import type { AdminSubscription } from '../schemas/subscription-schema';
-import { SubscriptionRow } from './subscription-row';
+import { SubscriptionRow, type RowCallbacks } from './subscription-row';
+
+const HEAD = 'px-6 py-3 text-left text-xs font-semibold text-muted';
+// Sem overflow-hidden no contêiner (cortaria o menu ⋯): os cantos do cabeçalho são arredondados aqui.
+const HEAD_ROUNDED = 'first:rounded-tl-2xl last:rounded-tr-2xl';
+const DESKTOP_COLUMNS = ['Plano', 'Desde', 'Vencimento', 'Valor'];
 
 type SubscriptionsTableProps = {
   rows: readonly AdminSubscription[];
   today: string;
-  pendingAction: string | undefined;
-  isBusy: boolean;
-  actions: SubscriptionActions;
+  callbacks: RowCallbacks;
+  footer: ReactNode;
 };
 
-// Contêiner próprio (e não Card) para a tabela encostar nas bordas; sem rolagem horizontal no celular, por isso plano e vigência ficam na linha do aluno.
+// No celular, plano, início, vencimento e valor vão para a linha do aluno: sem rolagem horizontal.
 export function SubscriptionsTable({
   rows,
   today,
-  pendingAction,
-  isBusy,
-  actions,
+  callbacks,
+  footer,
 }: SubscriptionsTableProps): ReactElement {
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+    <div className="rounded-2xl border border-border bg-surface">
       <table className="w-full table-auto border-collapse">
         <caption className="sr-only">Matrículas e mensalidades dos alunos</caption>
-        <thead className="bg-section">
+        <thead>
           <tr>
-            <th
-              scope="col"
-              className="px-3 py-3 text-left text-xs font-semibold text-muted sm:px-6"
-            >
+            <th scope="col" className={`${HEAD} ${HEAD_ROUNDED} bg-section max-sm:px-3`}>
               Aluno
             </th>
-            <th
-              scope="col"
-              className="hidden px-6 py-3 text-left text-xs font-semibold text-muted xl:table-cell"
-            >
-              Plano
+            {DESKTOP_COLUMNS.map((column) => (
+              <th key={column} scope="col" className={`${HEAD} hidden bg-section xl:table-cell`}>
+                {column}
+              </th>
+            ))}
+            <th scope="col" className={`${HEAD} bg-section max-sm:px-3`}>
+              Matrícula
             </th>
-            <th
-              scope="col"
-              className="hidden px-6 py-3 text-left text-xs font-semibold text-muted xl:table-cell"
-            >
-              Vigência
-            </th>
-            <th
-              scope="col"
-              className="px-3 py-3 text-left text-xs font-semibold text-muted sm:px-6"
-            >
-              Situação
-            </th>
-            <th scope="col" className="w-14 px-3 py-3 sm:px-6">
-              <span className="sr-only">Mensalidades</span>
+            <th scope="col" className={`${HEAD_ROUNDED} w-14 bg-section`}>
+              <span className="sr-only">Ações</span>
             </th>
           </tr>
         </thead>
@@ -60,13 +49,12 @@ export function SubscriptionsTable({
               key={subscription.id}
               subscription={subscription}
               today={today}
-              pendingAction={pendingAction}
-              isBusy={isBusy}
-              actions={actions}
+              callbacks={callbacks}
             />
           ))}
         </tbody>
       </table>
+      <div className="border-t border-border px-3 py-3 sm:px-6">{footer}</div>
     </div>
   );
 }

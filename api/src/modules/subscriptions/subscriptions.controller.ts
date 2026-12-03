@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post, Query } from '@nestjs/common';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { IdParam } from '../../common/decorators/id-param.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
@@ -6,6 +6,7 @@ import type { AuthUser } from '../../common/types/auth-user.type.js';
 import { UserRole } from '../../common/types/user-role.js';
 import { AdminSubscriptionResponseDto } from './dto/admin-subscription-response.dto.js';
 import { ChangePlanDto } from './dto/change-plan.dto.js';
+import { PlanChangePreviewResponseDto } from './dto/plan-change-preview-response.dto.js';
 import { CreateSubscriptionDto } from './dto/create-subscription.dto.js';
 import { DEFAULT_PAGE_SIZE, PageSubscriptionsDto } from './dto/page-subscriptions.dto.js';
 import { QuerySubscriptionsDto } from './dto/query-subscriptions.dto.js';
@@ -15,6 +16,7 @@ import { SubscriptionSummaryResponseDto } from './dto/subscription-summary-respo
 import { SummarySubscriptionsDto } from './dto/summary-subscriptions.dto.js';
 import { UpdateSubscriptionStatusDto } from './dto/update-subscription-status.dto.js';
 import type { Subscription } from './entities/subscription.entity.js';
+import { SubscriptionChangesService } from './subscription-changes.service.js';
 import { SubscriptionsService } from './subscriptions.service.js';
 
 const toResponse = (subscription: Subscription): SubscriptionResponseDto =>
@@ -22,7 +24,10 @@ const toResponse = (subscription: Subscription): SubscriptionResponseDto =>
 
 @Controller('subscriptions')
 export class SubscriptionsController {
-  constructor(private readonly subscriptionsService: SubscriptionsService) {}
+  constructor(
+    private readonly subscriptionsService: SubscriptionsService,
+    private readonly changesService: SubscriptionChangesService,
+  ) {}
 
   @Post()
   @Roles([UserRole.Student])
@@ -82,14 +87,37 @@ export class SubscriptionsController {
     return toResponse(await this.subscriptionsService.changeStatus(id, dto.status));
   }
 
-  /** Troca de plano com nova vigência: responde a matrícula nova (201). */
+  /** Quanto a troca para `planId` cobraria hoje, sem gravar nada. */
+  @Get(':id/plan-change-preview')
+  @Roles([UserRole.Admin, UserRole.Student])
+  async previewPlanChange(
+    @CurrentUser() user: AuthUser,
+    @IdParam() id: string,
+    @Query() query: ChangePlanDto,
+  ): Promise<PlanChangePreviewResponseDto> {
+    const preview = await this.changesService.previewPlanChange(user, id, query.planId);
+    return new PlanChangePreviewResponseDto(preview);
+  }
+
+  /** Troca de plano com diferença proporcional: responde a matrícula nova (201). */
   @Post(':id/plan-change')
-  @Roles([UserRole.Admin])
+  @Roles([UserRole.Admin, UserRole.Student])
   async changePlan(
-    @CurrentUser() admin: AuthUser,
+    @CurrentUser() user: AuthUser,
     @IdParam() id: string,
     @Body() dto: ChangePlanDto,
   ): Promise<SubscriptionResponseDto> {
-    return toResponse(await this.subscriptionsService.changePlan(admin, id, dto.planId));
+    return toResponse(await this.changesService.changePlan(user, id, dto.planId));
+  }
+
+  /** O aluno cancela o próprio plano; o acesso continua até a véspera do próximo vencimento. */
+  @Post(':id/cancellation')
+  @HttpCode(HttpStatus.OK)
+  @Roles([UserRole.Student])
+  async cancelAtPeriodEnd(
+    @CurrentUser() student: AuthUser,
+    @IdParam() id: string,
+  ): Promise<SubscriptionResponseDto> {
+    return toResponse(await this.changesService.cancelAtPeriodEnd(student, id));
   }
 }

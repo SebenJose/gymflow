@@ -27,7 +27,9 @@ function makeSubscription(overrides: Partial<AdminSubscription>): AdminSubscript
     invoices: [],
     createdAt: '2026-01-01T00:00:00Z',
     accessUntil: null,
-    student: { id: 'stu-1', name: 'Ana Souza', email: 'ana@example.com' },
+    student: { id: 'stu-1', name: 'Ana Souza', email: 'ana@example.com', cpf: null },
+    unit: { id: 'unit-1', name: 'Unidade Centro' },
+    situation: 'active',
     ...overrides,
   };
 }
@@ -79,7 +81,7 @@ describe('getUpcomingInvoices: matrículas e ordenação', () => {
   it('ordena pela data de vencimento, independentemente da ordem das matrículas', () => {
     const later = makeSubscription({
       id: 'sub-b',
-      student: { id: 'stu-2', name: 'Bruno Lima', email: 'bruno@example.com' },
+      student: { id: 'stu-2', name: 'Bruno Lima', email: 'bruno@example.com', cpf: null },
       invoices: [makeInvoice({ id: 'b', subscriptionId: 'sub-b', dueDate: '2026-03-15' })],
     });
     const earlier = makeSubscription({

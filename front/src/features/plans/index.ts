@@ -8,3 +8,4 @@ export { SUBSCRIPTION_STATUS_VIEW, getNextPendingInvoice } from './utils/subscri
 export type { NextPendingInvoice } from './utils/subscription-view';
 export { PlansAdminScreen } from './components/plans-admin-screen';
 export { PlanBenefits } from './components/plan-benefits';
+export { listAllPlans } from './services/plans-admin-service';
