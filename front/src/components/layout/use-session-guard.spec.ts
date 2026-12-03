@@ -14,14 +14,27 @@ vi.mock('@/stores/toast-store', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
-const ANA: SessionUser = { id: '1', name: 'Ana', email: 'ana@gymflow.dev', role: 'student' };
+const ANA: SessionUser = {
+  id: '1',
+  name: 'Ana',
+  email: 'ana@gymflow.dev',
+  role: 'student',
+  avatarUrl: null,
+};
 const CARLA: SessionUser = {
   id: '2',
   name: 'Carla',
   email: 'carla@gymflow.dev',
   role: 'instructor',
+  avatarUrl: null,
 };
-const ADMIN: SessionUser = { id: '3', name: 'Admin', email: 'admin@gymflow.dev', role: 'admin' };
+const ADMIN: SessionUser = {
+  id: '3',
+  name: 'Admin',
+  email: 'admin@gymflow.dev',
+  role: 'admin',
+  avatarUrl: null,
+};
 
 const STAFF_ROUTE = ['instructor', 'admin'] as const;
 const ADMIN_ROUTE = ['admin'] as const;
