@@ -6,6 +6,7 @@ import type { UsersService } from '../users/users.service.js';
 import { WORKOUT_MAX_EXERCISES } from './dto/workout-constraints.js';
 import type { WorkoutExercise } from './entities/workout-exercise.entity.js';
 import type { Workout } from './entities/workout.entity.js';
+import { WorkoutGoal } from './workout-goal.js';
 import type { WorkoutsRepository } from './workouts.repository.js';
 import { WorkoutsService } from './workouts.service.js';
 
@@ -24,6 +25,7 @@ describe('WorkoutsService', () => {
     addExercise: vi.fn<WorkoutsRepository['addExercise']>(),
     updateExercise: vi.fn<WorkoutsRepository['updateExercise']>(),
     deleteExercise: vi.fn<WorkoutsRepository['deleteExercise']>(),
+    reorderExercises: vi.fn<WorkoutsRepository['reorderExercises']>(),
   };
   const usersService = { findById: vi.fn<UsersService['findById']>() };
   // Os mocks cobrem só os métodos que o service chama.
@@ -48,8 +50,39 @@ describe('WorkoutsService', () => {
       await service.create(instructor, { studentId: 's1', name: 'Treino A', exercises: [squat] });
 
       expect(repository.createWithExercises).toHaveBeenCalledWith(
-        { studentId: 's1', instructorId: 'i1', name: 'Treino A', notes: null },
+        {
+          studentId: 's1',
+          instructorId: 'i1',
+          name: 'Treino A',
+          notes: null,
+          focus: null,
+          goal: null,
+          weeklyFrequency: null,
+        },
         [{ ...squat, loadKg: null, restSeconds: null, notes: null }],
+      );
+    });
+
+    it('grava foco, objetivo e frequência sugerida', async () => {
+      usersService.findById.mockResolvedValue(userWith(UserRole.Student));
+      repository.createWithExercises.mockResolvedValue('w1');
+      repository.findById.mockResolvedValue(workout);
+      const details = {
+        focus: 'Peito e tríceps',
+        goal: WorkoutGoal.Hypertrophy,
+        weeklyFrequency: 2,
+      };
+
+      await service.create(instructor, {
+        studentId: 's1',
+        name: 'Treino A',
+        exercises: [squat],
+        ...details,
+      });
+
+      expect(repository.createWithExercises).toHaveBeenCalledWith(
+        expect.objectContaining(details),
+        expect.any(Array),
       );
     });
 
@@ -153,6 +186,49 @@ describe('WorkoutsService', () => {
 
       await expect(service.addExercise('w1', squat)).rejects.toThrow(
         new ConflictException(`A ficha já tem o máximo de ${WORKOUT_MAX_EXERCISES} exercícios`),
+      );
+    });
+  });
+
+  describe('reorderExercises', () => {
+    /** Simula o repositório: confere a ordem contra os exercícios atuais antes de gravar. */
+    function withCurrentExercises(currentIds: string[]): void {
+      repository.reorderExercises.mockImplementation((_workoutId, _ids, ensureSameExercises) => {
+        ensureSameExercises(currentIds);
+        return Promise.resolve(true);
+      });
+    }
+
+    it('grava a nova ordem e devolve a ficha atualizada', async () => {
+      withCurrentExercises(['e1', 'e2', 'e3']);
+      repository.findById.mockResolvedValue(workout);
+
+      await expect(service.reorderExercises('w1', ['e3', 'e1', 'e2'])).resolves.toBe(workout);
+      expect(repository.reorderExercises).toHaveBeenCalledWith(
+        'w1',
+        ['e3', 'e1', 'e2'],
+        expect.any(Function),
+      );
+    });
+
+    it.each([
+      ['falta um exercício', ['e1', 'e2']],
+      ['sobra um exercício de outra ficha', ['e1', 'e2', 'e3', 'x9']],
+      ['troca um exercício por outro', ['e1', 'e2', 'x9']],
+      ['repete um exercício', ['e1', 'e2', 'e2']],
+    ])('lança 400 quando a ordem %s', async (_case, requested) => {
+      withCurrentExercises(['e1', 'e2', 'e3']);
+
+      await expect(service.reorderExercises('w1', requested)).rejects.toThrow(
+        new BadRequestException('A nova ordem deve conter exatamente os exercícios da ficha'),
+      );
+    });
+
+    it('lança 404 quando a ficha não existe', async () => {
+      repository.reorderExercises.mockResolvedValue(false);
+
+      await expect(service.reorderExercises('w1', ['e1'])).rejects.toBeInstanceOf(
+        NotFoundException,
       );
     });
   });

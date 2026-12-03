@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import type { BookingActions } from '../hooks/use-book-class';
 import type { WeekSchedule } from '../hooks/use-classes';
 import { useNow } from '../hooks/use-now';
-import { getReservationStatus } from '../lib/schedule';
+import { canCancelBooking, getReservationStatus } from '../lib/schedule';
 import { formatDayTitle } from '../lib/week';
 import type { GymClass } from '../schemas/class-schema';
 import { ClassCard } from './class-card';
@@ -25,6 +25,7 @@ function toCardBooking(
     status: getReservationStatus(gymClass, schedule.bookedClassIds.has(gymClass.id), now),
     isPending: reservation.isPending(gymClass.id),
     canReserve,
+    canCancel: canCancelBooking(gymClass, now),
     onReserve: () => reservation.reserve(gymClass.id),
     onCancel: () => reservation.requestCancel(gymClass),
   };

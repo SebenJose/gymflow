@@ -19,9 +19,16 @@ const MISSING_ID = '00000000-0000-4000-8000-000000000000';
 const PASSWORD = 'senha-forte-123';
 const INSTRUCTOR = { name: 'Iara', email: 'iara@gymflow.dev', password: PASSWORD };
 const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
 const CONCURRENT_STUDENTS = 6;
 
-type ClassBody = { id: string; bookedCount: number; availableSpots: number };
+type ClassBody = {
+  id: string;
+  startsAt: string;
+  bookedCount: number;
+  availableSpots: number;
+  cancellableUntil: string;
+};
 
 describe('Aulas coletivas (e2e)', () => {
   let app: INestApplication<App>;
@@ -309,6 +316,30 @@ describe('Aulas coletivas (e2e)', () => {
         .delete(`/classes/${id}/bookings/me`)
         .set(...auth(student(0)))
         .expect(409);
+    });
+
+    it('409 ao cancelar a menos de 2h do início; a vaga continua ocupada', async () => {
+      const id = await createClass(5, new Date(Date.now() + HOUR_MS).toISOString());
+      await http()
+        .post(`/classes/${id}/bookings`)
+        .set(...auth(student(0)))
+        .expect(201);
+
+      const response = await http()
+        .delete(`/classes/${id}/bookings/me`)
+        .set(...auth(student(0)))
+        .expect(409);
+
+      expect(bodyOf(response).error).toMatchObject({
+        message: 'O cancelamento só é permitido até 2h antes do início da aula',
+      });
+      expect(await classBody(id)).toMatchObject({ bookedCount: 1 });
+    });
+
+    it('GET /classes/:id informa o prazo de cancelamento, 2h antes do início', async () => {
+      const { startsAt, cancellableUntil } = await classBody(await createClass(5));
+
+      expect(Date.parse(startsAt) - Date.parse(cancellableUntil)).toBe(2 * HOUR_MS);
     });
 
     it('404 para aula inexistente, 400 para id inválido', async () => {

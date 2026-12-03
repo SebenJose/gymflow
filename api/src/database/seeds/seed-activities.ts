@@ -1,3 +1,4 @@
+import { WorkoutGoal } from '../../modules/workouts/workout-goal.js';
 import type { SeedUserKey } from './seed-data.js';
 
 type SeedExercise = {
@@ -13,6 +14,9 @@ export const SEED_WORKOUTS: readonly {
   instructor: SeedUserKey;
   name: string;
   notes?: string;
+  focus: string;
+  goal: WorkoutGoal;
+  weeklyFrequency: number;
   exercises: readonly SeedExercise[];
   /** Exercícios (por posição) concluídos em cada um dos dias anteriores a hoje. */
   completedDaysAgo: readonly { daysAgo: number; positions: readonly number[] }[];
@@ -21,6 +25,9 @@ export const SEED_WORKOUTS: readonly {
     student: 'ana',
     instructor: 'carla',
     name: 'Treino A — Superiores',
+    focus: 'Peito, costas e ombros',
+    goal: WorkoutGoal.Hypertrophy,
+    weeklyFrequency: 2,
     notes: 'Foco em técnica; aumentar a carga quando completar as séries com folga.',
     exercises: [
       { name: 'Supino reto', sets: 4, reps: 10, loadKg: 30, restSeconds: 90 },
@@ -37,6 +44,9 @@ export const SEED_WORKOUTS: readonly {
     student: 'ana',
     instructor: 'carla',
     name: 'Treino B — Inferiores',
+    focus: 'Pernas e glúteos',
+    goal: WorkoutGoal.Hypertrophy,
+    weeklyFrequency: 2,
     exercises: [
       { name: 'Agachamento livre', sets: 4, reps: 10, loadKg: 40, restSeconds: 120 },
       { name: 'Leg press', sets: 4, reps: 12, loadKg: 120, restSeconds: 90 },
@@ -48,6 +58,9 @@ export const SEED_WORKOUTS: readonly {
     student: 'bruno',
     instructor: 'rafael',
     name: 'Adaptação',
+    focus: 'Corpo inteiro',
+    goal: WorkoutGoal.Conditioning,
+    weeklyFrequency: 3,
     exercises: [
       { name: 'Esteira (minutos)', sets: 1, reps: 15 },
       { name: 'Puxada frontal', sets: 3, reps: 12, loadKg: 35, restSeconds: 60 },

@@ -16,6 +16,8 @@ import {
   WORKOUT_NAME_MAX_LENGTH,
   WORKOUT_NOTES_MAX_LENGTH,
 } from './workout-constraints.js';
+import { WorkoutGoal } from '../workout-goal.js';
+import { IsWeeklyFrequency, IsWorkoutFocus, IsWorkoutGoal } from './workout-details-validation.js';
 
 export class CreateWorkoutDto {
   @IsUUID('all', { message: 'Informe um aluno válido' })
@@ -34,6 +36,18 @@ export class CreateWorkoutDto {
     message: `A observação deve ter no máximo ${WORKOUT_NOTES_MAX_LENGTH} caracteres`,
   })
   notes?: string;
+
+  @IsOptional()
+  @IsWorkoutFocus()
+  focus?: string;
+
+  @IsOptional()
+  @IsWorkoutGoal()
+  goal?: WorkoutGoal;
+
+  @IsOptional()
+  @IsWeeklyFrequency()
+  weeklyFrequency?: number;
 
   @IsArray({ message: 'Os exercícios devem ser uma lista' })
   @ArrayMinSize(1, { message: 'A ficha deve ter pelo menos 1 exercício' })
