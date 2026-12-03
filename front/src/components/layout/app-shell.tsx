@@ -12,6 +12,7 @@ import { ShellMain } from './shell-main';
 import { findActiveNavItem, getAllowedRoles, NAV_ITEMS } from './nav-config';
 import { Sidebar } from './sidebar';
 import { Topbar } from './topbar';
+import { useShellTrail } from './use-shell-trail';
 import { useMobileMenu, MOBILE_MENU_ID } from './use-mobile-menu';
 import { useSessionGuard } from './use-session-guard';
 
@@ -37,6 +38,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
   const user = guard.status === 'authorized' ? guard.user : undefined;
   const navItems = user === undefined ? undefined : NAV_ITEMS[user.role];
   const activeItem = navItems === undefined ? undefined : findActiveNavItem(navItems, pathname);
+  const trail = useShellTrail(activeItem);
   const bottomItems = navItems?.filter((item) => item.inBottomBar === true) ?? [];
 
   return (
@@ -76,14 +78,14 @@ export function AppShell({ children }: AppShellProps): ReactElement {
       </aside>
       <div inert={isOpen} className="flex min-w-0 flex-1 flex-col">
         <MobileHeader
-          title={activeItem?.title}
+          title={trail.at(-1)?.label}
           isMenuOpen={isOpen}
           menuButtonRef={buttonRef}
           onMenuOpen={open}
         />
         <Topbar
           crumbLabel={user === undefined ? undefined : ROLE_CRUMB_LABEL[user.role]}
-          pageTitle={activeItem?.title}
+          trail={trail}
         />
         <ShellMain isReady={user !== undefined} hasBottomNav={bottomItems.length > 0}>
           {children}

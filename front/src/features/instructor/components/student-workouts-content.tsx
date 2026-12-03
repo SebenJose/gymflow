@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
+import { useBreadcrumbTrail } from '@/components/layout/use-breadcrumb-trail';
 import { ErrorState } from '@/components/ui/error-state';
 import { StudentAssessmentsSection } from '@/features/assessments';
 import { StudentAttendanceSection } from '@/features/attendance';
@@ -13,6 +14,7 @@ import { StudentNotFound } from './student-not-found';
 import { StudentWorkoutsHeader } from './student-workouts-header';
 import { StudentWorkoutsList } from './student-workouts-list';
 import { StudentWorkoutsSkeleton } from './student-workouts-skeleton';
+import { STUDENTS_HREF } from '../constants/routes';
 
 type StudentWorkoutsContentProps = {
   studentId: string;
@@ -22,6 +24,11 @@ type StudentWorkoutsContentProps = {
 export function StudentWorkoutsContent({ studentId }: StudentWorkoutsContentProps): ReactElement {
   const student = useStudent(studentId);
   const workouts = useStudentWorkouts(studentId);
+  useBreadcrumbTrail(
+    student.data
+      ? [{ label: 'Alunos', href: STUDENTS_HREF }, { label: student.data.name }]
+      : undefined,
+  );
   // Fichas excluídas somem já na tela: enquanto a lista recarrega, nenhuma pode ser aberta de novo.
   // Acumula: com recargas atrasadas, excluir A e depois B não pode fazer A reaparecer.
   const [removedIds, setRemovedIds] = useState<readonly string[]>([]);

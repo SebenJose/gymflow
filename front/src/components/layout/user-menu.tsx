@@ -9,9 +9,11 @@ import { useLogout } from './use-logout';
 
 type UserMenuProps = {
   user: SessionUser;
+  // Linha abaixo do nome; sem ela, o papel ("Instrutor", "Administrador").
+  subtitle?: string | undefined;
 };
 
-export function UserMenu({ user }: UserMenuProps): ReactElement {
+export function UserMenu({ user, subtitle }: UserMenuProps): ReactElement {
   const logout = useLogout();
 
   function handleLogout(): void {
@@ -23,7 +25,7 @@ export function UserMenu({ user }: UserMenuProps): ReactElement {
       <Avatar name={user.name} size="sm" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-foreground">{user.name}</p>
-        <p className="truncate text-xs text-muted">{ROLE_LABEL[user.role]}</p>
+        <p className="truncate text-xs text-muted">{subtitle ?? ROLE_LABEL[user.role]}</p>
       </div>
       <button
         type="button"
