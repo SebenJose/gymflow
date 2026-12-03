@@ -23,9 +23,11 @@ export function WeekSchedule({ academyToday }: WeekScheduleProps): ReactElement 
   const reservation = useBookClass(week.applyBookingChange);
   const subscriptions = useMySubscriptions();
   // Só bloqueia quando a matrícula está comprovadamente não ativa; enquanto carrega ou se falhar, a API decide.
+  // Quem cancelou o plano continua reservando até o último dia de acesso.
   const hasKnownNoActiveSubscription =
     subscriptions.error === undefined &&
     subscriptions.data !== undefined &&
+    subscriptions.endingSubscription === undefined &&
     !subscriptions.data.some((subscription) => subscription.status === 'active');
   const canReserve = !hasKnownNoActiveSubscription;
 

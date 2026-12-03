@@ -22,6 +22,7 @@ function makeSubscription(overrides: Partial<AdminSubscription>): AdminSubscript
     plan: { id: 'plan-1', name: 'Mensal', durationMonths: 1 },
     invoices: [],
     createdAt: '2026-01-01T00:00:00Z',
+    accessUntil: null,
     student: { id: 'stu-1', name: 'Ana Souza', email: 'ana@example.com' },
     ...overrides,
   };
