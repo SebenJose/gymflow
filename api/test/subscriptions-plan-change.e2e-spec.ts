@@ -52,6 +52,12 @@ describe('Troca de plano da matrícula (e2e)', () => {
     adminToken = await login(app, ADMIN);
     currentPlanId = await createTestPlan(app, adminToken);
     nextPlanId = await createTestPlan(app, adminToken);
+    // 30,00 a mais por mês que o plano atual (99,90).
+    await request(app.getHttpServer())
+      .patch(`/plans/${nextPlanId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ monthlyPriceCents: 12990 })
+      .expect(200);
     studentToken = await registerStudent(app, {
       name: 'Gil',
       email: 'gil.troca@gymflow.dev',
@@ -98,12 +104,36 @@ describe('Troca de plano da matrícula (e2e)', () => {
     await changePlan(subscriptionId, nextPlanId, studentToken).expect(403);
   });
 
+  it('200 prévia: contratada hoje, a diferença é a do mês inteiro, no próximo vencimento', async () => {
+    const response = await request(app.getHttpServer())
+      .get(`/subscriptions/${subscriptionId}/plan-change-preview?planId=${nextPlanId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+
+    expect(bodyOf(response).data).toMatchObject({
+      currentPlan: { id: currentPlanId, monthlyPriceCents: 9990 },
+      newPlan: { id: nextPlanId, monthlyPriceCents: 12990 },
+      prorationCents: 3000,
+      firstInvoiceCents: 15990,
+    });
+    await request(app.getHttpServer())
+      .get(`/subscriptions/${subscriptionId}/plan-change-preview?planId=abc`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(400);
+  });
+
   it('201 encerra a atual, mantém a vencida cobrada e cria a nova no plano escolhido', async () => {
     const response = await changePlan(subscriptionId, nextPlanId).expect(201);
     const created = bodyOf(response).data;
 
     expect(created.id).not.toBe(subscriptionId);
     expect(created).toMatchObject({ status: 'active', plan: { id: nextPlanId } });
+    const firstInvoice = await sql(
+      `SELECT "amount_cents" AS "amount" FROM "invoices" WHERE "subscription_id" = $1
+       ORDER BY "due_date" LIMIT 1`,
+      [created.id],
+    );
+    expect(firstInvoice).toEqual([{ amount: 15990 }]);
     const old = await request(app.getHttpServer())
       .get(`/subscriptions/${subscriptionId}`)
       .set('Authorization', `Bearer ${adminToken}`)

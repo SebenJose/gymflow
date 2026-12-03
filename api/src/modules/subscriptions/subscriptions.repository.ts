@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, MoreThanOrEqual, Not, type SelectQueryBuilder } from 'typeorm';
+import { DataSource, MoreThan, Not, type SelectQueryBuilder } from 'typeorm';
 import { insertWithInvoices, lockActiveUnit } from './enrollment-writes.js';
 import { Invoice, type NewInvoice } from './entities/invoice.entity.js';
 import { type NewSubscription, Subscription } from './entities/subscription.entity.js';
@@ -31,7 +31,7 @@ const SUMMARY_FIELDS = ['active', 'pending', 'overdue', 'cancelledRecently'] as 
 const WITH_DETAILS = { plan: true, student: true, unit: true, invoices: true } as const;
 const ORDER_DETAILS = { createdAt: 'DESC', invoices: { dueDate: 'ASC' } } as const;
 
-/** Matrícula que deixa o plano: `today` separa as mensalidades vencidas das que ainda vão vencer. */
+/** Matrícula que deixa o plano: as mensalidades que vencem depois de `today` são canceladas. */
 export type PlanChange = { id: string; changedAt: Date; today: string };
 
 export type PlanReplacement =
@@ -130,8 +130,8 @@ export class SubscriptionsRepository {
 
   /**
    * Troca de plano numa transação: encerra a matrícula atual (se ainda não estiver cancelada),
-   * cancela as mensalidades que ainda vão vencer (as vencidas continuam cobradas) e cria a nova
-   * matrícula. Encerrar antes de inserir mantém o índice de uma matrícula aberta por aluno.
+   * cancela as mensalidades que vencem depois de hoje (o mês corrente continua cobrado pelo preço
+   * atual, pago ou não) e cria a nova matrícula. Encerrar antes de inserir mantém o índice de uma matrícula aberta por aluno.
    */
   async replacePlan(
     current: PlanChange,
@@ -155,7 +155,7 @@ export class SubscriptionsRepository {
         {
           subscriptionId: current.id,
           status: InvoiceStatus.Pending,
-          dueDate: MoreThanOrEqual(current.today),
+          dueDate: MoreThan(current.today),
         },
         { status: InvoiceStatus.Cancelled },
       );

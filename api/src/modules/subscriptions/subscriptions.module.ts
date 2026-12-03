@@ -7,6 +7,7 @@ import { UsersModule } from '../users/users.module.js';
 import { Invoice } from './entities/invoice.entity.js';
 import { Subscription } from './entities/subscription.entity.js';
 import { InvoicesController } from './invoices.controller.js';
+import { SubscriptionChangesService } from './subscription-changes.service.js';
 import { SubscriptionsController } from './subscriptions.controller.js';
 import { SubscriptionsRepository } from './subscriptions.repository.js';
 import { SubscriptionsService } from './subscriptions.service.js';
@@ -20,7 +21,7 @@ import { SubscriptionsService } from './subscriptions.service.js';
     ClockModule,
   ],
   controllers: [SubscriptionsController, InvoicesController],
-  providers: [SubscriptionsService, SubscriptionsRepository],
+  providers: [SubscriptionsService, SubscriptionChangesService, SubscriptionsRepository],
   exports: [SubscriptionsService],
 })
 export class SubscriptionsModule {}
