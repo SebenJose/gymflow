@@ -1,5 +1,5 @@
 import { ChevronLeft, Menu } from 'lucide-react';
-import type { ReactElement, RefObject } from 'react';
+import type { ReactElement, ReactNode, RefObject } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MOBILE_MENU_ID } from './use-mobile-menu';
 import { useGoBack } from './use-go-back';
@@ -9,6 +9,8 @@ type MobileHeaderProps = {
   isMenuOpen: boolean;
   menuButtonRef: RefObject<HTMLButtonElement | null>;
   onMenuOpen: () => void;
+  // Sino de notificações, antes do menu (só montado no layout mobile).
+  notifications: ReactNode;
 };
 
 // Cabeçalho só do mobile: "‹ título" à esquerda e o menu à direita (o menu é o único caminho para
@@ -18,6 +20,7 @@ export function MobileHeader({
   isMenuOpen,
   menuButtonRef,
   onMenuOpen,
+  notifications,
 }: MobileHeaderProps): ReactElement {
   const goBack = useGoBack();
 
@@ -36,6 +39,7 @@ export function MobileHeader({
       ) : (
         <p className="min-w-0 flex-1 truncate text-[17px] font-semibold text-foreground">{title}</p>
       )}
+      {notifications}
       <button
         ref={menuButtonRef}
         type="button"

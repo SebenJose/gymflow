@@ -10,10 +10,12 @@ type TopbarProps = {
   trail: readonly BreadcrumbItem[];
   // Busca global, à direita.
   search: ReactNode;
+  // Sino de notificações, ao lado da busca (só montado no layout desktop).
+  notifications: ReactNode;
 };
 
 // Só desktop: no mobile o cabeçalho é o MobileHeader. A linha inferior vai só até a área de conteúdo.
-export function Topbar({ crumbLabel, trail, search }: TopbarProps): ReactElement {
+export function Topbar({ crumbLabel, trail, search, notifications }: TopbarProps): ReactElement {
   return (
     <header className="hidden h-16 shrink-0 items-center px-8 md:flex">
       <div className="flex h-full w-full items-center justify-between gap-6 border-b border-border">
@@ -34,7 +36,10 @@ export function Topbar({ crumbLabel, trail, search }: TopbarProps): ReactElement
             </ol>
           </nav>
         )}
-        {search}
+        <div className="flex shrink-0 items-center gap-3">
+          {notifications}
+          {search}
+        </div>
       </div>
     </header>
   );
