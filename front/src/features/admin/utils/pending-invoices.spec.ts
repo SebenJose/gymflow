@@ -35,6 +35,7 @@ const subscription = (
   unit: { id: 'un1', name: 'Unidade Principal' },
   invoices,
   createdAt: '2026-01-01T10:00:00.000Z',
+  accessUntil: null,
 });
 
 describe('pendingInvoicesOf', () => {
