@@ -24,8 +24,8 @@ export type UseRoleChangeResult = {
   confirm: () => Promise<void>;
 };
 
-// Escolher outro papel no select só abre a confirmação: promover alguém a admin num clique
-// errado daria acesso total ao sistema. O select continua no papel atual até salvar.
+// Escolher outro papel no menu só abre a confirmação: promover alguém a admin num clique
+// errado daria acesso total ao sistema. O menu continua no papel atual até salvar.
 export function useRoleChange(onChanged: () => void): UseRoleChangeResult {
   const [request, setRequest] = useState<RoleChangeRequest | undefined>(undefined);
   const [isOpen, setIsOpen] = useState(false);

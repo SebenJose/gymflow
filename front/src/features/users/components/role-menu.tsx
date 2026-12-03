@@ -35,7 +35,8 @@ export function RoleMenu({ userName, role, isDisabled, onChange }: RoleMenuProps
   const items: ActionMenuItem[] = USER_ROLES.map((option) => ({
     label: option === role ? `${ROLE_LABEL[option]} (atual)` : ROLE_LABEL[option],
     icon: option === role ? Check : ROLE_ICON[option],
-    disabled: option === role,
+    // Menu aberto quando a linha trava (outra ação começou): nenhum item escolhe.
+    disabled: isDisabled || option === role,
     onSelect: () => onChange(option),
   }));
 
