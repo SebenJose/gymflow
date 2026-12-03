@@ -2,8 +2,8 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 /** Notificações do sino; o índice único parcial evita repetir lembretes de mensalidade. */
 
-export class AddNotifications1796260600000 implements MigrationInterface {
-  name = 'AddNotifications1796260600000';
+export class AddNotifications1796319700000 implements MigrationInterface {
+  name = 'AddNotifications1796319700000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
