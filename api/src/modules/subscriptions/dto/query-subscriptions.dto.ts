@@ -1,5 +1,6 @@
 import { Transform, type TransformFnParams } from 'class-transformer';
 import { IsEnum, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { SubscriptionSituation } from '../subscription-situation.js';
 import { SubscriptionStatus } from '../subscription-status.js';
 
 const SEARCH_MAX_LENGTH = 100;
@@ -32,6 +33,13 @@ export class QuerySubscriptionsDto {
   @IsOptional()
   @IsUUID('all', { message: 'Informe uma unidade válida' })
   unitId?: string;
+
+  /** Situação derivada das mensalidades (abas da tela de matrículas). */
+  @IsOptional()
+  @IsEnum(SubscriptionSituation, {
+    message: `A situação da matrícula deve ser: ${Object.values(SubscriptionSituation).join(', ')}`,
+  })
+  situation?: SubscriptionSituation;
 
   /** Parte do nome ou do e-mail do aluno, ou o começo do CPF (com ou sem máscara). */
   @IsOptional()

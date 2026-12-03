@@ -67,6 +67,10 @@ export class Subscription {
   @Column({ name: 'monthly_price_cents', type: 'integer' })
   monthlyPriceCents: number;
 
+  /** Quando foi cancelada; o resumo do admin conta as canceladas nos últimos 30 dias. */
+  @Column({ name: 'cancelled_at', type: 'timestamptz', nullable: true })
+  cancelledAt: Date | null;
+
   @OneToMany(() => Invoice, (invoice) => invoice.subscription)
   invoices: Relation<Invoice[]>;
 

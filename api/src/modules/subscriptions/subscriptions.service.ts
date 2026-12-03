@@ -16,7 +16,18 @@ import { buildBillingSchedule } from './billing-schedule.js';
 import type { Invoice } from './entities/invoice.entity.js';
 import type { Subscription } from './entities/subscription.entity.js';
 import { InvoiceStatus, SubscriptionStatus } from './subscription-status.js';
-import { type SubscriptionFilter, SubscriptionsRepository } from './subscriptions.repository.js';
+import {
+  type BillingCutoffs,
+  billingCutoffs,
+  situationOf,
+  type SubscriptionSituation,
+} from './subscription-situation.js';
+import {
+  type PageRequest,
+  type SubscriptionFilter,
+  type SubscriptionSummary,
+  SubscriptionsRepository,
+} from './subscriptions.repository.js';
 
 const SUBSCRIPTION_NOT_FOUND = 'Matrícula não encontrada';
 const INVOICE_NOT_FOUND = 'Mensalidade não encontrada';
@@ -24,6 +35,18 @@ const ALREADY_SUBSCRIBED = 'O aluno já possui uma matrícula ativa ou suspensa'
 const CANCELLED_IS_FINAL = 'Matrícula cancelada não pode mudar de situação';
 const ONLY_PENDING_CAN_BE_PAID = 'Somente mensalidades pendentes podem ser pagas';
 const CPF_REQUIRED = 'Cadastre seu CPF antes de contratar um plano';
+
+/** Janela das "Canceladas" no resumo do admin. */
+const RECENT_CANCELLATION_DAYS = 30;
+const MS_PER_DAY = 86_400_000;
+
+/** Matrícula com a situação derivada das mensalidades (tela de matrículas do admin). */
+export type ClassifiedSubscription = {
+  subscription: Subscription;
+  situation: SubscriptionSituation;
+};
+
+export type SubscriptionPage = { items: ClassifiedSubscription[]; total: number };
 
 export type NewEnrollment = { planId: string; unitId?: string | undefined };
 
@@ -76,11 +99,36 @@ export class SubscriptionsService {
   }
 
   findMine(student: AuthUser): Promise<Subscription[]> {
-    return this.subscriptionsRepository.findAll({ studentId: student.id });
+    const cutoffs = billingCutoffs(this.clock.today());
+    return this.subscriptionsRepository.findAll({ studentId: student.id }, cutoffs);
   }
 
-  findAll(filter: SubscriptionFilter): Promise<Subscription[]> {
-    return this.subscriptionsRepository.findAll(filter);
+  async findAll(filter: SubscriptionFilter): Promise<ClassifiedSubscription[]> {
+    const cutoffs = billingCutoffs(this.clock.today());
+    const subscriptions = await this.subscriptionsRepository.findAll(filter, cutoffs);
+    return subscriptions.map((subscription) => classify(subscription, cutoffs));
+  }
+
+  async findPage(filter: SubscriptionFilter, page: PageRequest): Promise<SubscriptionPage> {
+    const cutoffs = billingCutoffs(this.clock.today());
+    const [subscriptions, total] = await this.subscriptionsRepository.findPage(
+      filter,
+      cutoffs,
+      page,
+    );
+    return { items: subscriptions.map((subscription) => classify(subscription, cutoffs)), total };
+  }
+
+  /** Ativas, pendentes e inadimplentes de hoje, e canceladas nos últimos 30 dias. */
+  summarize(filter: Pick<SubscriptionFilter, 'planId' | 'unitId'>): Promise<SubscriptionSummary> {
+    const cancelledSince = new Date(
+      this.clock.now().getTime() - RECENT_CANCELLATION_DAYS * MS_PER_DAY,
+    );
+    return this.subscriptionsRepository.summarize(
+      filter,
+      billingCutoffs(this.clock.today()),
+      cancelledSince,
+    );
   }
 
   /** O aluno só enxerga as próprias matrículas; as dos outros respondem 404. */
@@ -113,7 +161,7 @@ export class SubscriptionsService {
 
     let changed: boolean;
     try {
-      changed = await this.subscriptionsRepository.updateStatus(id, status);
+      changed = await this.subscriptionsRepository.updateStatus(id, status, this.clock.now());
     } catch (error) {
       // Reativar uma suspensa quando o aluno já tem outra matrícula aberta.
       throw isUniqueViolation(error) ? new ConflictException(ALREADY_SUBSCRIBED) : error;
@@ -152,4 +200,8 @@ export class SubscriptionsService {
     }
     return invoice;
   }
+}
+
+function classify(subscription: Subscription, cutoffs: BillingCutoffs): ClassifiedSubscription {
+  return { subscription, situation: situationOf(subscription, cutoffs) };
 }

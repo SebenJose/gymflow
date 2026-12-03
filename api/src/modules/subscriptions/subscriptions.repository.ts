@@ -1,24 +1,35 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, type FindOptionsWhere, ILike, Like, Not } from 'typeorm';
+import { DataSource, Not, type SelectQueryBuilder } from 'typeorm';
 import { Unit } from '../units/entities/unit.entity.js';
 import { Invoice, type NewInvoice } from './entities/invoice.entity.js';
 import { type NewSubscription, Subscription } from './entities/subscription.entity.js';
+import {
+  applyFilter,
+  situationParameters,
+  SITUATION_CONDITIONS,
+  SUBSCRIPTION_ALIAS,
+  type SubscriptionFilter,
+} from './subscription-filters.js';
+import { type BillingCutoffs, SubscriptionSituation } from './subscription-situation.js';
 import { InvoiceStatus, SubscriptionStatus } from './subscription-status.js';
 
-export type SubscriptionFilter = {
-  status?: SubscriptionStatus | undefined;
-  studentId?: string | undefined;
-  planId?: string | undefined;
-  unitId?: string | undefined;
-  /** Parte do nome ou do e-mail do aluno, ou o começo do CPF (com ou sem máscara). */
-  search?: string | undefined;
+export type { SubscriptionFilter } from './subscription-filters.js';
+
+export type PageRequest = { page: number; pageSize: number };
+
+/** Contagens dos cartões do topo da tela de matrículas. */
+export type SubscriptionSummary = {
+  active: number;
+  pending: number;
+  overdue: number;
+  cancelledRecently: number;
 };
+
+const SUMMARY_FIELDS = ['active', 'pending', 'overdue', 'cancelledRecently'] as const;
 
 const WITH_DETAILS = { plan: true, student: true, unit: true, invoices: true } as const;
 const ORDER_DETAILS = { createdAt: 'DESC', invoices: { dueDate: 'ASC' } } as const;
-/** Busca só com dígitos, pontos e hífen também é procurada no CPF. */
-const CPF_SEARCH = /^[\d.-]+$/;
 
 @Injectable()
 export class SubscriptionsRepository {
@@ -37,14 +48,62 @@ export class SubscriptionsRepository {
     return this.dataSource.getRepository(Subscription).findBy({ studentId });
   }
 
-  findAll({ search, ...filter }: SubscriptionFilter): Promise<Subscription[]> {
-    const where = definedFilter(filter);
-    return this.dataSource.getRepository(Subscription).find({
-      // Uma lista no `where` vira OR: cada alternativa da busca leva os demais filtros junto.
-      where: search === undefined ? where : searchAlternatives(search, where),
-      relations: WITH_DETAILS,
-      order: ORDER_DETAILS,
-    });
+  findAll(filter: SubscriptionFilter, cutoffs: BillingCutoffs): Promise<Subscription[]> {
+    return applyFilter(this.withDetails(), filter, cutoffs).getMany();
+  }
+
+  /**
+   * Uma página da lista filtrada e o total. Conta e escolhe os ids da página sem o join das
+   * mensalidades (que multiplica as linhas) e só então carrega os detalhes desses ids.
+   */
+  async findPage(
+    filter: SubscriptionFilter,
+    cutoffs: BillingCutoffs,
+    { page, pageSize }: PageRequest,
+  ): Promise<[Subscription[], number]> {
+    const matching = applyFilter(
+      this.dataSource
+        .getRepository(Subscription)
+        .createQueryBuilder(SUBSCRIPTION_ALIAS)
+        .innerJoin(`${SUBSCRIPTION_ALIAS}.student`, 'student'),
+      filter,
+      cutoffs,
+    );
+    const total = await matching.clone().getCount();
+    const pageRows = await matching
+      .select(`${SUBSCRIPTION_ALIAS}.id`)
+      .orderBy(`${SUBSCRIPTION_ALIAS}.createdAt`, 'DESC')
+      .addOrderBy(`${SUBSCRIPTION_ALIAS}.id`, 'ASC')
+      .offset((page - 1) * pageSize)
+      .limit(pageSize)
+      .getMany();
+    const ids = pageRows.map((row) => row.id);
+    const items = ids.length === 0 ? [] : await this.withDetails().whereInIds(ids).getMany();
+    return [items, total];
+  }
+
+  /** Conta numa consulta só; as canceladas contam só a partir de `cancelledSince`. */
+  async summarize(
+    filter: Pick<SubscriptionFilter, 'planId' | 'unitId'>,
+    cutoffs: BillingCutoffs,
+    cancelledSince: Date,
+  ): Promise<SubscriptionSummary> {
+    const count = (condition: string): string => `COUNT(*) FILTER (WHERE ${condition})::int`;
+    const query = this.dataSource
+      .getRepository(Subscription)
+      .createQueryBuilder(SUBSCRIPTION_ALIAS)
+      .select(count(SITUATION_CONDITIONS[SubscriptionSituation.Active]), 'active')
+      .addSelect(count(SITUATION_CONDITIONS[SubscriptionSituation.Pending]), 'pending')
+      .addSelect(count(SITUATION_CONDITIONS[SubscriptionSituation.Overdue]), 'overdue')
+      .addSelect(
+        count(
+          `${SITUATION_CONDITIONS[SubscriptionSituation.Cancelled]} AND "${SUBSCRIPTION_ALIAS}"."cancelled_at" >= :cancelledSince`,
+        ),
+        'cancelledRecently',
+      )
+      .setParameters({ ...situationParameters(cutoffs), cancelledSince });
+    const row: unknown = await applyFilter(query, filter, cutoffs).getRawOne();
+    return toSummary(row);
   }
 
   /**
@@ -76,17 +135,18 @@ export class SubscriptionsRepository {
    * sem corrida). Ao cancelar, as mensalidades pendentes são canceladas juntas.
    * Retorna se a matrícula foi alterada.
    */
-  async updateStatus(id: string, status: SubscriptionStatus): Promise<boolean> {
+  async updateStatus(id: string, status: SubscriptionStatus, changedAt: Date): Promise<boolean> {
+    const isCancelling = status === SubscriptionStatus.Cancelled;
     return this.dataSource.transaction(async (manager) => {
       const result = await manager.update(
         Subscription,
         { id, status: Not(SubscriptionStatus.Cancelled) },
-        { status },
+        { status, ...(isCancelling ? { cancelledAt: changedAt } : {}) },
       );
       if ((result.affected ?? 0) === 0) {
         return false;
       }
-      if (status === SubscriptionStatus.Cancelled) {
+      if (isCancelling) {
         await manager.update(
           Invoice,
           { subscriptionId: id, status: InvoiceStatus.Pending },
@@ -95,6 +155,20 @@ export class SubscriptionsRepository {
       }
       return true;
     });
+  }
+
+  /** Matrículas com aluno, plano, unidade e mensalidades, das mais novas para as mais antigas. */
+  private withDetails(): SelectQueryBuilder<Subscription> {
+    return this.dataSource
+      .getRepository(Subscription)
+      .createQueryBuilder(SUBSCRIPTION_ALIAS)
+      .leftJoinAndSelect(`${SUBSCRIPTION_ALIAS}.plan`, 'plan')
+      .leftJoinAndSelect(`${SUBSCRIPTION_ALIAS}.student`, 'student')
+      .leftJoinAndSelect(`${SUBSCRIPTION_ALIAS}.unit`, 'unit')
+      .leftJoinAndSelect(`${SUBSCRIPTION_ALIAS}.invoices`, 'invoice')
+      .orderBy(`${SUBSCRIPTION_ALIAS}.createdAt`, 'DESC')
+      .addOrderBy(`${SUBSCRIPTION_ALIAS}.id`, 'ASC')
+      .addOrderBy('invoice.dueDate', 'ASC');
   }
 
   findInvoiceById(id: string): Promise<Invoice | null> {
@@ -110,38 +184,14 @@ export class SubscriptionsRepository {
   }
 }
 
-/** Filtro ausente fica fora do `where`, em vez de virar comparação com undefined. */
-function definedFilter({
-  status,
-  studentId,
-  planId,
-  unitId,
-}: Omit<SubscriptionFilter, 'search'>): FindOptionsWhere<Subscription> {
-  return {
-    ...(status === undefined ? {} : { status }),
-    ...(studentId === undefined ? {} : { studentId }),
-    ...(planId === undefined ? {} : { planId }),
-    ...(unitId === undefined ? {} : { unitId }),
-  };
-}
-
-function searchAlternatives(
-  search: string,
-  where: FindOptionsWhere<Subscription>,
-): FindOptionsWhere<Subscription>[] {
-  const contains = `%${escapeLike(search)}%`;
-  const alternatives: FindOptionsWhere<Subscription>[] = [
-    { ...where, student: { name: ILike(contains) } },
-    { ...where, student: { email: ILike(contains) } },
-  ];
-  const cpfDigits = search.replace(/\D/g, '');
-  if (CPF_SEARCH.test(search) && cpfDigits !== '') {
-    alternatives.push({ ...where, student: { cpf: Like(`${cpfDigits}%`) } });
+function toSummary(row: unknown): SubscriptionSummary {
+  const summary: SubscriptionSummary = { active: 0, pending: 0, overdue: 0, cancelledRecently: 0 };
+  for (const field of SUMMARY_FIELDS) {
+    const value: unknown = typeof row === 'object' && row !== null ? Reflect.get(row, field) : null;
+    if (typeof value !== 'number') {
+      throw new Error('Resumo de matrículas em formato inesperado');
+    }
+    summary[field] = value;
   }
-  return alternatives;
-}
-
-/** `%`, `_` e `\` digitados pelo usuário valem como texto, não como curinga do LIKE. */
-function escapeLike(text: string): string {
-  return text.replace(/[\\%_]/g, (character) => `\\${character}`);
+  return summary;
 }
