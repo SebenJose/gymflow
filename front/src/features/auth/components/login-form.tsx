@@ -26,7 +26,11 @@ export function LoginForm(): ReactElement | null {
     <>
       <AuthHeading
         title="Entrar na sua conta"
-        subtitle="Bom te ver de novo. Acesse com seu e-mail."
+        subtitle={
+          <>
+            Bom te ver de novo. Acesse com seu <span className="whitespace-nowrap">e-mail.</span>
+          </>
+        }
       />
 
       <form
@@ -52,10 +56,7 @@ export function LoginForm(): ReactElement | null {
           label="Senha"
           error={errors.password?.message}
           labelAction={
-            <Link
-              href="/esqueci-senha"
-              className="text-sm font-medium text-primary hover:underline"
-            >
+            <Link href="/esqueci-senha" className="text-sm text-primary hover:underline">
               Esqueceu a senha?
             </Link>
           }

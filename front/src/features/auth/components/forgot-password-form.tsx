@@ -51,7 +51,12 @@ export function ForgotPasswordForm(): ReactElement | null {
     <>
       <AuthHeading
         title="Recuperar senha"
-        subtitle="Informe o e-mail da sua conta e enviaremos um link para criar uma nova senha."
+        subtitle={
+          <>
+            Informe o <span className="whitespace-nowrap">e-mail</span> da sua conta e enviaremos um
+            link para criar uma nova senha.
+          </>
+        }
       />
       <form
         onSubmit={onSubmit}
