@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { ROLE_LABEL, type UserRole } from '@/lib/roles';
 import type { ManagedUser } from '../schemas/managed-user-schema';
-import { RoleSelect } from './role-select';
+import { RoleMenu } from './role-menu';
 import { ToggleUserButton } from './toggle-user-button';
 
 type UserRowProps = {
@@ -51,7 +51,7 @@ export function UserRow({
       <td className="hidden px-6 py-3 whitespace-nowrap lg:table-cell">{statusBadge}</td>
       <td className="px-3 py-3 sm:px-6">
         <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center">
-          <RoleSelect
+          <RoleMenu
             userName={user.name}
             role={user.role}
             isDisabled={isDisabled}

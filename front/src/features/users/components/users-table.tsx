@@ -11,7 +11,8 @@ export type UsersTableProps = {
   onToggle: (user: ManagedUser) => void;
 };
 
-// Contêiner próprio (e não Card) para a tabela encostar nas bordas, como em plans-table.
+// Contêiner próprio (e não Card) para a tabela encostar nas bordas, como em plans-table. Sem
+// overflow-hidden, para o menu de papel não ser cortado; os cantos do cabeçalho arredondam à parte.
 export function UsersTable({
   users,
   currentUserId,
@@ -20,11 +21,11 @@ export function UsersTable({
   onToggle,
 }: UsersTableProps): ReactElement {
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+    <div className="rounded-2xl border border-border bg-surface">
       <table className="w-full table-auto border-collapse">
         <caption className="sr-only">Usuários cadastrados</caption>
-        <thead className="bg-section">
-          <tr>
+        <thead>
+          <tr className="[&>th]:bg-section [&>th:first-child]:rounded-tl-2xl [&>th:last-child]:rounded-tr-2xl">
             <th
               scope="col"
               className="px-3 py-3 text-left text-xs font-semibold text-muted sm:px-6"
