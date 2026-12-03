@@ -9,6 +9,7 @@ import type { Subscription } from './entities/subscription.entity.js';
 import type { SubscriptionChangesRepository } from './subscription-changes.repository.js';
 import { SubscriptionChangesService } from './subscription-changes.service.js';
 import type { Invoice } from './entities/invoice.entity.js';
+import type { SubscriptionNotifier } from './subscription-notifier.js';
 import { InvoiceStatus, SubscriptionStatus } from './subscription-status.js';
 import type { SubscriptionsRepository } from './subscriptions.repository.js';
 
@@ -34,11 +35,20 @@ describe('SubscriptionChangesService', () => {
   const plansService = { findOne: vi.fn<PlansService['findOne']>() };
   const clock: Clock = { now: () => now, today: () => '2026-11-15' };
   // Os mocks cobrem só os métodos que o service chama.
+  // Os avisos têm teste próprio; aqui só repassam o resultado.
+  const notifier = {
+    subscribed: vi.fn(async (value: unknown) => value),
+    statusChanged: vi.fn(async (value: unknown) => value),
+    invoicePaid: vi.fn(async (value: unknown) => value),
+    planChanged: vi.fn(async (_actor: unknown, _previous: unknown, next: unknown) => next),
+    cancelledByStudent: vi.fn(async (value: unknown) => value),
+  };
   const service = new SubscriptionChangesService(
     repository as unknown as SubscriptionsRepository,
     changesRepository as unknown as SubscriptionChangesRepository,
     plansService as unknown as PlansService,
     clock,
+    notifier as unknown as SubscriptionNotifier,
   );
 
   // Mensalidades no dia 5; a de novembro (mês corrente) está paga, ou em atraso com `late`.

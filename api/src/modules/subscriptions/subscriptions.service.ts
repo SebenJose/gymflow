@@ -14,6 +14,7 @@ import { UnitsService } from '../units/units.service.js';
 import { UsersService } from '../users/users.service.js';
 import { buildEnrollment } from './enrollment.js';
 import { CANCELLED_IS_FINAL, SUBSCRIPTION_NOT_FOUND } from './subscription-messages.js';
+import { SubscriptionNotifier } from './subscription-notifier.js';
 import type { Subscription } from './entities/subscription.entity.js';
 import type { Invoice } from './entities/invoice.entity.js';
 import { InvoiceStatus, SubscriptionStatus } from './subscription-status.js';
@@ -36,8 +37,6 @@ const ALREADY_SUBSCRIBED = 'O aluno já possui uma matrícula ativa ou suspensa'
 const ONLY_PENDING_CAN_BE_PAID = 'Somente mensalidades pendentes podem ser pagas';
 const CPF_REQUIRED = 'Cadastre seu CPF antes de contratar um plano';
 
-/** Janela das "Canceladas" no resumo do admin. */
-
 /** Matrícula com a situação derivada das mensalidades (tela de matrículas do admin). */
 export type ClassifiedSubscription = {
   subscription: Subscription;
@@ -56,6 +55,7 @@ export class SubscriptionsService {
     private readonly unitsService: UnitsService,
     private readonly usersService: UsersService,
     private readonly clock: Clock,
+    private readonly notifier: SubscriptionNotifier,
   ) {}
 
   /**
@@ -87,7 +87,7 @@ export class SubscriptionsService {
       // A unidade foi desativada entre a consulta e a gravação.
       throw new BadRequestException(INACTIVE_UNIT_MESSAGE);
     }
-    return this.getById(id);
+    return this.notifier.subscribed(await this.getById(id));
   }
 
   findMine(student: AuthUser): Promise<Subscription[]> {
@@ -163,7 +163,7 @@ export class SubscriptionsService {
       // Foi cancelada por outra requisição entre a leitura e o UPDATE.
       throw new ConflictException(CANCELLED_IS_FINAL);
     }
-    return this.getById(id);
+    return this.notifier.statusChanged(await this.getById(id));
   }
 
   async payInvoice(id: string): Promise<Invoice> {
@@ -175,7 +175,7 @@ export class SubscriptionsService {
     if (!paid) {
       throw new ConflictException(ONLY_PENDING_CAN_BE_PAID);
     }
-    return this.getInvoiceById(id);
+    return this.notifier.invoicePaid(await this.getInvoiceById(id));
   }
 
   private async getById(id: string): Promise<Subscription> {
