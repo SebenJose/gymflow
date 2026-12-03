@@ -24,7 +24,7 @@ export function Sidebar({ user, navItems, activeHref, onNavigate }: SidebarProps
             gymflow
           </span>
         </div>
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-8">
           <p className="px-2 font-mono text-[11px] font-medium tracking-[1px] text-muted">MENU</p>
           <nav aria-label="Principal">
             <ul className="flex flex-col gap-0.5">
