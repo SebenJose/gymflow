@@ -1,4 +1,5 @@
 import { UserRole } from '../../common/types/user-role.js';
+import { PlanStatus } from '../../modules/plans/plan-status.js';
 import { SubscriptionStatus } from '../../modules/subscriptions/subscription-status.js';
 
 /** Senha de todos os usuários de exemplo (documentada no README). */
@@ -23,7 +24,9 @@ export const SEED_PLANS = [
     description: 'Acesso livre à musculação e às aulas coletivas, sem fidelidade.',
     monthlyPriceCents: 12990,
     durationMonths: 1,
-    isActive: true,
+    status: PlanStatus.Active,
+    isFeatured: false,
+    benefits: ['Musculação ilimitada', 'Aulas coletivas', 'Ficha de treino digital'],
   },
   {
     key: 'trimestral',
@@ -31,7 +34,13 @@ export const SEED_PLANS = [
     description: 'Três meses com mensalidade reduzida.',
     monthlyPriceCents: 11490,
     durationMonths: 3,
-    isActive: true,
+    status: PlanStatus.Active,
+    isFeatured: true,
+    benefits: [
+      'Tudo do Mensal',
+      'Reavaliação com instrutor a cada 60 dias',
+      'Agendamento com prioridade',
+    ],
   },
   {
     key: 'anual',
@@ -39,7 +48,9 @@ export const SEED_PLANS = [
     description: 'Doze meses com o melhor preço por mês.',
     monthlyPriceCents: 8990,
     durationMonths: 12,
-    isActive: true,
+    status: PlanStatus.Active,
+    isFeatured: false,
+    benefits: ['Tudo do Trimestral', 'Avaliação física mensal', 'Convidado 2× por mês'],
   },
   {
     key: 'promo',
@@ -47,7 +58,19 @@ export const SEED_PLANS = [
     description: 'Campanha encerrada; mantida para histórico.',
     monthlyPriceCents: 7990,
     durationMonths: 3,
-    isActive: false,
+    status: PlanStatus.Inactive,
+    isFeatured: false,
+    benefits: [],
+  },
+  {
+    key: 'estudante',
+    name: 'Estudante',
+    description: 'Desconto com comprovante de matrícula; ainda em preparação.',
+    monthlyPriceCents: 6990,
+    durationMonths: 1,
+    status: PlanStatus.Draft,
+    isFeatured: false,
+    benefits: ['Musculação ilimitada', 'Ficha de treino digital'],
   },
 ] as const;
 

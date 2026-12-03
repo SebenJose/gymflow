@@ -1,3 +1,5 @@
 export const PLAN_NAME_MAX_LENGTH = 80;
 export const PLAN_DESCRIPTION_MAX_LENGTH = 500;
 export const PLAN_MAX_DURATION_MONTHS = 24;
+export const PLAN_MAX_BENEFITS = 8;
+export const PLAN_BENEFIT_MAX_LENGTH = 80;

@@ -39,7 +39,12 @@ describe('Planos (e2e)', () => {
         .send({ ...MONTHLY, description: 'Acesso livre à musculação' })
         .expect(201);
 
-      expect(bodyOf(response).data).toMatchObject({ ...MONTHLY, isActive: true });
+      expect(bodyOf(response).data).toMatchObject({
+        ...MONTHLY,
+        status: 'active',
+        benefits: [],
+        isFeatured: false,
+      });
       const id = bodyOf(response).data.id;
       if (typeof id !== 'string') {
         throw new Error('plano sem id');
@@ -88,7 +93,12 @@ describe('Planos (e2e)', () => {
       const response = await http()
         .post('/plans')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ name: 'Plano antigo', monthlyPriceCents: 5000, durationMonths: 1, isActive: false })
+        .send({
+          name: 'Plano antigo',
+          monthlyPriceCents: 5000,
+          durationMonths: 1,
+          status: 'inactive',
+        })
         .expect(201);
       const id = bodyOf(response).data.id;
       if (typeof id !== 'string') {
@@ -113,7 +123,7 @@ describe('Planos (e2e)', () => {
     });
 
     it('403 sem dados quando o visitante pede os desativados', async () => {
-      const response = await http().get('/plans?includeInactive=true').expect(403);
+      const response = await http().get('/plans?includeUnavailable=true').expect(403);
 
       expect(bodyOf(response).success).toBe(false);
       expect(JSON.stringify(response.body)).not.toContain('Plano antigo');
@@ -128,9 +138,9 @@ describe('Planos (e2e)', () => {
       expect(bodyOf(response).data).toEqual([expect.objectContaining({ name: 'Mensal' })]);
     });
 
-    it('200 admin vê também os desativados com includeInactive=true', async () => {
+    it('200 admin vê também os desativados com includeUnavailable=true', async () => {
       const response = await http()
-        .get('/plans?includeInactive=true')
+        .get('/plans?includeUnavailable=true')
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
 
@@ -139,14 +149,14 @@ describe('Planos (e2e)', () => {
 
     it('403 quando aluno pede os desativados', async () => {
       await http()
-        .get('/plans?includeInactive=true')
+        .get('/plans?includeUnavailable=true')
         .set('Authorization', `Bearer ${studentToken}`)
         .expect(403);
     });
 
-    it('400 com includeInactive inválido', async () => {
+    it('400 com includeUnavailable inválido', async () => {
       await http()
-        .get('/plans?includeInactive=talvez')
+        .get('/plans?includeUnavailable=talvez')
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(400);
     });
@@ -176,7 +186,7 @@ describe('Planos (e2e)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
 
-      expect(bodyOf(response).data).toMatchObject({ name: 'Plano antigo', isActive: false });
+      expect(bodyOf(response).data).toMatchObject({ name: 'Plano antigo', status: 'inactive' });
     });
 
     it('200 retorna o plano', async () => {
@@ -234,6 +244,99 @@ describe('Planos (e2e)', () => {
         .set('Authorization', `Bearer ${studentToken}`)
         .send({ monthlyPriceCents: 1 })
         .expect(403);
+    });
+  });
+
+  describe('rascunho, benefícios e "Mais popular"', () => {
+    const admin = (): [string, string] => ['Authorization', `Bearer ${adminToken}`];
+    let draftId: string;
+    let premiumId: string;
+
+    async function createPlan(body: Record<string, unknown>): Promise<string> {
+      const response = await http()
+        .post('/plans')
+        .set(...admin())
+        .send({ monthlyPriceCents: 9990, durationMonths: 1, ...body })
+        .expect(201);
+      const id = bodyOf(response).data.id;
+      if (typeof id !== 'string') {
+        throw new Error('plano sem id');
+      }
+      return id;
+    }
+
+    async function featuredNames(): Promise<string[]> {
+      const response = await http()
+        .get('/plans?includeUnavailable=true')
+        .set(...admin());
+      // A lista vem da resposta da API.
+      const plans = bodyOf(response).data as unknown as { name: string; isFeatured: boolean }[];
+      return plans.filter((plan) => plan.isFeatured).map((plan) => plan.name);
+    }
+
+    beforeAll(async () => {
+      draftId = await createPlan({ name: 'Estudante', status: 'draft' });
+      premiumId = await createPlan({
+        name: 'Integral',
+        benefits: ['Acesso a todas as unidades', 'Avaliação física mensal'],
+        isFeatured: true,
+      });
+    });
+
+    it('rascunho fica fora da lista pública e do acesso do aluno', async () => {
+      const response = await http().get('/plans').expect(200);
+      expect(JSON.stringify(bodyOf(response).data)).not.toContain('Estudante');
+
+      await http()
+        .get(`/plans/${draftId}`)
+        .set('Authorization', `Bearer ${studentToken}`)
+        .expect(404);
+    });
+
+    it('publicar o rascunho o leva para a lista pública', async () => {
+      await http()
+        .patch(`/plans/${draftId}`)
+        .set(...admin())
+        .send({ status: 'active' })
+        .expect(200);
+
+      const response = await http().get('/plans').expect(200);
+      expect(JSON.stringify(bodyOf(response).data)).toContain('Estudante');
+    });
+
+    it('devolve os benefícios na ordem gravada', async () => {
+      const response = await http().get(`/plans/${premiumId}`).expect(200);
+
+      expect(bodyOf(response).data).toMatchObject({
+        benefits: ['Acesso a todas as unidades', 'Avaliação física mensal'],
+        isFeatured: true,
+      });
+    });
+
+    it('destacar outro plano tira o destaque do anterior', async () => {
+      await http()
+        .patch(`/plans/${draftId}`)
+        .set(...admin())
+        .send({ isFeatured: true })
+        .expect(200);
+
+      expect(await featuredNames()).toEqual(['Estudante']);
+    });
+
+    it('400 com status, benefícios ou destaque inválidos', async () => {
+      for (const body of [
+        { status: 'arquivado' },
+        { benefits: 'Musculação' },
+        { benefits: [''] },
+        { benefits: Array.from({ length: 9 }, (_, index) => `Item ${index}`) },
+        { isFeatured: 'sim' },
+      ]) {
+        await http()
+          .patch(`/plans/${premiumId}`)
+          .set(...admin())
+          .send(body)
+          .expect(400);
+      }
     });
   });
 

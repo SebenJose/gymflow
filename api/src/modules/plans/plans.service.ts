@@ -4,34 +4,42 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { isForeignKeyViolation, isUniqueViolation } from '../../common/database/postgres-errors.js';
+import {
+  isForeignKeyViolation,
+  isUniqueViolation,
+  violatedConstraint,
+} from '../../common/database/postgres-errors.js';
 import type { AuthUser } from '../../common/types/auth-user.type.js';
 import { UserRole } from '../../common/types/user-role.js';
 import type { CreatePlanDto } from './dto/create-plan.dto.js';
 import type { UpdatePlanDto } from './dto/update-plan.dto.js';
 import type { Plan } from './entities/plan.entity.js';
+import { PlanStatus } from './plan-status.js';
 import { PlansRepository } from './plans.repository.js';
 
 const PLAN_NOT_FOUND_MESSAGE = 'Plano não encontrado';
 const DUPLICATE_NAME_MESSAGE = 'Já existe um plano com esse nome';
+// Nome do índice em entities/plan.entity.ts.
+const FEATURED_INDEX = 'uq_plans_featured';
+const FEATURED_CONFLICT_MESSAGE = 'Outro plano acabou de ser destacado. Tente novamente';
 const PLAN_IN_USE_MESSAGE = 'O plano possui matrículas e não pode ser removido; desative-o';
 
 @Injectable()
 export class PlansService {
   constructor(private readonly plansRepository: PlansRepository) {}
 
-  /** Quem não é admin (inclusive o visitante anônimo) só vê os planos disponíveis. */
-  findAll(user: AuthUser | undefined, includeInactive: boolean): Promise<Plan[]> {
-    if (includeInactive && !isAdmin(user)) {
-      throw new ForbiddenException('Apenas administradores veem planos desativados');
+  /** Quem não é admin (inclusive o visitante anônimo) só vê os planos ativos. */
+  findAll(user: AuthUser | undefined, includeUnavailable: boolean): Promise<Plan[]> {
+    if (includeUnavailable && !isAdmin(user)) {
+      throw new ForbiddenException('Apenas administradores veem planos em rascunho ou inativos');
     }
-    return this.plansRepository.findAll(!includeInactive);
+    return this.plansRepository.findAll(!includeUnavailable);
   }
 
-  /** Plano desativado é tratado como inexistente para quem não é admin. */
+  /** Plano em rascunho ou inativo é tratado como inexistente para quem não é admin. */
   async findOne(user: AuthUser | undefined, id: string): Promise<Plan> {
     const plan = await this.plansRepository.findById(id);
-    if (plan === null || (!plan.isActive && !isAdmin(user))) {
+    if (plan === null || (plan.status !== PlanStatus.Active && !isAdmin(user))) {
       throw new NotFoundException(PLAN_NOT_FOUND_MESSAGE);
     }
     return plan;
@@ -62,13 +70,20 @@ export class PlansService {
     }
   }
 
-  /** O nome único é garantido pela constraint do banco; a violação vira 409. */
+  /**
+   * Nome único e um só plano em destaque são garantidos por índices do banco; a violação vira 409.
+   * A do destaque só acontece quando dois admins destacam planos ao mesmo tempo.
+   */
   private async withUniqueName<T>(operation: () => Promise<T>): Promise<T> {
     try {
       return await operation();
     } catch (error) {
       if (isUniqueViolation(error)) {
-        throw new ConflictException(DUPLICATE_NAME_MESSAGE);
+        throw new ConflictException(
+          violatedConstraint(error) === FEATURED_INDEX
+            ? FEATURED_CONFLICT_MESSAGE
+            : DUPLICATE_NAME_MESSAGE,
+        );
       }
       throw error;
     }
