@@ -7,7 +7,8 @@ export const SEED_PASSWORD = 'gymflow123';
 
 /**
  * Telefones só com dígitos e CPFs com dígitos verificadores válidos (fictícios): contratar plano
- * vai exigir CPF no perfil, então todos os alunos já têm um.
+ * vai exigir CPF no perfil, então todos os alunos já têm um. Ana e Bruno têm meta mensal de treinos
+ * para o Histórico mostrar o progresso.
  */
 export const SEED_USERS = [
   {
@@ -18,6 +19,7 @@ export const SEED_USERS = [
     phone: '1133334444',
     birthDate: null,
     cpf: null,
+    monthlyWorkoutGoal: null,
   },
   {
     key: 'carla',
@@ -27,6 +29,7 @@ export const SEED_USERS = [
     phone: '11987650001',
     birthDate: null,
     cpf: null,
+    monthlyWorkoutGoal: null,
   },
   {
     key: 'rafael',
@@ -36,6 +39,7 @@ export const SEED_USERS = [
     phone: null,
     birthDate: null,
     cpf: null,
+    monthlyWorkoutGoal: null,
   },
   {
     key: 'ana',
@@ -45,6 +49,7 @@ export const SEED_USERS = [
     phone: '11987651111',
     birthDate: '1995-03-14',
     cpf: '12345678909',
+    monthlyWorkoutGoal: 12,
   },
   {
     key: 'bruno',
@@ -54,6 +59,7 @@ export const SEED_USERS = [
     phone: '21998762222',
     birthDate: '1988-11-02',
     cpf: '98765432100',
+    monthlyWorkoutGoal: 8,
   },
   {
     key: 'carol',
@@ -63,6 +69,7 @@ export const SEED_USERS = [
     phone: '1132653333',
     birthDate: '2001-07-25',
     cpf: '31415926590',
+    monthlyWorkoutGoal: null,
   },
   {
     key: 'diego',
@@ -72,6 +79,7 @@ export const SEED_USERS = [
     phone: '31991234444',
     birthDate: '1979-01-30',
     cpf: '27182818205',
+    monthlyWorkoutGoal: null,
   },
 ] as const;
 
