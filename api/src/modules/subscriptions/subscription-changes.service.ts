@@ -17,6 +17,7 @@ import type { Subscription } from './entities/subscription.entity.js';
 import {
   billingAnchor,
   currentCycle,
+  hasLateInvoice,
   hasPrepaidInvoice,
   type PlanChangeQuote,
   quotePlanChange,
@@ -29,6 +30,9 @@ import { SubscriptionsRepository } from './subscriptions.repository.js';
 const SAME_PLAN = 'A matrícula já está neste plano';
 const INACTIVE_PLAN = 'Escolha um plano ativo';
 const SUSPENDED_FOR_STUDENT = 'Matrícula suspensa: fale com a recepção para mudar o plano';
+// Só o aluno: o admin pode trocar mesmo assim, porque é quem negocia o atraso com ele.
+const LATE_FOR_STUDENT =
+  'Há mensalidade em atraso: regularize o pagamento ou fale com a recepção para mudar o plano';
 // Trocar ou cancelar cancelaria a mensalidade já paga: o acerto fica com a recepção.
 const PREPAID = 'Há mensalidade paga adiantada: fale com a recepção para mudar ou cancelar o plano';
 
@@ -120,7 +124,11 @@ export class SubscriptionChangesService {
     if (!isAdmin && current.status === SubscriptionStatus.Suspended) {
       throw new ConflictException(SUSPENDED_FOR_STUDENT);
     }
-    if (hasPrepaidInvoice(current.invoices, this.clock.today())) {
+    const today = this.clock.today();
+    if (!isAdmin && hasLateInvoice(current.invoices, today)) {
+      throw new ConflictException(LATE_FOR_STUDENT);
+    }
+    if (hasPrepaidInvoice(current.invoices, today)) {
       throw new ConflictException(PREPAID);
     }
     return current;

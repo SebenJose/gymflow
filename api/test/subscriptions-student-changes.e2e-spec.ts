@@ -110,4 +110,21 @@ describe('Troca e cancelamento do plano pelo aluno (e2e)', () => {
     await changePlan(caio.subscriptionId, caio.token).expect(409);
     await cancel(caio.subscriptionId, caio.token).expect(409);
   });
+
+  it('409 com mensalidade em atraso para o aluno; o admin ainda consulta a troca', async () => {
+    const duda = await enroll('Duda');
+    // A primeira mensalidade vence no dia da contratação; passa a ter vencido ontem.
+    await sql(
+      `UPDATE "invoices" SET "due_date" = "due_date" - 1
+       WHERE "subscription_id" = $1 AND "due_date" = (
+         SELECT MIN("due_date") FROM "invoices" WHERE "subscription_id" = $1)`,
+      [duda.subscriptionId],
+    );
+
+    const refused = await preview(duda.subscriptionId, duda.token).expect(409);
+    expect(bodyOf(refused).error?.message).toMatch(/mensalidade em atraso/);
+    await changePlan(duda.subscriptionId, duda.token).expect(409);
+    await cancel(duda.subscriptionId, duda.token).expect(409);
+    await preview(duda.subscriptionId, adminToken).expect(200);
+  });
 });

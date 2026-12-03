@@ -41,15 +41,15 @@ describe('SubscriptionChangesService', () => {
     clock,
   );
 
-  // Mensalidades no dia 5; a de novembro (mês corrente) está em aberto.
-  const invoices = (prepaidDecember = false): Invoice[] =>
+  // Mensalidades no dia 5; a de novembro (mês corrente) está paga, ou em atraso com `late`.
+  const invoices = (prepaidDecember = false, late = false): Invoice[] =>
     [
       ['2026-10-05', InvoiceStatus.Paid],
-      ['2026-11-05', InvoiceStatus.Pending],
+      ['2026-11-05', late ? InvoiceStatus.Pending : InvoiceStatus.Paid],
       ['2026-12-05', prepaidDecember ? InvoiceStatus.Paid : InvoiceStatus.Pending],
       ['2027-01-05', InvoiceStatus.Pending],
     ].map(([dueDate, status]) => ({ id: dueDate, dueDate, amountCents: 14990, status }) as Invoice);
-  const current = (status: SubscriptionStatus, prepaid = false): Subscription =>
+  const current = (status: SubscriptionStatus, prepaid = false, late = false): Subscription =>
     ({
       id: 'sub1',
       studentId: 's1',
@@ -59,7 +59,7 @@ describe('SubscriptionChangesService', () => {
       startDate: '2026-08-05',
       monthlyPriceCents: 14990,
       plan: { id: 'p1', name: 'Performance' },
-      invoices: invoices(prepaid),
+      invoices: invoices(prepaid, late),
     }) as Subscription;
   const replaced = { id: 'sub2' } as Subscription;
 
@@ -162,6 +162,22 @@ describe('SubscriptionChangesService', () => {
 
       await expect(service.changePlan(student, 'sub1', 'p2')).resolves.toBe(replaced);
       expect(plansService.findOne).toHaveBeenCalledWith(student, 'p2');
+    });
+
+    it('409 com mensalidade em atraso para o aluno; o admin troca mesmo assim', async () => {
+      repository.findById.mockResolvedValue(current(SubscriptionStatus.Active, false, true));
+      await expect(service.previewPlanChange(student, 'sub1', 'p2')).rejects.toThrow(
+        /mensalidade em atraso/,
+      );
+      await expect(service.cancelAtPeriodEnd(student, 'sub1')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(changesRepository.cancelAtPeriodEnd).not.toHaveBeenCalled();
+
+      plansService.findOne.mockResolvedValue(integral);
+      await expect(service.previewPlanChange(admin, 'sub1', 'p2')).resolves.toMatchObject({
+        plan: integral,
+      });
     });
 
     it('404 na matrícula de outro aluno e 409 na suspensa', async () => {

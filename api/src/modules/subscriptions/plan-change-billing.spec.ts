@@ -1,5 +1,5 @@
 import type { Invoice } from './entities/invoice.entity.js';
-import { hasPrepaidInvoice, quotePlanChange } from './plan-change-billing.js';
+import { hasLateInvoice, hasPrepaidInvoice, quotePlanChange } from './plan-change-billing.js';
 import { InvoiceStatus } from './subscription-status.js';
 
 const invoice = (
@@ -82,5 +82,14 @@ describe('hasPrepaidInvoice', () => {
     const prepaid = [invoice('2026-12-05', 10000, InvoiceStatus.Paid)];
     expect(hasPrepaidInvoice(prepaid, '2026-11-15')).toBe(true);
     expect(hasPrepaidInvoice(prepaid, '2026-12-05')).toBe(false);
+  });
+});
+
+describe('hasLateInvoice', () => {
+  it('só conta mensalidade pendente que já venceu', () => {
+    expect(hasLateInvoice(monthly(10000), '2026-11-05')).toBe(false);
+    expect(hasLateInvoice(monthly(10000), '2026-11-06')).toBe(true);
+    const paid = [invoice('2026-11-05', 10000, InvoiceStatus.Paid)];
+    expect(hasLateInvoice(paid, '2026-11-15')).toBe(false);
   });
 });

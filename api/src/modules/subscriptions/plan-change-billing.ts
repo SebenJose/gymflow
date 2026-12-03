@@ -75,3 +75,10 @@ export function hasPrepaidInvoice(invoices: readonly Invoice[], today: string): 
     (invoice) => invoice.dueDate > today && invoice.status === InvoiceStatus.Paid,
   );
 }
+
+/** Mensalidade vencida e não paga: o aluno regulariza antes de trocar ou cancelar sozinho. */
+export function hasLateInvoice(invoices: readonly Invoice[], today: string): boolean {
+  return invoices.some(
+    (invoice) => invoice.dueDate < today && invoice.status === InvoiceStatus.Pending,
+  );
+}
