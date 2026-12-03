@@ -20,7 +20,7 @@ export function ExerciseFields({ exercises }: ExerciseFieldsProps): ReactElement
   } = useFormContext<WorkoutFormValues>();
   const list = useExerciseList(exercises);
   const { fields, listRef, isFull, addExercise, removeExercise, moveExercise } = list;
-  const drag = useExerciseDrag(listRef, moveExercise);
+  const drag = useExerciseDrag(listRef, list.reorderExercise);
 
   return (
     <section
@@ -48,10 +48,12 @@ export function ExerciseFields({ exercises }: ExerciseFieldsProps): ReactElement
             key={field.id}
             index={index}
             count={fields.length}
-            isDragging={drag.draggingIndex === index}
             onRemove={() => removeExercise(index)}
-            onDragStart={(event) => drag.startDrag(event, index)}
-            onMove={(to) => moveExercise(index, to)}
+            reorder={{
+              isDragging: drag.draggingIndex === index,
+              onDragStart: (event) => drag.startDrag(event, index),
+              onMove: (to) => moveExercise(index, to),
+            }}
           />
         ))}
       </ol>

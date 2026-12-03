@@ -11,7 +11,10 @@ export type UseExerciseListResult = {
   isFull: boolean;
   addExercise: () => void;
   removeExercise: (index: number) => void;
+  // Pelo teclado: o foco segue o exercício na alça.
   moveExercise: (from: number, to: number) => void;
+  // Pelo arraste: sem mexer no foco, que rolaria a página no meio do gesto.
+  reorderExercise: (from: number, to: number) => void;
 };
 
 const NAME_INPUT_SELECTOR = 'input[data-exercise-name]';
@@ -54,6 +57,10 @@ export function useExerciseList(exercises: ExerciseFieldArray): UseExerciseListR
     move(from, to);
   };
 
+  const reorderExercise = (from: number, to: number): void => {
+    move(from, to);
+  };
+
   return {
     fields,
     listRef,
@@ -61,5 +68,6 @@ export function useExerciseList(exercises: ExerciseFieldArray): UseExerciseListR
     addExercise,
     removeExercise,
     moveExercise,
+    reorderExercise,
   };
 }

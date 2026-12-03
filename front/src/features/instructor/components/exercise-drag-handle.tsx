@@ -1,20 +1,19 @@
 import { GripVertical } from 'lucide-react';
-import type { KeyboardEvent, PointerEvent, ReactElement } from 'react';
+import type { KeyboardEvent, ReactElement } from 'react';
 import { ICON_BUTTON_CLASSES } from '../constants/exercise-table';
+import type { ExerciseReorder } from './exercise-field-row';
 
 type ExerciseDragHandleProps = {
   index: number;
   count: number;
-  onDragStart: (event: PointerEvent<HTMLElement>) => void;
-  onMove: (to: number) => void;
+  reorder: Pick<ExerciseReorder, 'onDragStart' | 'onMove'>;
 };
 
 // Alça ⋮⋮ do protótipo. Arrastar com o ponteiro; pelo teclado, setas para cima e para baixo.
 export function ExerciseDragHandle({
   index,
   count,
-  onDragStart,
-  onMove,
+  reorder: { onDragStart, onMove },
 }: ExerciseDragHandleProps): ReactElement {
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
     const to = event.key === 'ArrowUp' ? index - 1 : event.key === 'ArrowDown' ? index + 1 : index;

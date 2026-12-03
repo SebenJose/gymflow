@@ -1,8 +1,11 @@
 import { Trash2 } from 'lucide-react';
 import type { PointerEvent, ReactElement } from 'react';
 import { useFormContext } from 'react-hook-form';
-import { CONTROL_BASE_CLASSES } from '@/components/ui/input';
-import { ICON_BUTTON_DANGER_CLASSES, EXERCISE_TRACK_CLASSES } from '../constants/exercise-table';
+import {
+  EXERCISE_INPUT_CLASSES,
+  EXERCISE_TRACK_CLASSES,
+  ICON_BUTTON_DANGER_CLASSES,
+} from '../constants/exercise-table';
 import type { WorkoutFormValues } from '../schemas/workout-form-schema';
 import { ExerciseFieldCell } from './exercise-field-cell';
 import { ExerciseDragHandle } from './exercise-drag-handle';
@@ -22,26 +25,28 @@ const NUMERIC_FIELDS: readonly {
   { name: 'restSeconds', label: 'Descanso (segundos)', inputMode: 'numeric', unit: 's' },
 ];
 
-const INPUT_CLASSES = `${CONTROL_BASE_CLASSES} h-10`;
 // Mobile: duas colunas; a partir de md, a grade da tabela.
 const ROW_CLASSES = `grid grid-cols-2 items-start gap-3 border-t border-border px-4 py-4 transition-colors md:px-6 md:py-3 ${EXERCISE_TRACK_CLASSES}`;
+
+// Reordenar a linha: arrastar pela alça ou mover pelo teclado.
+export type ExerciseReorder = {
+  isDragging: boolean;
+  onDragStart: (event: PointerEvent<HTMLElement>) => void;
+  onMove: (to: number) => void;
+};
 
 type ExerciseFieldRowProps = {
   index: number;
   count: number;
-  isDragging: boolean;
   onRemove: () => void;
-  onDragStart: (event: PointerEvent<HTMLElement>) => void;
-  onMove: (to: number) => void;
+  reorder: ExerciseReorder;
 };
 
 export function ExerciseFieldRow({
   index,
   count,
-  isDragging,
   onRemove,
-  onDragStart,
-  onMove,
+  reorder,
 }: ExerciseFieldRowProps): ReactElement {
   const {
     register,
@@ -50,9 +55,9 @@ export function ExerciseFieldRow({
   const rowErrors = errors.exercises?.[index];
 
   return (
-    <li className={`${ROW_CLASSES} ${isDragging ? 'bg-surface-2' : ''}`}>
+    <li className={`${ROW_CLASSES} ${reorder.isDragging ? 'bg-surface-2' : ''}`}>
       <div className="col-span-1 flex h-10 items-center">
-        <ExerciseDragHandle index={index} count={count} onDragStart={onDragStart} onMove={onMove} />
+        <ExerciseDragHandle index={index} count={count} reorder={reorder} />
       </div>
 
       <ExerciseFieldCell
@@ -65,7 +70,7 @@ export function ExerciseFieldRow({
             {...controlProps}
             {...register(`exercises.${index}.name`)}
             data-exercise-name
-            className={INPUT_CLASSES}
+            className={EXERCISE_INPUT_CLASSES}
           />
         )}
       </ExerciseFieldCell>
@@ -98,7 +103,7 @@ export function ExerciseFieldRow({
             {...controlProps}
             {...register(`exercises.${index}.notes`)}
             placeholder="Opcional"
-            className={INPUT_CLASSES}
+            className={EXERCISE_INPUT_CLASSES}
           />
         )}
       </ExerciseFieldCell>
