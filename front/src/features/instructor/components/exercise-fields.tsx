@@ -37,7 +37,7 @@ export function ExerciseFields({ exercises }: ExerciseFieldsProps): ReactElement
             {fields.length} {fields.length === 1 ? 'item' : 'itens'}
           </span>
         </div>
-        <p className="text-sm text-muted">Arraste para reordenar</p>
+        <p className="text-sm text-muted">Arraste ou clique na alça para reordenar</p>
       </div>
 
       <ExerciseTableHeader />
@@ -51,8 +51,8 @@ export function ExerciseFields({ exercises }: ExerciseFieldsProps): ReactElement
             onRemove={() => removeExercise(index)}
             reorder={{
               isDragging: drag.draggingIndex === index,
-              onDragStart: (event) => drag.startDrag(event, index),
-              onMove: (to, focus) => moveExercise(index, to, focus),
+              onDragStart: (event, onTap) => drag.startDrag(event, index, onTap),
+              onMove: (to) => moveExercise(index, to),
             }}
           />
         ))}

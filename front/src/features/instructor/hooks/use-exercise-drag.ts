@@ -5,7 +5,7 @@ import { dragTargetIndex } from '../utils/drag-target';
 
 export type UseExerciseDragResult = {
   draggingIndex: number | undefined;
-  startDrag: (event: PointerEvent<HTMLElement>, index: number) => void;
+  startDrag: (event: PointerEvent<HTMLElement>, index: number, onTap: () => void) => void;
 };
 
 type MoveRow = (from: number, to: number) => void;
@@ -13,20 +13,33 @@ type MoveRow = (from: number, to: number) => void;
 // Perto da borda da tela, a página rola sozinha para o arraste alcançar linhas fora da vista
 // (no toque a alça bloqueia a rolagem do navegador).
 const EDGE_PX = 64;
+// Embaixo a faixa é maior: no celular a barra de navegação fixa cobre os últimos ~64 px.
+const BOTTOM_EDGE_PX = 140;
 const SCROLL_STEP_PX = 12;
 // Espera pela troca no DOM. Passado isso a lista mudou por fora: vale o índice do DOM, sem
 // repetir o movimento (o arraste continua).
 const MAX_PENDING_MS = 1000;
+// Até esse deslocamento, soltar conta como clique na alça, não como arraste.
+const TAP_SLOP_PX = 6;
 
 // Só rola se ainda houver lista escondida além daquela borda.
 function edgeScrollDelta(clientY: number, list: Element): number {
   const { top, bottom } = list.getBoundingClientRect();
   if (clientY < EDGE_PX && top < 0) return -SCROLL_STEP_PX;
-  if (clientY > window.innerHeight - EDGE_PX && bottom > window.innerHeight) return SCROLL_STEP_PX;
+  if (clientY > window.innerHeight - BOTTOM_EDGE_PX && bottom > window.innerHeight) {
+    return SCROLL_STEP_PX;
+  }
   return 0;
 }
 
-type DragSession = { list: HTMLOListElement; row: Element; pointerId: number; current: number };
+type DragSession = {
+  list: HTMLOListElement;
+  row: Element;
+  pointerId: number;
+  current: number;
+  startY: number;
+  onTap: () => void;
+};
 
 // Um arraste por vez. A captura do ponteiro fica na lista (<ol>), que não sai do DOM; a linha
 // arrastada é reordenada pelo React e perderia a captura. Só eventos do ponteiro que começou
@@ -82,8 +95,12 @@ function runDrag(
     }
     frame = requestAnimationFrame(step);
   };
+  let isTap = true;
   const handleMove = (event: globalThis.PointerEvent): void => {
-    if (event.pointerId === pointerId) lastY = event.clientY;
+    if (event.pointerId !== pointerId) return;
+    if (Math.abs(event.clientY - session.startY) > TAP_SLOP_PX) isTap = false;
+    // Enquanto pode ser um clique, nada se move.
+    if (!isTap) lastY = event.clientY;
   };
   const stop = (): void => {
     cancelAnimationFrame(frame);
@@ -99,6 +116,10 @@ function runDrag(
     if (event.type === 'lostpointercapture' && event.target !== list) return;
     stop();
     onIndex(-1);
+    if (isTap && event.type === 'pointerup') {
+      session.onTap();
+      return;
+    }
     // O React move a própria linha arrastada no DOM, e o foco cai no body: devolve à alça.
     row.querySelector<HTMLElement>('[data-drag-handle]')?.focus({ preventScroll: true });
   }
@@ -127,7 +148,7 @@ export function useExerciseDrag(
   // Tela fechada no meio do arraste: solta a captura e os ouvintes.
   useEffect(() => () => stopActive.current?.(), []);
 
-  const startDrag = (event: PointerEvent<HTMLElement>, index: number): void => {
+  const startDrag = (event: PointerEvent<HTMLElement>, index: number, onTap: () => void): void => {
     const list = listRef.current;
     const row = event.currentTarget.closest('li');
     if (list === null || row === null || event.button !== 0 || stopActive.current) return;
@@ -137,7 +158,7 @@ export function useExerciseDrag(
     event.currentTarget.focus({ preventScroll: true });
     try {
       stopActive.current = runDrag(
-        { list, row, pointerId: event.pointerId, current: index },
+        { list, row, pointerId: event.pointerId, current: index, startY: event.clientY, onTap },
         (from, to) => moveRef.current(from, to),
         (next) => {
           if (next >= 0) return setDraggingIndex(next);
@@ -145,8 +166,10 @@ export function useExerciseDrag(
           setDraggingIndex(undefined);
         },
       );
-    } catch {
-      return;
+    } catch (error) {
+      // setPointerCapture lança DOMException se o ponteiro já não está ativo: não há arraste.
+      if (error instanceof DOMException) return;
+      throw error;
     }
     setDraggingIndex(index);
   };
