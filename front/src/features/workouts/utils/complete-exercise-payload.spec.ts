@@ -17,9 +17,9 @@ describe('toCompleteExerciseDefaults', () => {
   it('preenche uma linha por série prescrita, com a carga no formato brasileiro', () => {
     expect(toCompleteExerciseDefaults(exercise)).toEqual({
       sets: [
-        { reps: '10', loadKg: '22,5' },
-        { reps: '10', loadKg: '22,5' },
-        { reps: '10', loadKg: '22,5' },
+        { done: false, reps: '10', loadKg: '22,5' },
+        { done: false, reps: '10', loadKg: '22,5' },
+        { done: false, reps: '10', loadKg: '22,5' },
       ],
       notes: '',
     });
@@ -27,7 +27,7 @@ describe('toCompleteExerciseDefaults', () => {
 
   it('deixa a carga vazia para exercício sem carga', () => {
     expect(toCompleteExerciseDefaults({ ...exercise, sets: 1, loadKg: null }).sets).toEqual([
-      { reps: '10', loadKg: '' },
+      { done: false, reps: '10', loadKg: '' },
     ]);
   });
 });
@@ -37,8 +37,8 @@ describe('toCompleteExerciseBody', () => {
     expect(
       toCompleteExerciseBody({
         sets: [
-          { reps: '12', loadKg: '32,5' },
-          { reps: '8', loadKg: '' },
+          { done: false, reps: '12', loadKg: '32,5' },
+          { done: false, reps: '8', loadKg: '' },
         ],
         notes: '',
       }),
@@ -48,6 +48,25 @@ describe('toCompleteExerciseBody', () => {
         { reps: 8, loadKg: null },
       ],
       notes: null,
+    });
+  });
+
+  it('com séries marcadas, envia só as marcadas', () => {
+    expect(
+      toCompleteExerciseBody({
+        sets: [
+          { done: true, reps: '12', loadKg: '20' },
+          { done: false, reps: '12', loadKg: '20' },
+          { done: true, reps: '10', loadKg: '22,5' },
+        ],
+        notes: 'pesado',
+      }),
+    ).toEqual({
+      completedSets: [
+        { reps: 12, loadKg: 20 },
+        { reps: 10, loadKg: 22.5 },
+      ],
+      notes: 'pesado',
     });
   });
 });
