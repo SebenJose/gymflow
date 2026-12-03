@@ -7,7 +7,6 @@ export type UsersTableProps = {
   users: readonly ManagedUser[];
   currentUserId: string | undefined;
   isBusy: boolean;
-  pendingRoles: ReadonlyMap<string, UserRole>;
   onRoleChange: (user: ManagedUser, role: UserRole) => void;
   onToggle: (user: ManagedUser) => void;
 };
@@ -17,7 +16,6 @@ export function UsersTable({
   users,
   currentUserId,
   isBusy,
-  pendingRoles,
   onRoleChange,
   onToggle,
 }: UsersTableProps): ReactElement {
@@ -58,7 +56,6 @@ export function UsersTable({
             <UserRow
               key={user.id}
               user={user}
-              pendingRole={pendingRoles.get(user.id)}
               isSelf={user.id === currentUserId}
               isBusy={isBusy}
               onRoleChange={onRoleChange}

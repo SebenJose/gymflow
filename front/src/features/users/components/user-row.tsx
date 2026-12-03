@@ -7,7 +7,6 @@ import { ToggleUserButton } from './toggle-user-button';
 
 type UserRowProps = {
   user: ManagedUser;
-  pendingRole: UserRole | undefined;
   isSelf: boolean;
   isBusy: boolean;
   onRoleChange: (user: ManagedUser, role: UserRole) => void;
@@ -18,7 +17,6 @@ type UserRowProps = {
 // As ações ficam empilhadas no celular e lado a lado a partir de `sm`.
 export function UserRow({
   user,
-  pendingRole,
   isSelf,
   isBusy,
   onRoleChange,
@@ -55,7 +53,7 @@ export function UserRow({
         <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center">
           <RoleSelect
             userName={user.name}
-            role={pendingRole ?? user.role}
+            role={user.role}
             isDisabled={isDisabled}
             onChange={(role) => onRoleChange(user, role)}
           />
