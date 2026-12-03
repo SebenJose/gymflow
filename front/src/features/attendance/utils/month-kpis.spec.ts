@@ -27,7 +27,7 @@ function lesson(name: string, startsAt: string, attended: boolean | null): Atten
   return {
     id: `${name}-${startsAt}`,
     attended,
-    class: { id: name, name, startsAt, instructor: null },
+    class: { id: name, name, startsAt, instructor: null, room: null },
   };
 }
 

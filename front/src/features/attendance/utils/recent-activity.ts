@@ -1,3 +1,4 @@
+import { formatClassPlace } from '@/features/classes';
 import type { Completion, Session } from '@/features/workouts';
 import type { AttendedClass } from '../schemas/attendance-schema';
 import { formatActivityTime } from './academy-time';
@@ -99,7 +100,7 @@ function toClassItem(attended: AttendedClass, today: string): ActivityItem {
     id: `class-${attended.id}`,
     kind: 'class',
     title: `Aula de ${attended.class.name}`,
-    subtitle: `${attended.class.instructor?.name ?? 'Sem instrutor'} · ${attendanceLabel(attended.attended)}`,
+    subtitle: `${formatClassPlace(attended.class)} · ${attendanceLabel(attended.attended)}`,
     when: formatActivityTime(attended.class.startsAt, today),
   };
 }

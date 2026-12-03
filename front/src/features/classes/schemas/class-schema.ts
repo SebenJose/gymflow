@@ -10,6 +10,8 @@ export const gymClassSchema = z.object({
   name: z.string(),
   description: z.string().nullable(),
   instructor: personSchema.nullable(),
+  unit: personSchema,
+  room: z.string().nullable(),
   startsAt: z.iso.datetime(),
   endsAt: z.iso.datetime(),
   durationMinutes: z.number().int(),

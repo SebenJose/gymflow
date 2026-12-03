@@ -10,6 +10,7 @@ const attendedClassSchema = z.object({
     name: z.string(),
     startsAt: z.iso.datetime(),
     instructor: z.object({ id: z.string(), name: z.string() }).nullable(),
+    room: z.string().nullable(),
   }),
 });
 
