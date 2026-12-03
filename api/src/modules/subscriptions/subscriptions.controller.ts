@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post, Query } from '@nestjs/common';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { IdParam } from '../../common/decorators/id-param.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
@@ -89,7 +89,7 @@ export class SubscriptionsController {
 
   /** Quanto a troca para `planId` cobraria hoje, sem gravar nada. */
   @Get(':id/plan-change-preview')
-  @Roles([UserRole.Admin])
+  @Roles([UserRole.Admin, UserRole.Student])
   async previewPlanChange(
     @CurrentUser() user: AuthUser,
     @IdParam() id: string,
@@ -101,12 +101,23 @@ export class SubscriptionsController {
 
   /** Troca de plano com diferença proporcional: responde a matrícula nova (201). */
   @Post(':id/plan-change')
-  @Roles([UserRole.Admin])
+  @Roles([UserRole.Admin, UserRole.Student])
   async changePlan(
     @CurrentUser() user: AuthUser,
     @IdParam() id: string,
     @Body() dto: ChangePlanDto,
   ): Promise<SubscriptionResponseDto> {
     return toResponse(await this.changesService.changePlan(user, id, dto.planId));
+  }
+
+  /** O aluno cancela o próprio plano; o acesso continua até a véspera do próximo vencimento. */
+  @Post(':id/cancellation')
+  @HttpCode(HttpStatus.OK)
+  @Roles([UserRole.Student])
+  async cancelAtPeriodEnd(
+    @CurrentUser() student: AuthUser,
+    @IdParam() id: string,
+  ): Promise<SubscriptionResponseDto> {
+    return toResponse(await this.changesService.cancelAtPeriodEnd(student, id));
   }
 }

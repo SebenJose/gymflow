@@ -71,6 +71,10 @@ export class Subscription {
   @Column({ name: 'cancelled_at', type: 'timestamptz', nullable: true })
   cancelledAt: Date | null;
 
+  /** Cancelada pelo aluno: o acesso continua até este dia (véspera do próximo vencimento). */
+  @Column({ name: 'access_until', type: 'date', nullable: true })
+  accessUntil: string | null;
+
   @OneToMany(() => Invoice, (invoice) => invoice.subscription)
   invoices: Relation<Invoice[]>;
 

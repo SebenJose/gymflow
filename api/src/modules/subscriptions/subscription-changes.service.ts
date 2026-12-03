@@ -5,20 +5,24 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Clock } from '../../common/clock/clock.js';
+import { addDays } from '../../common/dates/add-days.js';
 import type { AuthUser } from '../../common/types/auth-user.type.js';
+import { UserRole } from '../../common/types/user-role.js';
 import type { Plan } from '../plans/entities/plan.entity.js';
 import { PlanStatus } from '../plans/plan-status.js';
 import { PlansService } from '../plans/plans.service.js';
 import { INACTIVE_UNIT_MESSAGE } from '../units/unit-messages.js';
 import { buildPlanChangeEnrollment } from './enrollment.js';
 import type { Subscription } from './entities/subscription.entity.js';
-import { type PlanChangeQuote, quotePlanChange } from './plan-change-billing.js';
+import { currentCycle, type PlanChangeQuote, quotePlanChange } from './plan-change-billing.js';
 import { CANCELLED_IS_FINAL, SUBSCRIPTION_NOT_FOUND } from './subscription-messages.js';
 import { SubscriptionStatus } from './subscription-status.js';
+import { SubscriptionChangesRepository } from './subscription-changes.repository.js';
 import { SubscriptionsRepository } from './subscriptions.repository.js';
 
 const SAME_PLAN = 'A matrícula já está neste plano';
 const INACTIVE_PLAN = 'Escolha um plano ativo';
+const SUSPENDED_FOR_STUDENT = 'Matrícula suspensa: fale com a recepção para mudar o plano';
 
 export type PlanChangePreview = {
   current: Subscription;
@@ -26,18 +30,22 @@ export type PlanChangePreview = {
   quote: PlanChangeQuote;
 };
 
-/** Troca de plano: prévia da cobrança e a troca em si, com a mesma conta nas duas. */
+/**
+ * Troca e cancelamento do plano. O admin troca qualquer matrícula aberta; o aluno, só a própria
+ * e ativa (a dos outros responde 404, como em `GET /subscriptions/:id`).
+ */
 @Injectable()
 export class SubscriptionChangesService {
   constructor(
     private readonly subscriptionsRepository: SubscriptionsRepository,
+    private readonly changesRepository: SubscriptionChangesRepository,
     private readonly plansService: PlansService,
     private readonly clock: Clock,
   ) {}
 
   /** O que a troca cobraria hoje, sem gravar nada (diálogo de confirmação). */
   async previewPlanChange(user: AuthUser, id: string, planId: string): Promise<PlanChangePreview> {
-    const current = await this.getChangeable(id);
+    const current = await this.getChangeable(user, id);
     const plan = await this.getTargetPlan(user, current, planId);
     const quote = quotePlanChange(current.startDate, this.clock.today(), {
       currentCents: current.monthlyPriceCents,
@@ -59,7 +67,7 @@ export class SubscriptionChangesService {
       { studentId: current.studentId, plan, unitId: current.unitId, status: current.status },
       quote,
     );
-    const result = await this.subscriptionsRepository.replacePlan(
+    const result = await this.changesRepository.replacePlan(
       { id, changedAt: this.clock.now(), today },
       data,
       invoices,
@@ -74,10 +82,38 @@ export class SubscriptionChangesService {
     return this.getById(result.id);
   }
 
-  private async getChangeable(id: string): Promise<Subscription> {
+  /**
+   * Cancelamento pelo aluno: as mensalidades que vencem depois de hoje são canceladas e o acesso
+   * continua até a véspera do próximo vencimento (o mês corrente já foi cobrado).
+   */
+  async cancelAtPeriodEnd(student: AuthUser, id: string): Promise<Subscription> {
+    const current = await this.getChangeable(student, id);
+    const today = this.clock.today();
+    const { nextDueDate } = currentCycle(current.startDate, today);
+    const cancelled = await this.changesRepository.cancelAtPeriodEnd({
+      id,
+      changedAt: this.clock.now(),
+      today,
+      accessUntil: addDays(nextDueDate, -1),
+    });
+    if (!cancelled) {
+      // Mudou de situação entre a leitura e o UPDATE.
+      throw new ConflictException(CANCELLED_IS_FINAL);
+    }
+    return this.getById(id);
+  }
+
+  private async getChangeable(user: AuthUser, id: string): Promise<Subscription> {
     const current = await this.getById(id);
+    const isAdmin = user.role === UserRole.Admin;
+    if (!isAdmin && current.studentId !== user.id) {
+      throw new NotFoundException(SUBSCRIPTION_NOT_FOUND);
+    }
     if (current.status === SubscriptionStatus.Cancelled) {
       throw new ConflictException(CANCELLED_IS_FINAL);
+    }
+    if (!isAdmin && current.status === SubscriptionStatus.Suspended) {
+      throw new ConflictException(SUSPENDED_FOR_STUDENT);
     }
     return current;
   }

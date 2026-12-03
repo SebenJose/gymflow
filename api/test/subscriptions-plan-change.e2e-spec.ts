@@ -96,12 +96,17 @@ describe('Troca de plano da matrícula (e2e)', () => {
     await changePlan(subscriptionId, draftPlanId).expect(400);
   });
 
-  it('401 sem token e 403 para aluno', async () => {
+  it('401 sem token e 404 para outro aluno', async () => {
     await request(app.getHttpServer())
       .post(`/subscriptions/${subscriptionId}/plan-change`)
       .send({ planId: nextPlanId })
       .expect(401);
-    await changePlan(subscriptionId, nextPlanId, studentToken).expect(403);
+    const otherToken = await registerStudent(app, {
+      name: 'Hugo',
+      email: 'hugo.troca@gymflow.dev',
+      password: 'senha-forte-123',
+    });
+    await changePlan(subscriptionId, nextPlanId, otherToken).expect(404);
   });
 
   it('200 prévia: contratada hoje, a diferença é a do mês inteiro, no próximo vencimento', async () => {

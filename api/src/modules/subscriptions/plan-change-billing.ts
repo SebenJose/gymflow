@@ -17,23 +17,32 @@ function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / MS_PER_DAY);
 }
 
+export type BillingCycle = { start: string; nextDueDate: string };
+
+/** Mês de cobrança em que `today` cai; os meses contam a partir do início da matrícula. */
+export function currentCycle(subscriptionStart: string, today: string): BillingCycle {
+  let months = 1;
+  while (addMonths(subscriptionStart, months) <= today) {
+    months += 1;
+  }
+  return {
+    start: addMonths(subscriptionStart, months - 1),
+    nextDueDate: addMonths(subscriptionStart, months),
+  };
+}
+
 /**
  * Troca de plano com diferença proporcional: o mês corrente já foi cobrado pelo preço atual
  * (pago ou em aberto); os dias que faltam até o próximo vencimento são acertados nele, pela
- * diferença entre os preços. Os meses contam a partir do início da matrícula, como as mensalidades.
+ * diferença entre os preços.
  */
 export function quotePlanChange(
   subscriptionStart: string,
   today: string,
   { currentCents, newCents }: PlanChangePrices,
 ): PlanChangeQuote {
-  let months = 1;
-  while (addMonths(subscriptionStart, months) <= today) {
-    months += 1;
-  }
-  const nextDueDate = addMonths(subscriptionStart, months);
-  const cycleStart = addMonths(subscriptionStart, months - 1);
-  const share = daysBetween(today, nextDueDate) / daysBetween(cycleStart, nextDueDate);
+  const { start, nextDueDate } = currentCycle(subscriptionStart, today);
+  const share = daysBetween(today, nextDueDate) / daysBetween(start, nextDueDate);
   const prorationCents = Math.round((newCents - currentCents) * share);
   return {
     nextDueDate,

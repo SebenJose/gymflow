@@ -246,6 +246,23 @@ describe('SubscriptionsService', () => {
       },
     );
 
+    it('cancelada pelo aluno dá acesso até o dia de `accessUntil`, inclusive', async () => {
+      const cancelledUntil = (accessUntil: string): Subscription =>
+        ({
+          id: 'sub1',
+          studentId: student.id,
+          status: SubscriptionStatus.Cancelled,
+          startDate: '2026-01-01',
+          endDate: '2026-04-01',
+          accessUntil,
+        }) as Subscription;
+      repository.findByStudent.mockResolvedValueOnce([cancelledUntil('2026-01-31')]);
+      await expect(service.hasActiveSubscription('s1')).resolves.toBe(true);
+
+      repository.findByStudent.mockResolvedValueOnce([cancelledUntil('2026-01-30')]);
+      await expect(service.hasActiveSubscription('s1')).resolves.toBe(false);
+    });
+
     it('true com matrícula ativa dentro da vigência, inclusive nos dias das pontas', async () => {
       const active = SubscriptionStatus.Active;
       repository.findByStudent.mockResolvedValueOnce([

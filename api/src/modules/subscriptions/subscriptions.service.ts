@@ -129,13 +129,17 @@ export class SubscriptionsService {
     return subscription;
   }
 
-  /** Matrícula ativa e com a data de hoje dentro da vigência (`startDate`..`endDate`). */
+  /**
+   * Matrícula ativa com hoje dentro da vigência (`startDate`..`endDate`), ou cancelada pelo aluno
+   * com o acesso ainda valendo (até `accessUntil`, a véspera do vencimento que não será cobrado).
+   */
   async hasActiveSubscription(studentId: string): Promise<boolean> {
     const today = this.clock.today();
     const subscriptions = await this.subscriptionsRepository.findByStudent(studentId);
     return subscriptions.some(
-      ({ status, startDate, endDate }) =>
-        status === SubscriptionStatus.Active && startDate <= today && today <= endDate,
+      ({ status, startDate, endDate, accessUntil }) =>
+        (status === SubscriptionStatus.Active && startDate <= today && today <= endDate) ||
+        (status === SubscriptionStatus.Cancelled && accessUntil !== null && today <= accessUntil),
     );
   }
 
