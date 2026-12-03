@@ -4,7 +4,10 @@ import { type EntityManager, Not, Repository } from 'typeorm';
 import type { CreatePlanDto } from './dto/create-plan.dto.js';
 import type { UpdatePlanDto } from './dto/update-plan.dto.js';
 import { Plan } from './entities/plan.entity.js';
+import { SubscriptionStatus } from '../subscriptions/subscription-status.js';
 import { PlanStatus } from './plan-status.js';
+
+export type PlanSubscribers = { planId: string; activeSubscribers: number };
 
 @Injectable()
 export class PlansRepository {
@@ -15,6 +18,22 @@ export class PlansRepository {
       where: onlyActive ? { status: PlanStatus.Active } : {},
       order: { monthlyPriceCents: 'ASC', name: 'ASC' },
     });
+  }
+
+  /**
+   * Matrículas ativas por plano; plano sem nenhuma fica fora da lista. A tabela é lida pelo nome
+   * porque a entidade de matrícula depende da de plano (importá-la aqui criaria um ciclo).
+   */
+  async countActiveSubscribers(): Promise<PlanSubscribers[]> {
+    const rows: unknown[] = await this.repository.manager
+      .createQueryBuilder()
+      .select('subscription.plan_id', 'planId')
+      .addSelect('COUNT(*)::int', 'activeSubscribers')
+      .from('subscriptions', 'subscription')
+      .where('subscription.status = :status', { status: SubscriptionStatus.Active })
+      .groupBy('subscription.plan_id')
+      .getRawMany();
+    return rows.map(toPlanSubscribers);
   }
 
   findById(id: string): Promise<Plan | null> {
@@ -53,4 +72,14 @@ export class PlansRepository {
       { isFeatured: false },
     );
   }
+}
+
+function toPlanSubscribers(row: unknown): PlanSubscribers {
+  if (typeof row === 'object' && row !== null && 'planId' in row && 'activeSubscribers' in row) {
+    const { planId, activeSubscribers } = row;
+    if (typeof planId === 'string' && typeof activeSubscribers === 'number') {
+      return { planId, activeSubscribers };
+    }
+  }
+  throw new Error('Contagem de assinantes em formato inesperado');
 }
