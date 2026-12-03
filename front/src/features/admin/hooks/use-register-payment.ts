@@ -35,6 +35,8 @@ export type UseRegisterPaymentResult = {
   close: () => void;
   chooseStudent: (student: StudentChoice) => void;
   changeStudent: () => void;
+  // Pela linha da tabela: aluno e mensalidade já escolhidos, só falta conferir e confirmar.
+  openFor: (student: StudentChoice, invoiceId: string) => void;
 };
 
 // "Registrar pagamento" do cabeçalho: escolhe o aluno e depois a mensalidade (a mais antiga já marcada).
@@ -52,23 +54,27 @@ export function useRegisterPayment(onPaid: () => void): UseRegisterPaymentResult
   const chosenId = useRef<string | undefined>(undefined);
   const isPending = form.formState.isSubmitting;
 
-  const loadInvoices = async (studentId: string): Promise<void> => {
+  const loadInvoices = async (
+    studentId: string,
+    preferredId: string | undefined,
+  ): Promise<void> => {
     try {
       const items = pendingInvoicesOf(await listSubscriptions({ studentId }), getAcademyToday());
       if (chosenId.current !== studentId) return;
       setInvoices({ status: 'ready', items });
-      form.reset({ invoiceId: items[0]?.id ?? '' });
+      const preferred = items.find((item) => item.id === preferredId);
+      form.reset({ invoiceId: preferred?.id ?? items[0]?.id ?? '' });
     } catch {
       if (chosenId.current === studentId) setInvoices({ status: 'error' });
     }
   };
 
-  const chooseStudent = (next: StudentChoice): void => {
+  const chooseStudent = (next: StudentChoice, preferredId?: string): void => {
     chosenId.current = next.id;
     setStudent(next);
     setError(undefined);
     setInvoices({ status: 'loading' });
-    void loadInvoices(next.id);
+    void loadInvoices(next.id, preferredId);
   };
 
   const changeStudent = (): void => {
@@ -108,7 +114,12 @@ export function useRegisterPayment(onPaid: () => void): UseRegisterPaymentResult
     close: () => {
       if (!isPending) setIsOpen(false);
     },
-    chooseStudent,
+    chooseStudent: (next) => chooseStudent(next),
     changeStudent,
+    openFor: (next, invoiceId) => {
+      search.reset();
+      setIsOpen(true);
+      chooseStudent(next, invoiceId);
+    },
   };
 }

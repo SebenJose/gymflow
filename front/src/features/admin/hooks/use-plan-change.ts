@@ -10,6 +10,7 @@ import { toast } from '@/stores/toast-store';
 import { planChangeSchema, type PlanChangeInput } from '../schemas/plan-change-schema';
 import type { AdminSubscription } from '../schemas/subscription-schema';
 import { changeSubscriptionPlan } from '../services/subscriptions-admin-service';
+import { usePlanChangePreview, type PreviewState } from './use-plan-change-preview';
 
 const CHANGE_FALLBACK_MESSAGE = 'Não foi possível alterar o plano. Tente novamente.';
 const CHANGED_TITLE = 'Plano alterado';
@@ -19,6 +20,9 @@ export type UsePlanChangeResult = {
   target: AdminSubscription | undefined;
   form: UseFormReturn<PlanChangeInput>;
   submission: Submission;
+  preview: PreviewState;
+  // Liga o select ao formulário e busca a prévia a cada plano escolhido.
+  planField: ReturnType<UseFormReturn<PlanChangeInput>['register']>;
   request: (subscription: AdminSubscription) => void;
   close: () => void;
 };
@@ -32,13 +36,14 @@ export function usePlanChange(onChanged: () => void): UsePlanChangeResult {
   const [target, setTarget] = useState<AdminSubscription | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
   const isPending = form.formState.isSubmitting;
+  const preview = usePlanChangePreview();
 
   const save = async ({ planId }: PlanChangeInput): Promise<void> => {
     if (target === undefined) return;
     setError(undefined);
     try {
       await changeSubscriptionPlan(target.id, planId);
-      toast.success(CHANGED_TITLE, `${target.student.name} começou uma nova vigência.`);
+      toast.success(CHANGED_TITLE, `${target.student.name} já está no plano novo.`);
       setTarget(undefined);
       onChanged();
     } catch (cause: unknown) {
@@ -50,8 +55,15 @@ export function usePlanChange(onChanged: () => void): UsePlanChangeResult {
     target,
     form,
     submission: { isPending, error, submit: useSingleFlightSubmit(form, save) },
+    preview: preview.state,
+    planField: form.register('planId', {
+      onChange: (event: { target: { value: string } }) => {
+        if (target !== undefined) preview.load(target.id, event.target.value);
+      },
+    }),
     request: (subscription) => {
       form.reset(EMPTY_VALUES);
+      preview.clear();
       setError(undefined);
       setTarget(subscription);
     },

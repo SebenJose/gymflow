@@ -1,4 +1,5 @@
 import { api } from '@/lib/api-client';
+import { planChangePreviewSchema, type PlanChangePreview } from '../schemas/plan-change-schema';
 import {
   adminInvoiceSchema,
   adminSubscriptionListSchema,
@@ -61,7 +62,18 @@ export function changeSubscriptionStatus(
   );
 }
 
-/** Troca de plano com nova vigência: a API responde a matrícula nova. */
+export function previewPlanChange(
+  subscriptionId: string,
+  planId: string,
+): Promise<PlanChangePreview> {
+  return api.get(
+    `${SUBSCRIPTIONS_PATH}/${encodeURIComponent(subscriptionId)}/plan-change-preview`,
+    planChangePreviewSchema,
+    { planId },
+  );
+}
+
+/** Troca de plano com diferença proporcional: a API responde a matrícula nova. */
 export function changeSubscriptionPlan(subscriptionId: string, planId: string): Promise<unknown> {
   return api.post(
     `${SUBSCRIPTIONS_PATH}/${encodeURIComponent(subscriptionId)}/plan-change`,

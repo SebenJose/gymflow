@@ -9,8 +9,10 @@ import { toRowView, type SubscriptionRowView } from '../utils/subscription-row-v
 
 export type RowCallbacks = {
   isBusy: boolean;
-  onPay: (invoiceId: string) => void;
-  onToggleSuspension: (subscription: AdminSubscription) => void;
+  // Abrem uma confirmação: pagamento não se desfaz e suspender tira o acesso do aluno.
+  onPay: (subscription: AdminSubscription, invoiceId: string) => void;
+  onSuspend: (subscription: AdminSubscription) => void;
+  onReactivate: (subscription: AdminSubscription) => void;
   onCancel: (subscription: AdminSubscription) => void;
   onChangePlan: (subscription: AdminSubscription) => void;
 };
@@ -34,7 +36,7 @@ function mobileSummary(planName: string, view: SubscriptionRowView): string {
 function menuItems(
   subscription: AdminSubscription,
   nextInvoiceId: string | undefined,
-  { isBusy, onPay, onToggleSuspension, onCancel, onChangePlan }: RowCallbacks,
+  { isBusy, onPay, onSuspend, onReactivate, onCancel, onChangePlan }: RowCallbacks,
 ): ActionMenuItem[] {
   if (subscription.status === 'cancelled') return [];
   const isSuspended = subscription.status === 'suspended';
@@ -44,7 +46,7 @@ function menuItems(
       icon: Receipt,
       disabled: isBusy || nextInvoiceId === undefined,
       onSelect: () => {
-        if (nextInvoiceId !== undefined) onPay(nextInvoiceId);
+        if (nextInvoiceId !== undefined) onPay(subscription, nextInvoiceId);
       },
     },
     {
@@ -57,7 +59,7 @@ function menuItems(
       label: isSuspended ? 'Reativar matrícula' : 'Suspender matrícula',
       icon: isSuspended ? Play : Pause,
       disabled: isBusy,
-      onSelect: () => onToggleSuspension(subscription),
+      onSelect: () => (isSuspended ? onReactivate(subscription) : onSuspend(subscription)),
     },
     {
       label: 'Cancelar matrícula',
