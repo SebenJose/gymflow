@@ -2,6 +2,8 @@
 
 import { UserPlus } from 'lucide-react';
 import type { ReactElement } from 'react';
+import { Card } from '@/components/ui/card';
+import { ErrorState } from '@/components/ui/error-state';
 import { LinkButton } from '@/components/ui/link-button';
 import { PageHeader } from '@/components/ui/page-header';
 import { getAcademyToday } from '@/lib/academy-time';
@@ -21,7 +23,6 @@ export function OverviewScreen(): ReactElement {
   const today = getAcademyToday();
   const unitName = units.find((unit) => unit.id === unitId)?.name;
   const scope = unitName ?? 'Todas as unidades';
-  const hasError = overview.error !== undefined;
 
   return (
     <div className="flex flex-col gap-8">
@@ -38,22 +39,27 @@ export function OverviewScreen(): ReactElement {
           </>
         }
       />
-      <OverviewMetrics overview={overview} />
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <UpcomingInvoicesPanel
-          invoices={overview.data?.upcomingInvoices}
-          today={today}
-          hasError={hasError}
-          onRetry={overview.reload}
-          onExport={exportInvoices}
-        />
-        <OccupancyList
-          modalities={overview.data?.occupancy.modalities}
-          tip={overview.data?.occupancy.tip ?? null}
-          hasError={hasError}
-          onRetry={overview.reload}
-        />
-      </div>
+      {/* Tudo vem de uma requisição: um só erro, e um recarregamento que falhou não deixa números antigos. */}
+      {overview.error === undefined ? (
+        <>
+          <OverviewMetrics overview={overview} />
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <UpcomingInvoicesPanel
+              invoices={overview.data?.upcomingInvoices}
+              today={today}
+              onExport={exportInvoices}
+            />
+            <OccupancyList
+              modalities={overview.data?.occupancy.modalities}
+              tip={overview.data?.occupancy.tip ?? null}
+            />
+          </div>
+        </>
+      ) : (
+        <Card className="flex min-h-[320px] p-0">
+          <ErrorState message="Não foi possível carregar a visão geral" onRetry={overview.reload} />
+        </Card>
+      )}
     </div>
   );
 }

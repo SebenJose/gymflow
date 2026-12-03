@@ -19,7 +19,7 @@ export function PlansAdminContent({ admin }: PlansAdminContentProps): ReactEleme
   if (admin.error) {
     return (
       <Card>
-        <ErrorState onRetry={admin.reload} />
+        <ErrorState message="Não foi possível carregar os planos" onRetry={admin.reload} />
       </Card>
     );
   }

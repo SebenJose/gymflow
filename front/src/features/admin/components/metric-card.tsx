@@ -1,6 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { MetricState } from '../lib/metric-state';
@@ -10,23 +9,18 @@ type MetricCardProps = {
   label: string;
   icon: LucideIcon;
   state: MetricState;
-  onRetry: () => void;
 };
 
-export function MetricCard({ label, icon: Icon, state, onRetry }: MetricCardProps): ReactElement {
+export function MetricCard({ label, icon: Icon, state }: MetricCardProps): ReactElement {
   return (
     <Card className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm text-muted">{label}</span>
         <Icon aria-hidden="true" className="size-4 shrink-0 text-muted" />
       </div>
-      {state.status === 'loading' ? <Skeleton className="h-9 w-28" /> : null}
-      {state.status === 'error' ? (
-        <div className="flex flex-col items-start gap-3">
-          <p className="text-sm text-danger">Não foi possível carregar</p>
-          <Button type="button" variant="secondary" onClick={onRetry}>
-            Tentar de novo
-          </Button>
+      {state.status === 'loading' ? (
+        <div role="status" aria-label={`Carregando ${label.toLowerCase()}`}>
+          <Skeleton className="h-9 w-28" />
         </div>
       ) : null}
       {state.status === 'ready' ? (

@@ -19,7 +19,7 @@ export function StaffClassesContent({ staff }: StaffClassesContentProps): ReactE
   if (staff.error) {
     return (
       <Card>
-        <ErrorState onRetry={staff.reload} />
+        <ErrorState message="Não foi possível carregar as aulas" onRetry={staff.reload} />
       </Card>
     );
   }

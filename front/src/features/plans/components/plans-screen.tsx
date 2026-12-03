@@ -25,7 +25,7 @@ export function PlansScreen(): ReactElement {
   if (screen.error !== undefined) {
     body = (
       <Card>
-        <ErrorState onRetry={screen.retry} />
+        <ErrorState message="Não foi possível carregar os planos" onRetry={screen.retry} />
       </Card>
     );
   } else if (screen.plans.data === undefined || screen.subscriptions.data === undefined) {
