@@ -51,6 +51,10 @@ export class Workout {
   @Column({ name: 'weekly_frequency', type: 'smallint', nullable: true })
   weeklyFrequency: number | null;
 
+  /** Ordem da ficha entre as do aluno (Treino A, B, C…), definida pela equipe. */
+  @Column({ type: 'smallint', default: 0 })
+  position: number;
+
   @OneToMany(() => WorkoutExercise, (exercise) => exercise.workout)
   exercises: Relation<WorkoutExercise[]>;
 

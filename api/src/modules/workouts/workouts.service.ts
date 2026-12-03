@@ -21,6 +21,7 @@ const EXERCISE_NOT_FOUND = 'Exercício não encontrado nesta ficha';
 const NOT_A_STUDENT = 'Fichas de treino só podem ser criadas para alunos';
 const WORKOUT_FULL = `A ficha já tem o máximo de ${WORKOUT_MAX_EXERCISES} exercícios`;
 const ORDER_MISMATCH = 'A nova ordem deve conter exatamente os exercícios da ficha';
+const WORKOUT_ORDER_MISMATCH = 'A nova ordem deve conter exatamente as fichas do aluno';
 
 @Injectable()
 export class WorkoutsService {
@@ -109,12 +110,20 @@ export class WorkoutsService {
     const found = await this.workoutsRepository.reorderExercises(
       workoutId,
       exerciseIds,
-      (currentIds) => ensureSameExercises(currentIds, exerciseIds),
+      (currentIds) => ensureSameIds(currentIds, exerciseIds, ORDER_MISMATCH),
     );
     if (!found) {
       throw new NotFoundException(WORKOUT_NOT_FOUND);
     }
     return this.getById(workoutId);
+  }
+
+  /** Grava a nova ordem das fichas do aluno e devolve a lista já ordenada. */
+  async reorderWorkouts(studentId: string, workoutIds: readonly string[]): Promise<Workout[]> {
+    await this.workoutsRepository.reorderWorkouts(studentId, workoutIds, (currentIds) =>
+      ensureSameIds(currentIds, workoutIds, WORKOUT_ORDER_MISMATCH),
+    );
+    return this.workoutsRepository.findAll({ studentId });
   }
 
   async removeExercise(workoutId: string, exerciseId: string): Promise<void> {
@@ -138,14 +147,18 @@ function ensureRoomForExercise(exerciseCount: number): void {
   }
 }
 
-function ensureSameExercises(currentIds: readonly string[], requestedIds: readonly string[]): void {
+function ensureSameIds(
+  currentIds: readonly string[],
+  requestedIds: readonly string[],
+  message: string,
+): void {
   const requested = new Set(requestedIds);
   const isSameSet =
     requested.size === requestedIds.length &&
     currentIds.length === requested.size &&
     currentIds.every((id) => requested.has(id));
   if (!isSameSet) {
-    throw new BadRequestException(ORDER_MISMATCH);
+    throw new BadRequestException(message);
   }
 }
 

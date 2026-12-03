@@ -10,6 +10,8 @@ const overview: StudentOverview = {
   name: 'Ana',
   email: 'ana@gymflow.dev',
   isActive: true,
+  birthDate: null,
+  monthlyWorkoutGoal: null,
   planName: null,
   subscriptionStatus: null,
   workoutCount: 0,
@@ -56,6 +58,8 @@ describe('toStudentOverview', () => {
     name: 'Ana',
     email: 'ana@gymflow.dev',
     is_active: true,
+    birth_date: '1997-03-14',
+    monthly_workout_goal: 12,
     plan_name: 'Mensal',
     subscription_status: 'active',
     workout_count: 2,
@@ -70,7 +74,15 @@ describe('toStudentOverview', () => {
       subscriptionStatus: 'active',
       workoutCount: 2,
       lastTrainedAt: null,
+      birthDate: '1997-03-14',
+      monthlyWorkoutGoal: 12,
     });
+  });
+
+  it('aceita aluno sem data de nascimento e sem meta', () => {
+    expect(
+      toStudentOverview({ ...row, birth_date: null, monthly_workout_goal: null }),
+    ).toMatchObject({ birthDate: null, monthlyWorkoutGoal: null });
   });
 
   it('recusa campo com tipo inesperado', () => {

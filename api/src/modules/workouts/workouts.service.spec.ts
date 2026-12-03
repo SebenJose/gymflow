@@ -26,6 +26,7 @@ describe('WorkoutsService', () => {
     updateExercise: vi.fn<WorkoutsRepository['updateExercise']>(),
     deleteExercise: vi.fn<WorkoutsRepository['deleteExercise']>(),
     reorderExercises: vi.fn<WorkoutsRepository['reorderExercises']>(),
+    reorderWorkouts: vi.fn<WorkoutsRepository['reorderWorkouts']>(),
   };
   const usersService = { findById: vi.fn<UsersService['findById']>() };
   // Os mocks cobrem só os métodos que o service chama.
@@ -229,6 +230,41 @@ describe('WorkoutsService', () => {
 
       await expect(service.reorderExercises('w1', ['e1'])).rejects.toBeInstanceOf(
         NotFoundException,
+      );
+    });
+  });
+
+  describe('reorderWorkouts', () => {
+    /** Simula o repositório: confere a ordem contra as fichas atuais do aluno antes de gravar. */
+    function withCurrentWorkouts(currentIds: string[]): void {
+      repository.reorderWorkouts.mockImplementation((_studentId, _ids, ensureSameWorkouts) => {
+        ensureSameWorkouts(currentIds);
+        return Promise.resolve();
+      });
+    }
+
+    it('grava a nova ordem e devolve as fichas do aluno', async () => {
+      withCurrentWorkouts(['w1', 'w2']);
+      repository.findAll.mockResolvedValue([workout]);
+
+      await expect(service.reorderWorkouts('s1', ['w2', 'w1'])).resolves.toEqual([workout]);
+      expect(repository.reorderWorkouts).toHaveBeenCalledWith(
+        's1',
+        ['w2', 'w1'],
+        expect.any(Function),
+      );
+      expect(repository.findAll).toHaveBeenCalledWith({ studentId: 's1' });
+    });
+
+    it.each([
+      ['falta uma ficha', ['w1']],
+      ['traz ficha de outro aluno', ['w1', 'w2', 'x9']],
+      ['repete uma ficha', ['w1', 'w1']],
+    ])('lança 400 quando a ordem %s', async (_case, requested) => {
+      withCurrentWorkouts(['w1', 'w2']);
+
+      await expect(service.reorderWorkouts('s1', requested)).rejects.toThrow(
+        new BadRequestException('A nova ordem deve conter exatamente as fichas do aluno'),
       );
     });
   });

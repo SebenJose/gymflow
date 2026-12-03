@@ -20,6 +20,7 @@ import { CreateWorkoutDto } from './dto/create-workout.dto.js';
 import { ExerciseResponseDto } from './dto/exercise-response.dto.js';
 import { QueryWorkoutsDto } from './dto/query-workouts.dto.js';
 import { ReorderExercisesDto } from './dto/reorder-exercises.dto.js';
+import { ReorderWorkoutsDto } from './dto/reorder-workouts.dto.js';
 import { UpdateExerciseDto } from './dto/update-exercise.dto.js';
 import { UpdateWorkoutDto } from './dto/update-workout.dto.js';
 import { WorkoutResponseDto } from './dto/workout-response.dto.js';
@@ -54,6 +55,15 @@ export class WorkoutsController {
   async findAll(@Query() query: QueryWorkoutsDto): Promise<WorkoutResponseDto[]> {
     const filter = query.studentId === undefined ? {} : { studentId: query.studentId };
     return (await this.workoutsService.findAll(filter)).map(toResponse);
+  }
+
+  // Declarada antes das rotas com `:id` para "order" não ser lido como identificador.
+  @Put('order')
+  @Roles(STAFF)
+  async reorder(@Body() dto: ReorderWorkoutsDto): Promise<WorkoutResponseDto[]> {
+    return (await this.workoutsService.reorderWorkouts(dto.studentId, dto.workoutIds)).map(
+      toResponse,
+    );
   }
 
   @Get(':id')

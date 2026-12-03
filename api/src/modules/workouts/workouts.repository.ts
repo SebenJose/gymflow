@@ -1,13 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, type FindOptionsWhere, type Repository } from 'typeorm';
+import { DataSource, type EntityManager, type FindOptionsWhere, type Repository } from 'typeorm';
+import { User } from '../users/entities/user.entity.js';
 import type { UpdateExerciseDto } from './dto/update-exercise.dto.js';
 import type { UpdateWorkoutDto } from './dto/update-workout.dto.js';
 import { type ExerciseData, WorkoutExercise } from './entities/workout-exercise.entity.js';
 import { type NewWorkout, Workout } from './entities/workout.entity.js';
 
 const WITH_DETAILS = { student: true, instructor: true, exercises: true } as const;
-const ORDER_DETAILS = { createdAt: 'DESC', exercises: { position: 'ASC' } } as const;
+const ORDER_DETAILS = {
+  position: 'ASC',
+  createdAt: 'DESC',
+  exercises: { position: 'ASC' },
+} as const;
 
 @Injectable()
 export class WorkoutsRepository {
@@ -29,10 +34,19 @@ export class WorkoutsRepository {
     return this.workouts().find({ where, relations: WITH_DETAILS, order: ORDER_DETAILS });
   }
 
-  /** Cria a ficha e os exercícios na mesma transação, na ordem recebida. */
+  /**
+   * Cria a ficha no fim da lista do aluno e os exercícios na ordem recebida, na mesma transação.
+   * O aluno fica travado para duas fichas criadas juntas não ganharem a mesma posição.
+   */
   createWithExercises(data: NewWorkout, exercises: ExerciseData[]): Promise<string> {
     return this.dataSource.transaction(async (manager) => {
-      const workout = await manager.save(manager.create(Workout, data));
+      await lockStudent(manager, data.studentId);
+      const last = await manager.findOne(Workout, {
+        where: { studentId: data.studentId },
+        order: { position: 'DESC' },
+      });
+      const position = last === null ? 0 : last.position + 1;
+      const workout = await manager.save(manager.create(Workout, { ...data, position }));
       await manager.save(
         exercises.map((exercise, position) =>
           manager.create(WorkoutExercise, { ...exercise, position, workoutId: workout.id }),
@@ -116,6 +130,32 @@ export class WorkoutsRepository {
     });
   }
 
+  /**
+   * Grava a ordem das fichas do aluno com ele travado, para não disputar com uma ficha criada ou
+   * removida ao mesmo tempo: `ensureSameWorkouts` recebe os ids atuais já sob o lock e lança para
+   * desfazer a transação. A data de atualização das fichas não muda: trocar a ordem não altera
+   * o conteúdo, e ela marca a ficha como recente para o aluno e para a equipe.
+   */
+  reorderWorkouts(
+    studentId: string,
+    workoutIds: readonly string[],
+    ensureSameWorkouts: (currentIds: string[]) => void,
+  ): Promise<void> {
+    return this.dataSource.transaction(async (manager) => {
+      await lockStudent(manager, studentId);
+      const current = await manager.find(Workout, { where: { studentId }, select: { id: true } });
+      ensureSameWorkouts(current.map((workout) => workout.id));
+      for (const [position, id] of workoutIds.entries()) {
+        await manager
+          .createQueryBuilder()
+          .update(Workout)
+          .set({ position, updatedAt: () => 'updated_at' })
+          .where('id = :id AND student_id = :studentId', { id, studentId })
+          .execute();
+      }
+    });
+  }
+
   /** Retorna `null` se o exercício não existir nessa ficha. */
   async updateExercise(
     workoutId: string,
@@ -141,4 +181,8 @@ export class WorkoutsRepository {
   private exercises(): Repository<WorkoutExercise> {
     return this.dataSource.getRepository(WorkoutExercise);
   }
+}
+
+async function lockStudent(manager: EntityManager, studentId: string): Promise<void> {
+  await manager.findOne(User, { where: { id: studentId }, lock: { mode: 'pessimistic_write' } });
 }

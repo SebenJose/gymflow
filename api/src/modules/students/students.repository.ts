@@ -10,6 +10,8 @@ import { toStudentOverview } from './student-overview-row.js';
 // $1 papel; $2 e $3 status da matrícula vigente; $4 hoje; $5 dias da janela; $6 aluno (opcional).
 const OVERVIEW_SQL = `
   SELECT u.id, u.name, u.email, u.is_active,
+    u.birth_date::text AS birth_date,
+    u.monthly_workout_goal::int AS monthly_workout_goal,
     p.name AS plan_name,
     s.status::text AS subscription_status,
     (SELECT count(*) FROM workouts w WHERE w.student_id = u.id)::int AS workout_count,
