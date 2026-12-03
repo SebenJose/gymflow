@@ -3,6 +3,7 @@ import type { MonthBar } from '../utils/training-stats';
 
 type MonthlyChartProps = {
   bars: MonthBar[];
+  monthlyGoal: number | null;
 };
 
 // Alturas fixas em degraus de 10%: o Tailwind só gera classes escritas inteiras no código.
@@ -33,34 +34,38 @@ function trainingCountLabel(value: number): string {
   return value === 1 ? '1 treino' : `${value} treinos`;
 }
 
-export function MonthlyChart({ bars }: MonthlyChartProps): ReactElement {
+export function MonthlyChart({ bars, monthlyGoal }: MonthlyChartProps): ReactElement {
   const max = Math.max(0, ...bars.map((bar) => bar.value));
   const lastIndex = bars.length - 1;
 
   return (
     <section
       aria-labelledby="monthly-chart-title"
-      className="flex flex-col gap-6 rounded-2xl border border-border bg-surface p-6"
+      className="flex min-h-[420px] flex-col gap-6 rounded-2xl border border-border bg-surface p-6"
     >
       <div className="flex flex-col gap-1">
-        <h2 id="monthly-chart-title" className="text-base font-semibold text-foreground">
+        <h2 id="monthly-chart-title" className="text-lg font-semibold text-foreground">
           Treinos por mês
         </h2>
-        <p className="text-sm text-muted">Dias com treino concluído em cada mês</p>
+        <p className="text-sm text-muted">
+          {monthlyGoal === null
+            ? 'Dias com treino concluído em cada mês'
+            : `Meta: ${monthlyGoal} treinos/mês`}
+        </p>
       </div>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-1 flex-col gap-3">
         {/* pt-7 abre espaço para o valor acima da barra mais alta; as barras usam a altura interna. */}
-        <ul className="flex h-56 items-end gap-3 pt-7">
+        <ul className="flex min-h-56 flex-1 items-end gap-3 pt-7 sm:gap-5">
           {bars.map((bar, index) => {
             const isCurrent = index === lastIndex;
             return (
               <li key={bar.key} className="flex h-full flex-1 items-end">
                 <div
                   aria-hidden="true"
-                  className={`relative w-full rounded-t-md ${isCurrent ? 'bg-primary' : 'bg-border-strong'} ${barHeightClass(bar.value, max)}`}
+                  className={`relative w-full rounded-md ${isCurrent ? 'bg-primary' : 'bg-border-strong'} ${barHeightClass(bar.value, max)}`}
                 >
                   <span
-                    className={`absolute inset-x-0 -top-6 text-center text-xs font-semibold ${isCurrent ? 'text-primary' : 'text-muted'}`}
+                    className={`absolute inset-x-0 -top-6 text-center text-[13px] font-semibold ${isCurrent ? 'text-primary' : 'text-muted'}`}
                   >
                     {bar.value}
                   </span>
@@ -70,7 +75,7 @@ export function MonthlyChart({ bars }: MonthlyChartProps): ReactElement {
             );
           })}
         </ul>
-        <div aria-hidden="true" className="flex gap-3">
+        <div aria-hidden="true" className="flex gap-3 sm:gap-5">
           {bars.map((bar) => (
             <span key={bar.key} className="flex-1 text-center text-xs text-muted">
               {bar.label}

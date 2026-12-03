@@ -65,6 +65,10 @@ export class User {
   @Column({ name: 'monthly_workout_goal', type: 'smallint', nullable: true })
   monthlyWorkoutGoal: number | null;
 
+  /** Quando a foto de perfil foi trocada; `null` = sem foto. Versiona a URL da imagem. */
+  @Column({ name: 'avatar_updated_at', type: 'timestamptz', nullable: true })
+  avatarUpdatedAt: Date | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 
