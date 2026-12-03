@@ -10,6 +10,7 @@ import type { AuthUser } from '../../common/types/auth-user.type.js';
 import { assertValidPeriod, type DatePeriod } from '../../common/validation/period.js';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service.js';
 import { BookingsRepository } from './bookings.repository.js';
+import { CANCELLATION_NOTICE_HOURS, cancellationDeadline } from './cancellation-deadline.js';
 import { ClassesService } from './classes.service.js';
 import type { ClassBooking } from './entities/class-booking.entity.js';
 import type { GymClass } from './entities/gym-class.entity.js';
@@ -18,6 +19,7 @@ const BOOKING_NOT_FOUND = 'Você não está inscrito nesta aula';
 const ALREADY_BOOKED = 'Você já está inscrito nesta aula';
 const CLASS_FULL = 'Não há vagas disponíveis nesta aula';
 const CLASS_ALREADY_STARTED = 'A aula já começou';
+const CANCELLATION_CLOSED = `O cancelamento só é permitido até ${CANCELLATION_NOTICE_HOURS}h antes do início da aula`;
 const BOOKING_NOT_IN_CLASS = 'Inscrição não encontrada nesta aula';
 const ACTIVE_SUBSCRIPTION_REQUIRED = 'Você precisa de uma matrícula ativa para reservar aulas';
 const CLASS_NOT_STARTED = 'A presença só pode ser registrada depois do início da aula';
@@ -56,9 +58,12 @@ export class BookingsService {
     return booking;
   }
 
-  /** Cancela a inscrição e libera a vaga, enquanto a aula não começou. */
+  /** Cancela a inscrição e libera a vaga, até o prazo de antecedência antes do início. */
   async cancel(student: AuthUser, classId: string): Promise<void> {
-    this.assertNotStarted(await this.classesService.findOne(classId));
+    const gymClass = await this.classesService.findOne(classId);
+    if (this.clock.now() > cancellationDeadline(gymClass.startsAt)) {
+      throw new ConflictException(CANCELLATION_CLOSED);
+    }
     if (!(await this.bookingsRepository.cancel(classId, student.id))) {
       throw new NotFoundException(BOOKING_NOT_FOUND);
     }

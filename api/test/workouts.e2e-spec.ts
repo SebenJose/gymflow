@@ -265,6 +265,120 @@ describe('Fichas de treino (e2e)', () => {
     });
   });
 
+  describe('foco, objetivo e frequência', () => {
+    const details = { focus: 'Pernas e glúteos', goal: 'hypertrophy', weeklyFrequency: 2 };
+
+    it('POST /workouts 201 grava os detalhes da ficha', async () => {
+      const response = await http()
+        .post('/workouts')
+        .set(...auth(instructorToken))
+        .send({ ...workoutBody(), ...details })
+        .expect(201);
+
+      const data = bodyOf(response).data;
+      expect(data).toMatchObject(details);
+      await http()
+        .delete(`/workouts/${stringField(data.id, 'id da ficha')}`)
+        .set(...auth(instructorToken))
+        .expect(204);
+    });
+
+    it('PATCH /workouts/:id 200 define os detalhes e null limpa um deles', async () => {
+      await http()
+        .patch(`/workouts/${workoutId}`)
+        .set(...auth(instructorToken))
+        .send(details)
+        .expect(200);
+
+      const response = await http()
+        .patch(`/workouts/${workoutId}`)
+        .set(...auth(instructorToken))
+        .send({ goal: null })
+        .expect(200);
+
+      expect(bodyOf(response).data).toMatchObject({ ...details, goal: null });
+    });
+
+    it.each([
+      ['objetivo fora da lista', { goal: 'flexibilidade' }],
+      ['frequência acima de 7', { weeklyFrequency: 8 }],
+      ['frequência fracionada', { weeklyFrequency: 1.5 }],
+      ['foco vazio', { focus: '' }],
+    ])('PATCH /workouts/:id 400 com %s', async (_case, body) => {
+      await http()
+        .patch(`/workouts/${workoutId}`)
+        .set(...auth(instructorToken))
+        .send(body)
+        .expect(400);
+    });
+  });
+
+  describe('PUT /workouts/:id/exercises/order', () => {
+    async function exerciseIds(): Promise<string[]> {
+      const response = await http()
+        .get(`/workouts/${workoutId}`)
+        .set(...auth(fabiToken))
+        .expect(200);
+      return (bodyOf(response).data.exercises as ExerciseBody[]).map((exercise) => exercise.id);
+    }
+
+    it('200 grava a nova ordem dos exercícios', async () => {
+      const reversed = (await exerciseIds()).reverse();
+
+      const response = await http()
+        .put(`/workouts/${workoutId}/exercises/order`)
+        .set(...auth(instructorToken))
+        .send({ exerciseIds: reversed })
+        .expect(200);
+
+      const exercises = bodyOf(response).data.exercises as ExerciseBody[];
+      expect(exercises.map((exercise) => [exercise.position, exercise.id])).toEqual(
+        reversed.map((id, position) => [position, id]),
+      );
+      expect(await exerciseIds()).toEqual(reversed);
+    });
+
+    it('400 quando a ordem não tem exatamente os exercícios da ficha', async () => {
+      const [first] = await exerciseIds();
+
+      const response = await http()
+        .put(`/workouts/${workoutId}/exercises/order`)
+        .set(...auth(instructorToken))
+        .send({ exerciseIds: [first] })
+        .expect(400);
+
+      expect(bodyOf(response).error.message).toBe(
+        'A nova ordem deve conter exatamente os exercícios da ficha',
+      );
+    });
+
+    it('400 com exercício repetido ou id inválido', async () => {
+      const [first] = await exerciseIds();
+      for (const ids of [[first, first], ['abc']]) {
+        await http()
+          .put(`/workouts/${workoutId}/exercises/order`)
+          .set(...auth(instructorToken))
+          .send({ exerciseIds: ids })
+          .expect(400);
+      }
+    });
+
+    it('404 para ficha inexistente, 403 para aluno e 401 sem token', async () => {
+      const body = { exerciseIds: await exerciseIds() };
+      await http()
+        .put(`/workouts/${MISSING_ID}/exercises/order`)
+        .set(...auth(instructorToken))
+        .send({ exerciseIds: [MISSING_ID] })
+        .expect(404);
+      await http()
+        .put(`/workouts/${workoutId}/exercises/order`)
+        .set(...auth(fabiToken))
+        .send(body)
+        .expect(403);
+      await http().put(`/workouts/${workoutId}/exercises/order`).send(body).expect(401);
+    });
+  });
+
   describe('limite de exercícios', () => {
     it('POST /workouts/:id/exercises 409 quando a ficha já tem o máximo', async () => {
       const exercises = Array.from({ length: WORKOUT_MAX_EXERCISES }, (_, index) => ({

@@ -20,6 +20,11 @@ describe('BookingsService', () => {
   const now = new Date('2026-03-10T12:00:00Z');
   const upcoming = { id: 'c1', startsAt: new Date('2026-03-10T21:00:00Z') } as GymClass;
   const started = { id: 'c1', startsAt: new Date('2026-03-10T11:30:00Z') } as GymClass;
+  const startsInNinetyMinutes = {
+    id: 'c1',
+    startsAt: new Date('2026-03-10T13:30:00Z'),
+  } as GymClass;
+  const startsInTwoHours = { id: 'c1', startsAt: new Date('2026-03-10T14:00:00Z') } as GymClass;
   const booking = { id: 'b1' } as ClassBooking;
 
   const repository = {
@@ -132,6 +137,23 @@ describe('BookingsService', () => {
 
       await expect(service.cancel(student, 'c1')).rejects.toBeInstanceOf(ConflictException);
       expect(repository.cancel).not.toHaveBeenCalled();
+    });
+
+    it('lança 409 a menos de 2h do início, sem liberar a vaga', async () => {
+      classesService.findOne.mockResolvedValue(startsInNinetyMinutes);
+
+      await expect(service.cancel(student, 'c1')).rejects.toThrow(
+        'O cancelamento só é permitido até 2h antes do início da aula',
+      );
+      expect(repository.cancel).not.toHaveBeenCalled();
+    });
+
+    it('cancela exatamente 2h antes do início', async () => {
+      classesService.findOne.mockResolvedValue(startsInTwoHours);
+      repository.cancel.mockResolvedValue(true);
+
+      await expect(service.cancel(student, 'c1')).resolves.toBeUndefined();
+      expect(repository.cancel).toHaveBeenCalledWith('c1', 's1');
     });
   });
 

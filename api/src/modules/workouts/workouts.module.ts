@@ -5,6 +5,7 @@ import { UsersModule } from '../users/users.module.js';
 import { CompletionsController } from './completions.controller.js';
 import { CompletionsRepository } from './completions.repository.js';
 import { CompletionsService } from './completions.service.js';
+import { CompletedSet } from './entities/completed-set.entity.js';
 import { ExerciseCompletion } from './entities/exercise-completion.entity.js';
 import { WorkoutSession } from './entities/workout-session.entity.js';
 import { WorkoutExercise } from './entities/workout-exercise.entity.js';
@@ -18,7 +19,13 @@ import { WorkoutsService } from './workouts.service.js';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Workout, WorkoutExercise, ExerciseCompletion, WorkoutSession]),
+    TypeOrmModule.forFeature([
+      Workout,
+      WorkoutExercise,
+      ExerciseCompletion,
+      CompletedSet,
+      WorkoutSession,
+    ]),
     UsersModule,
     ClockModule,
   ],

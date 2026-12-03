@@ -17,7 +17,7 @@ const PUBLIC_PATHS: ReadonlySet<string> = new Set([
 type QueryValue = string | boolean | undefined;
 type Query = Record<string, QueryValue>;
 type RequestOptions = {
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   query?: Query | undefined;
   body?: unknown;
 };
@@ -112,6 +112,9 @@ export const api = {
   },
   post<T>(path: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
     return request(schema, path, { method: 'POST', body });
+  },
+  put<T>(path: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
+    return request(schema, path, { method: 'PUT', body });
   },
   patch<T>(path: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
     return request(schema, path, { method: 'PATCH', body });
