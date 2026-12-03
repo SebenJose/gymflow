@@ -1,14 +1,16 @@
 import { api } from '@/lib/api-client';
 import { workoutListSchema, type Workout } from '@/features/workouts';
-import { studentListSchema, type Student } from '../schemas/student-schema';
+import { studentListSchema, studentSchema, type Student } from '../schemas/student-schema';
 
+const STUDENTS_PATH = '/students';
+
+// Resumo de cada aluno (plano, fichas, treinos recentes), em ordem de nome.
 export function listStudents(): Promise<Student[]> {
-  return api.get('/users', studentListSchema, { role: 'student', isActive: true });
+  return api.get(STUDENTS_PATH, studentListSchema);
 }
 
-// Usada pela lista de alunos para contar fichas de todos de uma vez (uma chamada só).
-export function listAllWorkouts(): Promise<Workout[]> {
-  return api.get('/workouts', workoutListSchema);
+export function getStudent(studentId: string): Promise<Student> {
+  return api.get(`${STUDENTS_PATH}/${encodeURIComponent(studentId)}`, studentSchema);
 }
 
 export function listWorkoutsOfStudent(studentId: string): Promise<Workout[]> {
