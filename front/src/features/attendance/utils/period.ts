@@ -12,6 +12,7 @@ export const PERIOD_OPTIONS = [
 export type PeriodMonths = (typeof PERIOD_OPTIONS)[number]['months'];
 
 export const DEFAULT_PERIOD_MONTHS: PeriodMonths = 6;
+export const LONGEST_PERIOD_MONTHS: PeriodMonths = 6;
 
 const MONTH_LABEL_FORMATTER = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' });
 const MONTH_NAME_FORMATTER = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' });

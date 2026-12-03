@@ -16,6 +16,7 @@ function formatLoad(loadKg: number | null): string {
 export function toCompleteExerciseDefaults(exercise: Exercise): CompleteExerciseFormValues {
   return {
     sets: Array.from({ length: exercise.sets }, () => ({
+      done: false,
       reps: String(exercise.reps),
       loadKg: formatLoad(exercise.loadKg),
     })),
@@ -23,10 +24,13 @@ export function toCompleteExerciseDefaults(exercise: Exercise): CompleteExercise
   };
 }
 
+// Vão as séries marcadas como feitas; sem nenhuma marcada, todas (o aluno concluiu direto).
 // O schema já validou o formato, então o Number aqui é seguro.
 export function toCompleteExerciseBody(values: CompleteExerciseFormValues): CompleteExerciseBody {
+  const marked = values.sets.filter((set) => set.done);
+  const sets = marked.length > 0 ? marked : values.sets;
   return {
-    completedSets: values.sets.map((set) => ({
+    completedSets: sets.map((set) => ({
       reps: Number(set.reps),
       loadKg: set.loadKg === '' ? null : Number(set.loadKg.replace(',', '.')),
     })),

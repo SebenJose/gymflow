@@ -15,6 +15,7 @@ describe('AuthService', () => {
     role: UserRole.Student,
     isActive: true,
     createdAt: new Date('2026-01-01'),
+    avatarUpdatedAt: null,
   };
   // Entidade parcial: o AuthService só lê os campos acima.
   const storedUser = storedFields as User;

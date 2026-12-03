@@ -18,7 +18,7 @@ export function ActivityList({ items }: ActivityListProps): ReactElement {
       aria-labelledby="recent-activity-title"
       className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-6"
     >
-      <h2 id="recent-activity-title" className="text-base font-semibold text-foreground">
+      <h2 id="recent-activity-title" className="text-lg font-semibold text-foreground">
         Atividades recentes
       </h2>
       {items.length === 0 ? (
@@ -40,10 +40,10 @@ export function ActivityList({ items }: ActivityListProps): ReactElement {
                   <Icon className="size-4 text-primary" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-foreground">{item.title}</p>
-                  <p className="truncate text-xs text-muted">{item.subtitle}</p>
+                  <p className="truncate text-[15px] font-semibold text-foreground">{item.title}</p>
+                  <p className="truncate text-[13px] text-muted">{item.subtitle}</p>
                 </div>
-                <span className="shrink-0 text-xs text-muted">{item.when}</span>
+                <span className="shrink-0 text-[13px] text-muted">{item.when}</span>
               </li>
             );
           })}
