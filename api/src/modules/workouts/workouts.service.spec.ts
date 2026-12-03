@@ -3,7 +3,7 @@ import type { AuthUser } from '../../common/types/auth-user.type.js';
 import { UserRole } from '../../common/types/user-role.js';
 import type { User } from '../users/entities/user.entity.js';
 import type { UsersService } from '../users/users.service.js';
-import { WORKOUT_MAX_EXERCISES } from './dto/workout-constraints.js';
+import { WORKOUT_MAX_EXERCISES, WORKOUT_MAX_PER_STUDENT } from './dto/workout-constraints.js';
 import type { WorkoutExercise } from './entities/workout-exercise.entity.js';
 import type { Workout } from './entities/workout.entity.js';
 import { WorkoutGoal } from './workout-goal.js';
@@ -61,7 +61,20 @@ describe('WorkoutsService', () => {
           weeklyFrequency: null,
         },
         [{ ...squat, loadKg: null, restSeconds: null, notes: null }],
+        expect.any(Function),
       );
+    });
+
+    it('lança 409 quando o aluno já tem o máximo de fichas', async () => {
+      usersService.findById.mockResolvedValue(userWith(UserRole.Student));
+      repository.createWithExercises.mockImplementation((_data, _exercises, ensureCapacity) => {
+        ensureCapacity(WORKOUT_MAX_PER_STUDENT);
+        return Promise.resolve('w1');
+      });
+
+      await expect(
+        service.create(instructor, { studentId: 's1', name: 'Treino A', exercises: [squat] }),
+      ).rejects.toBeInstanceOf(ConflictException);
     });
 
     it('grava foco, objetivo e frequência sugerida', async () => {
@@ -84,6 +97,7 @@ describe('WorkoutsService', () => {
       expect(repository.createWithExercises).toHaveBeenCalledWith(
         expect.objectContaining(details),
         expect.any(Array),
+        expect.any(Function),
       );
     });
 
@@ -242,6 +256,17 @@ describe('WorkoutsService', () => {
         return Promise.resolve();
       });
     }
+
+    beforeEach(() => {
+      usersService.findById.mockResolvedValue(userWith(UserRole.Student));
+    });
+
+    it('lança 404 quando o id não é de um aluno', async () => {
+      usersService.findById.mockResolvedValue(userWith(UserRole.Instructor));
+
+      await expect(service.reorderWorkouts('s1', ['w1'])).rejects.toBeInstanceOf(NotFoundException);
+      expect(repository.reorderWorkouts).not.toHaveBeenCalled();
+    });
 
     it('grava a nova ordem e devolve as fichas do aluno', async () => {
       withCurrentWorkouts(['w1', 'w2']);

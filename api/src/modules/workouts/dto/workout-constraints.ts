@@ -1,7 +1,7 @@
 export const WORKOUT_NAME_MAX_LENGTH = 80;
 export const WORKOUT_NOTES_MAX_LENGTH = 500;
 export const WORKOUT_MAX_EXERCISES = 30;
-/** Teto da lista na troca de ordem das fichas de um aluno. */
+/** Teto de fichas por aluno: vale na criação e na troca de ordem. */
 export const WORKOUT_MAX_PER_STUDENT = 50;
 export const WORKOUT_FOCUS_MAX_LENGTH = 80;
 export const WORKOUT_MIN_WEEKLY_FREQUENCY = 1;

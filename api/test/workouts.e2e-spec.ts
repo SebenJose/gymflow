@@ -416,6 +416,7 @@ describe('Fichas de treino (e2e)', () => {
         .send({ studentId: fabiId, workoutIds: reversed })
         .expect(200);
 
+      // A lista vem da resposta da API.
       const returned = bodyOf(response).data as unknown as WorkoutListItem[];
       expect(returned.map((workout) => workout.id)).toEqual(reversed);
       const after = await fabiWorkouts();
@@ -451,6 +452,17 @@ describe('Fichas de treino (e2e)', () => {
           .set(...auth(instructorToken))
           .send(body)
           .expect(400);
+      }
+    });
+
+    it('404 quando o id não é de um aluno', async () => {
+      const [first] = await fabiWorkouts();
+      for (const studentId of [MISSING_ID, instructorId]) {
+        await http()
+          .put('/workouts/order')
+          .set(...auth(instructorToken))
+          .send({ studentId, workoutIds: [first?.id] })
+          .expect(404);
       }
     });
 

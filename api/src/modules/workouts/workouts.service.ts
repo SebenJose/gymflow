@@ -11,7 +11,7 @@ import type { CreateExerciseDto } from './dto/create-exercise.dto.js';
 import type { CreateWorkoutDto } from './dto/create-workout.dto.js';
 import type { UpdateExerciseDto } from './dto/update-exercise.dto.js';
 import type { UpdateWorkoutDto } from './dto/update-workout.dto.js';
-import { WORKOUT_MAX_EXERCISES } from './dto/workout-constraints.js';
+import { WORKOUT_MAX_EXERCISES, WORKOUT_MAX_PER_STUDENT } from './dto/workout-constraints.js';
 import type { ExerciseData, WorkoutExercise } from './entities/workout-exercise.entity.js';
 import type { Workout } from './entities/workout.entity.js';
 import { WorkoutsRepository } from './workouts.repository.js';
@@ -21,6 +21,8 @@ const EXERCISE_NOT_FOUND = 'Exercício não encontrado nesta ficha';
 const NOT_A_STUDENT = 'Fichas de treino só podem ser criadas para alunos';
 const WORKOUT_FULL = `A ficha já tem o máximo de ${WORKOUT_MAX_EXERCISES} exercícios`;
 const ORDER_MISMATCH = 'A nova ordem deve conter exatamente os exercícios da ficha';
+const STUDENT_FULL = `O aluno já tem o máximo de ${WORKOUT_MAX_PER_STUDENT} fichas`;
+const STUDENT_NOT_FOUND = 'Aluno não encontrado';
 const WORKOUT_ORDER_MISMATCH = 'A nova ordem deve conter exatamente as fichas do aluno';
 
 @Injectable()
@@ -46,6 +48,7 @@ export class WorkoutsService {
         weeklyFrequency: dto.weeklyFrequency ?? null,
       },
       dto.exercises.map(toExerciseData),
+      ensureRoomForWorkout,
     );
     return this.getById(id);
   }
@@ -120,6 +123,10 @@ export class WorkoutsService {
 
   /** Grava a nova ordem das fichas do aluno e devolve a lista já ordenada. */
   async reorderWorkouts(studentId: string, workoutIds: readonly string[]): Promise<Workout[]> {
+    const student = await this.usersService.findById(studentId);
+    if (student.role !== UserRole.Student) {
+      throw new NotFoundException(STUDENT_NOT_FOUND);
+    }
     await this.workoutsRepository.reorderWorkouts(studentId, workoutIds, (currentIds) =>
       ensureSameIds(currentIds, workoutIds, WORKOUT_ORDER_MISMATCH),
     );
@@ -138,6 +145,12 @@ export class WorkoutsService {
       throw new NotFoundException(WORKOUT_NOT_FOUND);
     }
     return workout;
+  }
+}
+
+function ensureRoomForWorkout(workoutCount: number): void {
+  if (workoutCount >= WORKOUT_MAX_PER_STUDENT) {
+    throw new ConflictException(STUDENT_FULL);
   }
 }
 

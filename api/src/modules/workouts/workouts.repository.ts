@@ -8,11 +8,16 @@ import { type ExerciseData, WorkoutExercise } from './entities/workout-exercise.
 import { type NewWorkout, Workout } from './entities/workout.entity.js';
 
 const WITH_DETAILS = { student: true, instructor: true, exercises: true } as const;
-const ORDER_DETAILS = {
+const EXERCISES_IN_ORDER = { exercises: { position: 'ASC' } } as const;
+// Fichas de um aluno: na ordem da equipe; o id desempata para a lista nunca mudar sozinha.
+const ORDER_FOR_STUDENT = {
   position: 'ASC',
   createdAt: 'DESC',
-  exercises: { position: 'ASC' },
+  id: 'ASC',
+  ...EXERCISES_IN_ORDER,
 } as const;
+// Lista geral (vários alunos): a posição só tem sentido dentro de um aluno, então mais nova primeiro.
+const ORDER_ALL = { createdAt: 'DESC', id: 'ASC', ...EXERCISES_IN_ORDER } as const;
 
 @Injectable()
 export class WorkoutsRepository {
@@ -22,25 +27,31 @@ export class WorkoutsRepository {
     return this.workouts().findOne({
       where: { id },
       relations: WITH_DETAILS,
-      order: ORDER_DETAILS,
+      order: EXERCISES_IN_ORDER,
     });
   }
 
   findAll(filter: { studentId?: string }): Promise<Workout[]> {
-    const where: FindOptionsWhere<Workout> = {};
-    if (filter.studentId !== undefined) {
-      where.studentId = filter.studentId;
+    if (filter.studentId === undefined) {
+      return this.workouts().find({ relations: WITH_DETAILS, order: ORDER_ALL });
     }
-    return this.workouts().find({ where, relations: WITH_DETAILS, order: ORDER_DETAILS });
+    const where: FindOptionsWhere<Workout> = { studentId: filter.studentId };
+    return this.workouts().find({ where, relations: WITH_DETAILS, order: ORDER_FOR_STUDENT });
   }
 
   /**
    * Cria a ficha no fim da lista do aluno e os exercícios na ordem recebida, na mesma transação.
-   * O aluno fica travado para duas fichas criadas juntas não ganharem a mesma posição.
+   * O aluno fica travado para duas fichas criadas juntas não ganharem a mesma posição nem
+   * furarem o limite: `ensureCapacity` recebe a contagem atual já sob o lock e lança para desfazer.
    */
-  createWithExercises(data: NewWorkout, exercises: ExerciseData[]): Promise<string> {
+  createWithExercises(
+    data: NewWorkout,
+    exercises: ExerciseData[],
+    ensureCapacity: (workoutCount: number) => void,
+  ): Promise<string> {
     return this.dataSource.transaction(async (manager) => {
       await lockStudent(manager, data.studentId);
+      ensureCapacity(await manager.countBy(Workout, { studentId: data.studentId }));
       const last = await manager.findOne(Workout, {
         where: { studentId: data.studentId },
         order: { position: 'DESC' },
@@ -66,9 +77,18 @@ export class WorkoutsRepository {
     return true;
   }
 
-  async delete(id: string): Promise<boolean> {
-    const result = await this.workouts().delete({ id });
-    return (result.affected ?? 0) > 0;
+  /** Trava o aluno, como a troca de ordem, para uma não passar por cima da outra. */
+  delete(id: string): Promise<boolean> {
+    return this.dataSource.transaction(async (manager) => {
+      const workout = await manager.findOne(Workout, {
+        where: { id },
+        select: { studentId: true },
+      });
+      if (workout === null) return false;
+      await lockStudent(manager, workout.studentId);
+      const result = await manager.delete(Workout, { id });
+      return (result.affected ?? 0) > 0;
+    });
   }
 
   /**
