@@ -1,4 +1,4 @@
-import { CalendarDays } from 'lucide-react';
+import { ArrowRight, CalendarDays } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
@@ -65,6 +65,7 @@ export function UpcomingClasses({ today, upcoming }: UpcomingClassesProps): Reac
         <h2 className="text-lg font-semibold text-foreground">Próximas aulas</h2>
         <Link href="/aulas" className={SCHEDULE_LINK_CLASSES}>
           Ver agenda
+          <ArrowRight aria-hidden="true" className="size-4" />
         </Link>
       </div>
       <ul className="flex flex-col gap-1">

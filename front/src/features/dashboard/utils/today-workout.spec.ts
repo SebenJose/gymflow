@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Completion, Workout } from '@/features/workouts';
-import { pickTodayWorkout } from './today-workout';
+import { pickTodayWorkout, workoutActionLabel } from './today-workout';
 
 function workout(id: string): Workout {
   return {
@@ -64,5 +64,47 @@ describe('pickTodayWorkout', () => {
 
   it('sem nada feito, a primeira ficha', () => {
     expect(pickTodayWorkout([workout('A'), workout('B')], [], null)?.workout.id).toBe('A');
+  });
+
+  it('aponta o primeiro exercício não feito hoje como o próximo', () => {
+    const base = workout('B');
+    const withTwo: Workout = {
+      ...base,
+      exercises: [
+        ...base.exercises,
+        {
+          id: 'B-e2',
+          position: 1,
+          name: 'Remada',
+          sets: 3,
+          reps: 12,
+          loadKg: 25,
+          restSeconds: 60,
+          notes: null,
+        },
+      ],
+    };
+    const picked = pickTodayWorkout([withTwo], [completionOf], null);
+
+    expect(picked?.nextExercise?.name).toBe('Remada');
+  });
+
+  it('sem exercício pendente, não há próximo', () => {
+    expect(pickTodayWorkout([workout('B')], [completionOf], null)?.nextExercise).toBeUndefined();
+  });
+});
+
+describe('workoutActionLabel', () => {
+  it('"Começar treino" antes de começar e "Continuar treino" depois', () => {
+    const fresh = pickTodayWorkout([workout('A')], [], null);
+    const started = pickTodayWorkout([workout('B')], [completionOf], null);
+    const open = pickTodayWorkout([workout('A')], [], 'A');
+    if (fresh === undefined || started === undefined || open === undefined) {
+      throw new Error('ficha não escolhida');
+    }
+
+    expect(workoutActionLabel(fresh)).toBe('Começar treino');
+    expect(workoutActionLabel(started)).toBe('Continuar treino');
+    expect(workoutActionLabel(open)).toBe('Continuar treino');
   });
 });
