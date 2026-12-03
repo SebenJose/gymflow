@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAvatarChange } from '../hooks/use-avatar-change';
 import { useProfile } from '../hooks/use-profile';
 import { IdentityCard } from './identity-card';
 import { PasswordCard } from './password-card';
@@ -15,6 +16,7 @@ const GRID_CLASSES = 'grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,
 // Compõe o perfil. A matrícula só existe para aluno: para os outros papéis o cartão nem é montado.
 export function ProfileScreen(): ReactElement {
   const { data, error, reload } = useProfile();
+  const avatarChange = useAvatarChange(reload);
 
   if (error !== undefined) {
     return (
@@ -41,7 +43,7 @@ export function ProfileScreen(): ReactElement {
       </div>
       {/* No celular, quem é e a matrícula vêm antes dos formulários. */}
       <div className="order-first flex flex-col gap-6 lg:order-none">
-        <IdentityCard profile={data} />
+        <IdentityCard profile={data} avatarChange={avatarChange} />
         {data.role === 'student' ? <SubscriptionCard /> : null}
       </div>
     </div>

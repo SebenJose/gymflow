@@ -12,6 +12,8 @@ export const sessionUserSchema = z.object({
   name: z.string(),
   email: z.string(),
   role: z.enum(USER_ROLES),
+  // Caminho da foto na API; null = sem foto (o avatar mostra as iniciais).
+  avatarUrl: z.string().nullable(),
 });
 
 export type SessionUser = z.infer<typeof sessionUserSchema>;
