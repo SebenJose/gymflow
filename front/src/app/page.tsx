@@ -1,9 +1,9 @@
 import type { ReactElement } from 'react';
 import {
   CtaBand,
-  FeaturesSection,
   Footer,
   Hero,
+  HighlightsSection,
   LandingHeader,
   PlansSection,
   StepsSection,
@@ -15,7 +15,7 @@ export default function Home(): ReactElement {
       <LandingHeader />
       <main className="flex flex-1 flex-col">
         <Hero />
-        <FeaturesSection />
+        <HighlightsSection />
         <StepsSection />
         <PlansSection />
         <CtaBand />
