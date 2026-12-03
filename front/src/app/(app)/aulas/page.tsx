@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactElement } from 'react';
+import { PageHeader } from '@/components/ui/page-header';
 import { ClassesSchedule } from '@/features/classes';
 
 export const metadata: Metadata = {
@@ -10,10 +11,10 @@ export const metadata: Metadata = {
 export default function AulasPage(): ReactElement {
   return (
     <div className="flex flex-col gap-7">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Aulas coletivas</h1>
-        <p className="text-sm text-muted">Reserve sua vaga nas aulas da semana.</p>
-      </header>
+      <PageHeader
+        title="Aulas coletivas"
+        subtitle="Reserve sua vaga. Cancelamentos até 2h antes liberam a vaga para outra pessoa."
+      />
       <ClassesSchedule />
     </div>
   );

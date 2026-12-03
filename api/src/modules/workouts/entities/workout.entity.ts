@@ -10,6 +10,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { User } from '../../users/entities/user.entity.js';
+import { WorkoutGoal } from '../workout-goal.js';
 import { WorkoutExercise } from './workout-exercise.entity.js';
 
 /** Ficha de treino de um aluno, montada por um instrutor. */
@@ -39,6 +40,17 @@ export class Workout {
   @Column({ type: 'varchar', length: 500, nullable: true })
   notes: string | null;
 
+  /** Grupos musculares ou tema do treino, ex.: "Peito e tríceps". */
+  @Column({ type: 'varchar', length: 80, nullable: true })
+  focus: string | null;
+
+  @Column({ type: 'enum', enum: WorkoutGoal, enumName: 'workout_goal', nullable: true })
+  goal: WorkoutGoal | null;
+
+  /** Quantas vezes por semana o instrutor sugere repetir a ficha. */
+  @Column({ name: 'weekly_frequency', type: 'smallint', nullable: true })
+  weeklyFrequency: number | null;
+
   @OneToMany(() => WorkoutExercise, (exercise) => exercise.workout)
   exercises: Relation<WorkoutExercise[]>;
 
@@ -49,4 +61,7 @@ export class Workout {
   updatedAt: Date;
 }
 
-export type NewWorkout = Pick<Workout, 'studentId' | 'instructorId' | 'name' | 'notes'>;
+export type NewWorkout = Pick<
+  Workout,
+  'studentId' | 'instructorId' | 'name' | 'notes' | 'focus' | 'goal' | 'weeklyFrequency'
+>;

@@ -1,7 +1,12 @@
 import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { WorkoutGoal } from '../workout-goal.js';
 import { WORKOUT_NAME_MAX_LENGTH, WORKOUT_NOTES_MAX_LENGTH } from './workout-constraints.js';
+import { IsWeeklyFrequency, IsWorkoutFocus, IsWorkoutGoal } from './workout-details-validation.js';
 
-/** Altera os dados da ficha; os exercícios têm rotas próprias. */
+/**
+ * Altera os dados da ficha; os exercícios têm rotas próprias. Em foco, objetivo e frequência,
+ * `null` limpa o valor e ausente mantém o atual (`IsOptional` aceita os dois).
+ */
 export class UpdateWorkoutDto {
   @IsOptional()
   @IsString({ message: 'O nome da ficha deve ser um texto' })
@@ -17,4 +22,16 @@ export class UpdateWorkoutDto {
     message: `A observação deve ter no máximo ${WORKOUT_NOTES_MAX_LENGTH} caracteres`,
   })
   notes?: string;
+
+  @IsOptional()
+  @IsWorkoutFocus()
+  focus?: string | null;
+
+  @IsOptional()
+  @IsWorkoutGoal()
+  goal?: WorkoutGoal | null;
+
+  @IsOptional()
+  @IsWeeklyFrequency()
+  weeklyFrequency?: number | null;
 }

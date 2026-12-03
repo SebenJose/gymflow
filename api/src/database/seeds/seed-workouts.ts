@@ -18,6 +18,9 @@ export async function seedWorkouts(context: SeedContext): Promise<void> {
         instructorId: pick(users, seed.instructor).id,
         name: seed.name,
         notes: seed.notes ?? null,
+        focus: seed.focus,
+        goal: seed.goal,
+        weeklyFrequency: seed.weeklyFrequency,
       }),
     );
     const exercises = await manager.save(
@@ -61,6 +64,12 @@ function buildCompletions(
         sets: exercise.sets,
         reps: exercise.reps,
         loadKg: exercise.loadKg,
+        completedSets: Array.from({ length: exercise.sets }, (_, index) => ({
+          setNumber: index + 1,
+          reps: exercise.reps,
+          loadKg: exercise.loadKg,
+        })),
+        notes: seed.completionNotes?.[position] ?? null,
         completedOn: day,
         completedAt: atBusinessTime(day, WORKOUT_TIME),
       });

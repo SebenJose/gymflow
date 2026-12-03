@@ -32,6 +32,13 @@ export function updateExercise(
   );
 }
 
+// Lista completa dos exercícios da ficha, na nova ordem.
+export function reorderExercises(workoutId: string, exerciseIds: string[]): Promise<Workout> {
+  return api.put(`/workouts/${encodeURIComponent(workoutId)}/exercises/order`, workoutSchema, {
+    exerciseIds,
+  });
+}
+
 export function removeExercise(workoutId: string, exerciseId: string): Promise<void> {
   return api.delete(
     `/workouts/${encodeURIComponent(workoutId)}/exercises/${encodeURIComponent(exerciseId)}`,

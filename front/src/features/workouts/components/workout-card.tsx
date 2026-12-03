@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card';
 import type { Workout } from '../schemas/workout-schema';
 import { getWorkoutProgress } from '../utils/progress';
 import { ProgressBar } from './progress-bar';
+import { formatWorkoutTitle } from '../utils/workout-goal';
 
 type WorkoutCardProps = {
   workout: Workout;
@@ -27,7 +28,7 @@ export function WorkoutCard({ workout, completedIds }: WorkoutCardProps): ReactE
         className="flex flex-col gap-4 rounded-lg focus-visible:ring-2 focus-visible:ring-primary"
       >
         <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold text-foreground">{workout.name}</h2>
+          <h2 className="text-lg font-semibold text-foreground">{formatWorkoutTitle(workout)}</h2>
           <p className="text-sm text-muted">{subtitle}</p>
         </div>
         <div className="flex items-center gap-3">
