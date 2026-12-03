@@ -10,6 +10,7 @@ import {
   type KeyboardEvent,
   type ReactElement,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { BodyPortal } from './body-portal';
 
@@ -31,6 +32,8 @@ type DialogProps = {
   children: ReactNode;
   footer?: ReactNode;
   icon?: LucideIcon | undefined;
+  // Elemento que recebe o foco ao abrir (ex.: o campo de busca); sem ele, o próprio painel.
+  initialFocusRef?: RefObject<HTMLElement | null> | undefined;
 };
 
 // Mantém o Tab preso dentro do diálogo e fecha com Esc.
@@ -73,6 +76,7 @@ export function Dialog({
   children,
   footer,
   icon: Icon,
+  initialFocusRef,
 }: DialogProps): ReactElement {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -81,11 +85,11 @@ export function Dialog({
   useEffect(() => {
     if (!open) return undefined;
     const previouslyFocused = document.activeElement;
-    panelRef.current?.focus();
+    (initialFocusRef?.current ?? panelRef.current)?.focus();
     return () => {
       if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
     };
-  }, [open]);
+  }, [open, initialFocusRef]);
 
   // Remover um elemento focado não dispara blur: a checagem após cada render cobre esse caso.
   useEffect(() => {

@@ -119,6 +119,20 @@ export async function createStaffUser(
     });
 }
 
+/** Define as unidades do instrutor (criar aula exige que ele atue na unidade dela). */
+export async function assignInstructorUnits(
+  app: INestApplication<App>,
+  adminToken: string,
+  instructorId: string,
+  unitIds: readonly string[],
+): Promise<void> {
+  await request(app.getHttpServer())
+    .put(`/users/${instructorId}/units`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ unitIds })
+    .expect(200);
+}
+
 export async function login(
   app: INestApplication<App>,
   { email, password }: Pick<Credentials, 'email' | 'password'>,
