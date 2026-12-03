@@ -4,6 +4,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { NO_INSTRUCTOR_TEXT } from '../lib/class-place';
 import type { ClassFormValues } from '../schemas/class-form-schema';
 import {
   CLASS_MAX_CAPACITY,
@@ -12,8 +13,6 @@ import {
   CLASS_MIN_DURATION_MINUTES,
 } from '../schemas/class-form-schema';
 import type { Instructor } from '../schemas/instructor-schema';
-
-const NO_INSTRUCTOR_LABEL = 'Sem instrutor';
 
 type ClassFormFieldsProps = {
   form: UseFormReturn<ClassFormValues>;
@@ -49,7 +48,7 @@ export function ClassFormFields({
       <Field label="Instrutor" error={errors.instructorId?.message}>
         {(controlProps) => (
           <Select {...controlProps} {...register('instructorId')} disabled={isDisabled}>
-            <option value="">{NO_INSTRUCTOR_LABEL}</option>
+            <option value="">{NO_INSTRUCTOR_TEXT}</option>
             {instructors.map((instructor) => (
               <option key={instructor.id} value={instructor.id}>
                 {instructor.name}

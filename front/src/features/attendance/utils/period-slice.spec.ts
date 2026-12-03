@@ -40,7 +40,7 @@ function lesson(startsAt: string): AttendedClass {
   return {
     id: startsAt,
     attended: true,
-    class: { id: 'c', name: 'Yoga', startsAt, instructor: null },
+    class: { id: 'c', name: 'Yoga', startsAt, instructor: null, room: null },
   };
 }
 

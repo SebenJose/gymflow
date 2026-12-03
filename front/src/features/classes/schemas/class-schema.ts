@@ -5,11 +5,19 @@ const personSchema = z.object({
   name: z.string(),
 });
 
+// Resumo da unidade na aula (UnitSummary da API); separado de personSchema de propósito.
+const unitSummarySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+});
+
 export const gymClassSchema = z.object({
   id: z.string(),
   name: z.string(),
   description: z.string().nullable(),
   instructor: personSchema.nullable(),
+  unit: unitSummarySchema,
+  room: z.string().nullable(),
   startsAt: z.iso.datetime(),
   endsAt: z.iso.datetime(),
   durationMinutes: z.number().int(),

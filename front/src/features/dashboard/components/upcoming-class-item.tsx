@@ -1,11 +1,9 @@
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactElement } from 'react';
-import { toLocalDayKey, type Booking } from '@/features/classes';
+import { formatClassPlace, toLocalDayKey, type Booking } from '@/features/classes';
 import { cn } from '@/lib/cn';
 import { formatTime, formatWeekdayShort } from '@/lib/format';
-
-const NO_INSTRUCTOR_TEXT = 'Sem instrutor definido';
 
 type UpcomingClassItemProps = {
   booking: Booking;
@@ -13,7 +11,7 @@ type UpcomingClassItemProps = {
 };
 
 export function UpcomingClassItem({ booking, today }: UpcomingClassItemProps): ReactElement {
-  const { startsAt, name, instructor } = booking.class;
+  const { startsAt, name } = booking.class;
   const isToday = toLocalDayKey(startsAt) === today;
 
   return (
@@ -42,9 +40,7 @@ export function UpcomingClassItem({ booking, today }: UpcomingClassItemProps): R
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-sm font-semibold text-foreground">{name}</span>
-          <span className="truncate text-sm text-muted">
-            {instructor?.name ?? NO_INSTRUCTOR_TEXT}
-          </span>
+          <span className="truncate text-[13px] text-muted">{formatClassPlace(booking.class)}</span>
         </div>
         <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted" />
       </Link>
