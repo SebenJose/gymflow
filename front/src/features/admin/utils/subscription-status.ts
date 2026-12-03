@@ -1,20 +1,7 @@
-import type { AdminInvoice, SubscriptionStatus } from '../schemas/subscription-schema';
-
-export type InvoiceView = {
-  label: string;
-  isOverdue: boolean;
-};
+import type { SubscriptionStatus } from '../schemas/subscription-schema';
 
 export const STATUS_CHANGED_TITLE: Record<SubscriptionStatus, string> = {
   active: 'Matrícula reativada',
   suspended: 'Matrícula suspensa',
   cancelled: 'Matrícula cancelada',
 };
-
-// Vencimento é um dia (AAAA-MM-DD), então a comparação de texto é a de datas. Vencer hoje ainda não é atraso.
-export function getInvoiceView(invoice: AdminInvoice, today: string): InvoiceView {
-  if (invoice.status === 'paid') return { label: 'Paga', isOverdue: false };
-  if (invoice.status === 'cancelled') return { label: 'Cancelada', isOverdue: false };
-  if (invoice.dueDate < today) return { label: 'Inadimplente', isOverdue: true };
-  return { label: 'Pendente', isOverdue: false };
-}

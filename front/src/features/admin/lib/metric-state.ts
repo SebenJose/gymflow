@@ -1,6 +1,11 @@
 import type { UseAsyncResult } from '@/lib/use-async';
+import type { Trend } from '../utils/overview-view';
 
-export type MetricReady = { value: string; detail?: string | undefined };
+export type MetricReady = {
+  value: string;
+  // Tendência colorida (+38 este mês) ou texto neutro (média dos últimos 7 dias).
+  trend?: Trend | undefined;
+};
 
 export type MetricState =
   { status: 'loading' } | { status: 'error' } | ({ status: 'ready' } & MetricReady);

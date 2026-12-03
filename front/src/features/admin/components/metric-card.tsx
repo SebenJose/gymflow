@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { MetricState } from '../lib/metric-state';
+import { MetricTrend } from './metric-trend';
 
 type MetricCardProps = {
   label: string;
@@ -33,7 +34,7 @@ export function MetricCard({ label, icon: Icon, state, onRetry }: MetricCardProp
           <span className="text-[28px] font-semibold tracking-[-0.8px] text-foreground tabular-nums">
             {state.value}
           </span>
-          {state.detail ? <span className="text-sm text-muted">{state.detail}</span> : null}
+          {state.trend === undefined ? null : <MetricTrend trend={state.trend} />}
         </div>
       ) : null}
     </Card>
