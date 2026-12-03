@@ -7,7 +7,7 @@ import { LinkButton } from '@/components/ui/link-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Completion, Session, Workout } from '@/features/workouts';
 import type { UseAsyncResult } from '@/lib/use-async';
-import { pickTodayWorkout } from '../utils/today-workout';
+import type { TodayWorkout } from '../utils/today-workout';
 import { TodayWorkoutSummary } from './today-workout-summary';
 
 type TodayWorkoutCardProps = {
@@ -16,6 +16,7 @@ type TodayWorkoutCardProps = {
   monthCompletions: UseAsyncResult<Completion[]>;
   // Opcional para o card: se falhar, ele aparece sem o selo "Em andamento".
   openSession: UseAsyncResult<Session | null>;
+  summary: TodayWorkout | undefined;
 };
 
 // Depende de duas fontes: só mostra progresso quando as conclusões de hoje chegaram.
@@ -24,6 +25,7 @@ export function TodayWorkoutCard({
   workouts,
   monthCompletions,
   openSession,
+  summary,
 }: TodayWorkoutCardProps): ReactElement {
   const error = workouts.error ?? monthCompletions.error;
 
@@ -52,12 +54,6 @@ export function TodayWorkoutCard({
       </Card>
     );
   }
-
-  const todayCompletions = (monthCompletions.data ?? []).filter(
-    (completion) => completion.completedOn === today,
-  );
-  const openWorkoutId = openSession.data?.workoutId ?? null;
-  const summary = pickTodayWorkout(workouts.data ?? [], todayCompletions, openWorkoutId);
 
   if (summary === undefined) {
     return (

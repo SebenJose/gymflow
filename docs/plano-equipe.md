@@ -41,8 +41,8 @@ Ordem sugerida dentro de cada trilha: tarefas que não esperam API nova primeiro
 
 | #   | Tarefa                                                                                                                                                                                                                                    | Tipo  | Depende de      | Branch                        | Status       |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | --------------- | ----------------------------- | ------------ |
-| C1  | **F0-T3 · breadcrumbs**: níveis aninhados ("Meus treinos › Treino A"), rótulos do protótipo e subtítulo do menu lateral ("Aluna · Performance")                                                                                           | front | —               | `feat/front-breadcrumbs`      | [x] PR de C1 |
-| C2  | **3. Início** (`aluno-inicio.png`): botões "Agendar aula" e "Começar treino" no cabeçalho, selo "Em andamento", painel "Próximo exercício", calendário sem números, links-texto, "treinou N vezes esta semana", progresso da meta (P1)    | front | P1 ✓            | `feat/front-inicio-prototipo` | [ ]          |
+| C1  | **F0-T3 · breadcrumbs**: níveis aninhados ("Meus treinos › Treino A"), rótulos do protótipo e subtítulo do menu lateral ("Aluna · Performance")                                                                                           | front | —               | `feat/front-breadcrumbs`      | [x] #113     |
+| C2  | **3. Início** (`aluno-inicio.png`): botões "Agendar aula" e "Começar treino" no cabeçalho, selo "Em andamento", painel "Próximo exercício", calendário sem números, links-texto, "treinou N vezes esta semana", progresso da meta (P1)    | front | P1 ✓            | `feat/front-inicio-prototipo` | [x] PR de C2 |
 | C3  | **5. Meus treinos** (`meus-treinos.png`): faixa "Rafael é seu instrutor", letra A/B/C no cartão, selo Em andamento/Concluído/Não iniciado, "último: Hoje", etiquetas com os exercícios                                                    | front | —               | `feat/front-meus-treinos`     | [ ]          |
 | C4  | **6. Executar treino e 6m** (`executar-treino.png`, `treino-mobile.png`): lista num cartão com progresso e selos "Feito/Agora", painel com Séries/Reps/Carga e séries para marcar, cronômetro de descanso, toast, breadcrumb              | front | —               | `feat/front-executar-treino`  | [ ]          |
 | C5  | **8. Histórico** (`historico.png`): 4 KPIs grandes com tendência e sequência, gráfico mais alto com a meta e o mês atual em destaque                                                                                                      | front | P1 ✓            | `feat/front-historico`        | [ ]          |
@@ -56,6 +56,9 @@ Ordem sugerida dentro de cada trilha: tarefas que não esperam API nova primeiro
 - **C1:** página interna define os níveis da trilha com `useBreadcrumbTrail` (`front/src/components/layout/use-breadcrumb-trail.ts`); a topbar e o título do cabeçalho mobile leem dali. Feito em Treino (aluno), Fichas do aluno, Nova ficha e Editor de ficha.
 - **C1, desvio intencional:** o protótipo escreve "Aluna" e "Administradora"; o app não guarda gênero, então o menu lateral usa "Aluno · <plano>" e "Administrador".
 - **Para C4:** na tela do treino, o link "← Meus treinos" acima do título repete o breadcrumb; o protótipo não tem esse link. Tirar ao refazer a tela.
+- **C2, desvios intencionais:** o protótipo mostra "~55 min" de duração estimada, mas a ficha não tem esse dado, então a linha mostra só exercícios e instrutor. A faixa do plano mantém a data com o ano ("27/12/2026"), que o protótipo abrevia para "05/12".
+- **C2:** "treinou N vezes esta semana" conta dias com exercício concluído, da segunda até hoje; presença em aula coletiva não entra. A semana pode começar no mês anterior, então o Início carrega as conclusões desde a segunda, e o calendário do mês filtra só o mês.
+- **C2:** a "Sala 2" das próximas aulas depende da P5 e fica para a A4 (Bruno).
 
 ## Trilha A — Bruno (aulas, unidades e instrutor)
 
@@ -114,6 +117,7 @@ Cada tarefa que tem API e front vira duas PRs, uma para cada. A PR da API traz o
 | Data       | De   | Para            | Achado                                                                                                                                                                                      |
 | ---------- | ---- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-12-03 | José | Bruno, Fernando | Página nova com nível abaixo do menu (ex.: detalhe de aula ou de matrícula) usa `useBreadcrumbTrail([...])` para aparecer na trilha e no título mobile, como em `workout-edit-content.tsx`. |
+| 2026-12-03 | José | Bruno, Fernando | Banco local criado antes da #108 e da #110 não tem meta mensal, dados pessoais nem unidades no seed. Para ver esses dados nas telas, recriem o banco e rodem o seed.                        |
 
 ## Verificação final (quando tudo tiver entrado)
 
