@@ -12,6 +12,8 @@ export const profileSchema = z.object({
   birthDate: z.string().nullable(),
   cpf: z.string().nullable(),
   createdAt: z.iso.datetime(),
+  // Treinos por mês definidos pela equipe (P1); null = sem meta.
+  monthlyWorkoutGoal: z.number().int().nullable(),
 });
 
 export type Profile = z.infer<typeof profileSchema>;

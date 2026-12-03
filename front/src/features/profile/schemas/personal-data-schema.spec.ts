@@ -16,6 +16,7 @@ const PROFILE: Profile = {
   birthDate: '1995-03-14',
   cpf: null,
   createdAt: '2026-01-10T12:00:00.000Z',
+  monthlyWorkoutGoal: null,
 };
 // CPF fictício com dígitos verificadores válidos.
 const VALID_CPF = '529.982.247-25';

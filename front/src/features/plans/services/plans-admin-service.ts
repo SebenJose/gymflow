@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { api } from '@/lib/api-client';
-import { planSchema, type Plan, type PlanStatus } from '../schemas/plan-schema';
+import {
+  planSchema,
+  planSubscribersSchema,
+  type Plan,
+  type PlanStatus,
+  type PlanSubscribers,
+} from '../schemas/plan-schema';
 
 const PLANS_PATH = '/plans';
 
@@ -18,6 +24,10 @@ export type PlanPayload = {
 // Admin: inclui os planos em rascunho e inativos.
 export function listAllPlans(): Promise<Plan[]> {
   return api.get(PLANS_PATH, z.array(planSchema), { includeUnavailable: true });
+}
+
+export function listSubscriberCounts(): Promise<PlanSubscribers[]> {
+  return api.get(`${PLANS_PATH}/subscriber-counts`, z.array(planSubscribersSchema));
 }
 
 export function createPlan(payload: PlanPayload): Promise<Plan> {

@@ -6,6 +6,7 @@ const MONDAY_FIRST_SHIFT = 6;
 const PAD_LENGTH = 2;
 // Tamanho de "AAAA-MM", o prefixo de ano e mês de uma data AAAA-MM-DD.
 const YEAR_MONTH_LENGTH = 7;
+const ISO_DATE_LENGTH = 10;
 const MONTH_NAME_FORMAT = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' });
 
 export type MonthCell = {
@@ -29,6 +30,19 @@ function pad(value: number): string {
 /** Primeiro dia do mês de uma data AAAA-MM-DD. */
 export function monthStart(isoDate: string): string {
   return `${isoDate.slice(0, YEAR_MONTH_LENGTH)}-01`;
+}
+
+/** Segunda-feira da semana de uma data AAAA-MM-DD (a semana da academia começa na segunda). */
+export function weekStart(isoDate: string): string {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  const daysSinceMonday = (date.getUTCDay() + MONDAY_FIRST_SHIFT) % DAYS_PER_WEEK;
+  date.setUTCDate(date.getUTCDate() - daysSinceMonday);
+  return date.toISOString().slice(0, ISO_DATE_LENGTH);
+}
+
+/** Quantos dias do conjunto caem entre `from` e `to`, inclusive. */
+export function countDaysBetween(days: ReadonlySet<string>, from: string, to: string): number {
+  return [...days].filter((day) => day >= from && day <= to).length;
 }
 
 /** Dias distintos com conclusão. Uma data é um dia inteiro, então basta o conjunto de strings. */

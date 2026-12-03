@@ -2,6 +2,7 @@ import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactElement } from 'react';
 import { toLocalDayKey, type Booking } from '@/features/classes';
+import { cn } from '@/lib/cn';
 import { formatTime, formatWeekdayShort } from '@/lib/format';
 
 const NO_INSTRUCTOR_TEXT = 'Sem instrutor definido';
@@ -21,11 +22,21 @@ export function UpcomingClassItem({ booking, today }: UpcomingClassItemProps): R
         href="/aulas"
         className="flex min-w-0 items-center gap-4 rounded-xl p-2 transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-primary"
       >
-        <div className="flex w-16 shrink-0 flex-col items-center rounded-xl bg-background py-2">
-          <span className="text-[11px] font-semibold text-muted uppercase">
+        <div
+          className={cn(
+            'flex w-14 shrink-0 flex-col items-center rounded-lg py-1.5',
+            isToday ? 'bg-primary text-primary-foreground' : 'bg-background text-foreground',
+          )}
+        >
+          <span
+            className={cn(
+              'text-[11px] font-semibold uppercase',
+              isToday ? 'text-primary-foreground' : 'text-muted',
+            )}
+          >
             {isToday ? 'Hoje' : formatWeekdayShort(startsAt)}
           </span>
-          <time dateTime={startsAt} className="text-sm font-semibold text-foreground tabular-nums">
+          <time dateTime={startsAt} className="text-base font-semibold tabular-nums">
             {formatTime(startsAt)}
           </time>
         </div>

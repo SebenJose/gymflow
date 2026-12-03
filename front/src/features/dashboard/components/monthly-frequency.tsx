@@ -1,20 +1,27 @@
+import { ArrowRight } from 'lucide-react';
+import Link from 'next/link';
 import type { ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
-import { LinkButton } from '@/components/ui/link-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Completion } from '@/features/workouts';
 import type { UseAsyncResult } from '@/lib/use-async';
-import { buildMonthGrid, getTrainedDays } from '../utils/month-grid';
+import { buildMonthGrid, getTrainedDays, monthStart } from '../utils/month-grid';
 import { MonthCalendar } from './month-calendar';
 
 type MonthlyFrequencyProps = {
   today: string | null;
   completions: UseAsyncResult<Completion[]>;
+  // null: sem meta definida pela equipe; undefined: perfil ainda não chegou ou falhou.
+  monthlyGoal: number | null | undefined;
 };
 
-// Sem meta: o bloco só conta os dias treinados e marca cada um no calendário.
-export function MonthlyFrequency({ today, completions }: MonthlyFrequencyProps): ReactElement {
+// Conta os dias treinados no mês ("12 treinos · meta 16") e marca cada um no calendário.
+export function MonthlyFrequency({
+  today,
+  completions,
+  monthlyGoal,
+}: MonthlyFrequencyProps): ReactElement {
   if (completions.error !== undefined) {
     return (
       <Card>
@@ -38,9 +45,14 @@ export function MonthlyFrequency({ today, completions }: MonthlyFrequencyProps):
     );
   }
 
-  const trainedDays = getTrainedDays(completions.data ?? []);
+  // As conclusões podem começar na semana anterior ao mês: o bloco conta só o mês.
+  const from = monthStart(today);
+  const trainedDays = getTrainedDays(
+    (completions.data ?? []).filter((completion) => completion.completedOn >= from),
+  );
   const grid = buildMonthGrid(today, trainedDays);
-  const countLabel = `${trainedDays.size} ${trainedDays.size === 1 ? 'dia treinado' : 'dias treinados'}`;
+  const count = `${trainedDays.size} ${trainedDays.size === 1 ? 'treino' : 'treinos'}`;
+  const countLabel = typeof monthlyGoal === 'number' ? `${count} · meta ${monthlyGoal}` : count;
 
   return (
     <Card className="flex flex-col gap-5">
@@ -49,9 +61,13 @@ export function MonthlyFrequency({ today, completions }: MonthlyFrequencyProps):
           <h2 className="text-lg font-semibold text-foreground">{`Frequência em ${grid.monthName}`}</h2>
           <p className="text-sm text-muted">{countLabel}</p>
         </div>
-        <LinkButton href="/historico" variant="secondary">
+        <Link
+          href="/historico"
+          className="flex items-center gap-1 text-sm font-semibold text-primary transition-colors hover:text-primary/80"
+        >
           Ver histórico
-        </LinkButton>
+          <ArrowRight aria-hidden="true" className="size-4" />
+        </Link>
       </div>
       <MonthCalendar grid={grid} />
       <div className="flex items-center gap-4 text-xs text-muted">
@@ -60,7 +76,7 @@ export function MonthlyFrequency({ today, completions }: MonthlyFrequencyProps):
           Treinou
         </span>
         <span className="flex items-center gap-1.5">
-          <span aria-hidden="true" className="size-2.5 rounded-sm bg-surface-2" />
+          <span aria-hidden="true" className="size-2.5 rounded-sm bg-background" />
           Não treinou
         </span>
       </div>

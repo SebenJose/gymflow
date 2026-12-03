@@ -21,7 +21,8 @@ const UPDATED_TITLE = 'Plano atualizado';
 export type UsePlanFormResult = {
   form: UseFormReturn<PlanFormValues>;
   isOpen: boolean;
-  isEditing: boolean;
+  // Plano em edição; undefined quando o painel cria um plano novo.
+  editingPlan: Plan | undefined;
   isSaving: boolean;
   saveError: string | undefined;
   openCreate: () => void;
@@ -37,7 +38,6 @@ export function usePlanForm(onSaved: (plan: Plan) => void): UsePlanFormResult {
     defaultValues: PLAN_FORM_DEFAULT_VALUES,
   });
   const [isOpen, setIsOpen] = useState(false);
-  // Plano em edição; undefined quando o diálogo está criando um novo.
   const [editingPlan, setEditingPlan] = useState<Plan | undefined>(undefined);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | undefined>(undefined);
@@ -58,7 +58,7 @@ export function usePlanForm(onSaved: (plan: Plan) => void): UsePlanFormResult {
     setIsOpen(true);
   };
 
-  // Durante o envio o diálogo não fecha: a resposta chegaria em um formulário já descartado.
+  // Durante o envio o painel não fecha: a resposta chegaria em um formulário já descartado.
   const close = (): void => {
     if (isInFlight.current) return;
     setIsOpen(false);
@@ -81,7 +81,7 @@ export function usePlanForm(onSaved: (plan: Plan) => void): UsePlanFormResult {
       }
       setIsOpen(false);
     } catch (cause: unknown) {
-      // O diálogo continua aberto e mostra o erro no alerta, então não há toast (evita duplicar a mensagem).
+      // O painel continua aberto e mostra o erro no alerta, então não há toast (evita duplicar a mensagem).
       setSaveError(toErrorMessage(cause, SAVE_FALLBACK_MESSAGE));
     } finally {
       setIsSaving(false);
@@ -102,7 +102,7 @@ export function usePlanForm(onSaved: (plan: Plan) => void): UsePlanFormResult {
   return {
     form,
     isOpen,
-    isEditing: editingPlan !== undefined,
+    editingPlan,
     isSaving,
     saveError,
     openCreate,

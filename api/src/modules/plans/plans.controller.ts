@@ -17,6 +17,7 @@ import type { AuthUser } from '../../common/types/auth-user.type.js';
 import { UserRole } from '../../common/types/user-role.js';
 import { CreatePlanDto } from './dto/create-plan.dto.js';
 import { PlanResponseDto } from './dto/plan-response.dto.js';
+import { PlanSubscribersResponseDto } from './dto/plan-subscribers-response.dto.js';
 import { QueryPlansDto } from './dto/query-plans.dto.js';
 import { UpdatePlanDto } from './dto/update-plan.dto.js';
 import { PlansService } from './plans.service.js';
@@ -34,6 +35,14 @@ export class PlansController {
   ): Promise<PlanResponseDto[]> {
     const plans = await this.plansService.findAll(user, query.includeUnavailable ?? false);
     return plans.map((plan) => new PlanResponseDto(plan));
+  }
+
+  // Declarada antes de `:id` para "subscriber-counts" não ser lido como identificador.
+  @Get('subscriber-counts')
+  @Roles([UserRole.Admin])
+  async countSubscribers(): Promise<PlanSubscribersResponseDto[]> {
+    const counts = await this.plansService.countActiveSubscribers();
+    return counts.map((count) => new PlanSubscribersResponseDto(count));
   }
 
   @Get(':id')
