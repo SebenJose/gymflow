@@ -1,18 +1,11 @@
 'use client';
 
-import { CalendarDays, CircleAlert } from 'lucide-react';
+import { CalendarDays, CircleAlert, Info } from 'lucide-react';
 import { useId, type ReactElement, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import type { UseClassFormResult } from '../hooks/use-class-form';
-import type { Instructor } from '../schemas/instructor-schema';
-import type { UnitOption } from '../schemas/unit-schema';
-import { ClassFormFields } from './class-form-fields';
-
-export type ClassFormOptions = {
-  instructors: readonly Instructor[];
-  units: readonly UnitOption[];
-};
+import { ClassFormFields, type ClassFormOptions } from './class-form-fields';
 
 type ClassFormDialogProps = {
   form: UseClassFormResult;
@@ -29,7 +22,7 @@ export function ClassFormDialog({ form, options, actions }: ClassFormDialogProps
     <Dialog
       open={form.isOpen}
       onClose={form.close}
-      title={form.isEditing ? 'Editar aula' : 'Nova aula'}
+      title={form.isReadOnly ? 'Aula' : form.isEditing ? 'Editar aula' : 'Nova aula'}
       icon={CalendarDays}
       footer={
         <>
@@ -39,21 +32,34 @@ export function ClassFormDialog({ form, options, actions }: ClassFormDialogProps
             disabled={form.isSaving}
             onClick={form.close}
           >
-            Cancelar
+            {form.isReadOnly ? 'Fechar' : 'Cancelar'}
           </Button>
-          <Button type="submit" form={formId} className="flex-1" isLoading={form.isSaving}>
-            Salvar aula
-          </Button>
+          {form.isReadOnly ? null : (
+            <Button
+              type="submit"
+              form={formId}
+              className="flex-1"
+              isLoading={form.isSaving}
+              disabled={options.isCheckingInstructor}
+            >
+              Salvar aula
+            </Button>
+          )}
         </>
       }
     >
       <form id={formId} noValidate onSubmit={form.submit} className="flex flex-col gap-5">
         {actions}
+        {form.isReadOnly ? (
+          <p className="flex items-center gap-1.5 text-[13px] text-muted">
+            <Info aria-hidden="true" className="size-3.5 shrink-0" />
+            Esta aula já começou: dá para ver os inscritos ou excluí-la, mas não editar.
+          </p>
+        ) : null}
         <ClassFormFields
           form={form.form}
-          instructors={options.instructors}
-          units={options.units}
-          isDisabled={form.isSaving}
+          options={options}
+          isDisabled={form.isSaving || form.isReadOnly}
         />
         {form.saveError ? (
           <p role="alert" className="flex items-center gap-1.5 text-[13px] text-danger">

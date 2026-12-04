@@ -49,7 +49,8 @@ export function toClassChanges(
   return keepsAssignment ? rest : { ...rest, unitId, instructorId: instructorId ?? null };
 }
 
-// Na edição, o instrutor atual pode não estar na lista (ex.: 403 para instrutor): ele entra como opção para não sumir do select.
+// Garante `current` entre as opções: o instrutor original da aula, mesmo sem vínculo com a
+// unidade, ou o escolhido enquanto a lista da unidade nova carrega.
 export function instructorOptionsFor(
   instructors: readonly Instructor[],
   current: GymClass['instructor'],

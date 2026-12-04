@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { getAcademyToday } from '@/lib/academy-time';
 import type { ApiError } from '@/lib/api-error';
 import { useAsync } from '@/lib/use-async';
 import { buildWeekGrid, nextClassToday, type WeekGrid } from '../lib/week-grid';
@@ -40,7 +39,8 @@ async function loadWeek(query: WeekQuery): Promise<WeekData> {
 // handler do setState, e os dados só valem se forem da semana e da unidade atuais.
 export function useStaffWeek(): UseStaffWeekResult {
   const [query, setQuery] = useState<WeekQuery>(() => ({
-    weekStart: startOfWeek(getAcademyToday()),
+    // Mesmo fuso de `today` e das colunas da grade (o do navegador).
+    weekStart: startOfWeek(toLocalDayKey(new Date().toISOString())),
     unitId: ALL_UNITS,
   }));
   const { data, error, reload } = useAsync(() => loadWeek(query));

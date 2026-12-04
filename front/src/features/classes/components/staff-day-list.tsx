@@ -26,7 +26,14 @@ export function StaffDayList({
           </h2>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {classes.map((gymClass) => (
-              <div key={gymClass.id} className="rounded-xl border border-border">
+              // Na lista o cartão comum ganha a borda da grade; o destacado já tem a dele.
+              <div
+                key={gymClass.id}
+                className={cn(
+                  'rounded-xl border',
+                  gymClass.id === highlightedClassId ? 'border-transparent' : 'border-border',
+                )}
+              >
                 <StaffClassCard
                   gymClass={gymClass}
                   isHighlighted={gymClass.id === highlightedClassId}

@@ -12,14 +12,20 @@ export function StudentWorkoutsSkeleton(): ReactElement {
         <Skeleton className="h-4 w-1/3" />
       </div>
       <Skeleton className="h-24 w-full rounded-2xl" />
-      <div className="flex flex-col gap-3">
+      <div className="rounded-2xl border border-border bg-surface">
+        <div className="px-4 py-4 sm:px-6">
+          <Skeleton className="h-5 w-32" />
+        </div>
         {Array.from({ length: SKELETON_ITEMS }, (_, index) => (
           <div
             key={index}
-            className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 sm:p-5"
+            className="flex items-center gap-4 border-t border-border px-4 py-4 sm:px-6"
           >
-            <Skeleton className="h-5 w-1/2" />
-            <Skeleton className="h-4 w-1/3" />
+            <Skeleton className="size-11 shrink-0 rounded-xl" />
+            <div className="flex flex-1 flex-col gap-2">
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="h-3 w-1/3" />
+            </div>
           </div>
         ))}
       </div>

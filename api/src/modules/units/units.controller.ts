@@ -9,10 +9,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import {
-  CurrentUser,
-  OptionalCurrentUser,
-} from '../../common/decorators/current-user.decorator.js';
+import { OptionalCurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { IdParam } from '../../common/decorators/id-param.decorator.js';
 import { OptionalAuth } from '../../common/decorators/optional-auth.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
@@ -56,11 +53,8 @@ export class UnitsController {
   /** Quem pode dar aula na unidade (formulário de aula da equipe). */
   @Get(':id/instructors')
   @Roles([UserRole.Admin, UserRole.Instructor])
-  async findInstructors(
-    @CurrentUser() viewer: AuthUser,
-    @IdParam() id: string,
-  ): Promise<UnitInstructorResponseDto[]> {
-    const instructors = await this.instructorUnitsService.findInstructors(viewer, id);
+  async findInstructors(@IdParam() id: string): Promise<UnitInstructorResponseDto[]> {
+    const instructors = await this.instructorUnitsService.findInstructors(id);
     return instructors.map((instructor) => new UnitInstructorResponseDto(instructor));
   }
 
