@@ -15,22 +15,26 @@ import type { UnitOption } from '../schemas/unit-schema';
 import { ClassInstructorField } from './class-instructor-field';
 import { ClassPlaceFields } from './class-place-fields';
 
-type ClassFormFieldsProps = {
-  form: UseFormReturn<ClassFormValues>;
+export type ClassFormOptions = {
   instructors: readonly Instructor[];
+  // Definido quando a lista de instrutores da unidade falhou.
   onRetryInstructors: (() => void) | undefined;
   emptyInstructorLabel: string;
+  // O "Salvar" espera a lista de instrutores da unidade escolhida.
+  isCheckingInstructor: boolean;
   units: readonly UnitOption[];
+};
+
+type ClassFormFieldsProps = {
+  form: UseFormReturn<ClassFormValues>;
+  options: ClassFormOptions;
   isDisabled: boolean;
 };
 
 // Campos da aula. Ligados ao RHF por register; a validação mora no schema Zod.
 export function ClassFormFields({
   form,
-  instructors,
-  onRetryInstructors,
-  emptyInstructorLabel,
-  units,
+  options: { instructors, onRetryInstructors, emptyInstructorLabel, units },
   isDisabled,
 }: ClassFormFieldsProps): ReactElement {
   const {

@@ -9,6 +9,8 @@ export type UnitInstructorsResult = {
   instructors: readonly Instructor[] | undefined;
   hasFailed: boolean;
   retry: () => void;
+  // Instrutor já visto em alguma unidade desta abertura do diálogo.
+  findKnown: (instructorId: string) => Instructor | undefined;
 };
 
 /**
@@ -51,5 +53,7 @@ export function useUnitInstructors(unitId: string, isDialogOpen: boolean): UnitI
     instructors: byUnit.get(unitId),
     hasFailed,
     retry: () => setFailedUnitId(undefined),
+    findKnown: (instructorId) =>
+      [...byUnit.values()].flat().find((instructor) => instructor.id === instructorId),
   };
 }

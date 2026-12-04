@@ -25,7 +25,6 @@ export function StaffClassCard({
     <button
       type="button"
       onClick={() => onSelect(gymClass)}
-      aria-label={`Abrir aula ${gymClass.name}${timeLabel ? ` às ${timeLabel}` : ''}`}
       className={cn(
         'flex min-h-28 w-full cursor-pointer flex-col justify-between gap-3 rounded-xl border p-3 text-left transition-colors',
         isHighlighted

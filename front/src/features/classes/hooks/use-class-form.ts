@@ -18,6 +18,7 @@ import { createClass, updateClass } from '../services/classes-staff-service';
 const SAVE_FALLBACK_MESSAGE = 'Não foi possível salvar a aula. Tente novamente.';
 const CREATED_TITLE = 'Aula criada';
 const UPDATED_TITLE = 'Aula atualizada';
+const STARTED_MESSAGE = 'Esta aula começou enquanto você editava e não pode mais ser alterada.';
 const SAVE_ERROR_TITLE = 'Não foi possível salvar a aula';
 
 export type UseClassFormResult = {
@@ -37,6 +38,10 @@ export type UseClassFormResult = {
   submit: (event?: BaseSyntheticEvent) => Promise<void>;
 };
 
+function hasStarted(gymClass: GymClass): boolean {
+  return Date.parse(gymClass.startsAt) <= Date.now();
+}
+
 // `onSaved` recarrega a lista depois de cada criação ou edição salva.
 export function useClassForm(onSaved: () => void): UseClassFormResult {
   const form = useForm<ClassFormValues>({
@@ -52,21 +57,17 @@ export function useClassForm(onSaved: () => void): UseClassFormResult {
   // Trava síncrona: um segundo envio antes do render não cria/edita duas vezes e não permite fechar.
   const isInFlight = useRef(false);
 
-  const openCreate = (defaults: Partial<ClassFormValues> = {}): void => {
-    form.reset({ ...CLASS_FORM_DEFAULT_VALUES, ...defaults });
-    setEditingClass(undefined);
-    setIsReadOnly(false);
-    setSaveError(undefined);
-    setIsOpen(true);
-  };
-
-  const openEdit = (gymClass: GymClass): void => {
-    form.reset(classToFormValues(gymClass));
+  // Aula que já começou abre só para leitura: a API só aceita horário futuro.
+  const open = (values: ClassFormValues, gymClass?: GymClass): void => {
+    form.reset(values);
     setEditingClass(gymClass);
-    setIsReadOnly(Date.parse(gymClass.startsAt) <= Date.now());
+    setIsReadOnly(gymClass !== undefined && hasStarted(gymClass));
     setSaveError(undefined);
     setIsOpen(true);
   };
+  const openCreate = (defaults: Partial<ClassFormValues> = {}): void =>
+    open({ ...CLASS_FORM_DEFAULT_VALUES, ...defaults });
+  const openEdit = (gymClass: GymClass): void => open(classToFormValues(gymClass), gymClass);
 
   // Durante o envio o diálogo não fecha: a resposta chegaria em um formulário já descartado.
   const close = (): void => {
@@ -102,6 +103,12 @@ export function useClassForm(onSaved: () => void): UseClassFormResult {
   const submit = (event?: BaseSyntheticEvent): Promise<void> => {
     event?.preventDefault();
     if (isInFlight.current || isReadOnly) return Promise.resolve();
+    // A aula pode ter começado com o diálogo aberto.
+    if (editingClass !== undefined && hasStarted(editingClass)) {
+      setIsReadOnly(true);
+      setSaveError(STARTED_MESSAGE);
+      return Promise.resolve();
+    }
     isInFlight.current = true;
     return form
       .handleSubmit(save)()

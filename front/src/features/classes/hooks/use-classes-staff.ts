@@ -21,7 +21,8 @@ export type UseClassesStaffResult = {
   // Definido quando a lista da unidade falhou: tenta de novo.
   retryInstructors: (() => void) | undefined;
   // A lista da unidade nova ainda não chegou e o instrutor escolhido pode não atuar nela: o
-  // "Salvar" espera, em vez de mandar à API uma combinação que ela recusaria.
+  // "Salvar" espera, em vez de mandar à API uma combinação que ela recusaria. Se a lista falhou,
+  // não trava: a API confere e o erro aparece no diálogo.
   isCheckingInstructor: boolean;
   // Admin escolhe entre todas as unidades ativas; o instrutor, entre as unidades em que atua.
   units: readonly UnitOption[];
@@ -84,9 +85,20 @@ function useFormInstructors({ form, editingClass, isOpen }: UseClassFormResult):
     control: form.control,
     name: ['unitId', 'instructorId'],
   });
-  const { instructors: unitInstructors, hasFailed, retry } = useUnitInstructors(unitId, isOpen);
+  const {
+    instructors: unitInstructors,
+    hasFailed,
+    retry,
+    findKnown,
+  } = useUnitInstructors(unitId, isOpen);
   const original = editingClass?.unit.id === unitId ? (editingClass.instructor ?? null) : null;
-  const options = instructorOptionsFor(unitInstructors ?? [], original);
+  // Enquanto a lista da unidade nova carrega, o escolhido continua como opção: sem ela, o select
+  // mostraria "Sem instrutor" e não voltaria sozinho quando a lista chegasse.
+  const pending = unitInstructors === undefined ? (findKnown(instructorId) ?? null) : null;
+  const options = instructorOptionsFor(
+    instructorOptionsFor(unitInstructors ?? [], original),
+    pending,
+  );
 
   // Só limpa com a lista da unidade em mãos: trocar de unidade e voltar não pode tirar um
   // instrutor que atua nas duas.
@@ -101,6 +113,9 @@ function useFormInstructors({ form, editingClass, isOpen }: UseClassFormResult):
     instructors: options,
     retryInstructors: hasFailed ? retry : undefined,
     isCheckingInstructor:
-      unitInstructors === undefined && instructorId !== '' && instructorId !== original?.id,
+      !hasFailed &&
+      unitInstructors === undefined &&
+      instructorId !== '' &&
+      instructorId !== original?.id,
   };
 }

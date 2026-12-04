@@ -5,19 +5,9 @@ import { useId, type ReactElement, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import type { UseClassFormResult } from '../hooks/use-class-form';
-import type { Instructor } from '../schemas/instructor-schema';
-import type { UnitOption } from '../schemas/unit-schema';
-import { ClassFormFields } from './class-form-fields';
+import { ClassFormFields, type ClassFormOptions } from './class-form-fields';
 
-export type ClassFormOptions = {
-  instructors: readonly Instructor[];
-  // Definido quando a lista de instrutores da unidade falhou.
-  onRetryInstructors: (() => void) | undefined;
-  emptyInstructorLabel: string;
-  // O "Salvar" espera a lista de instrutores da unidade escolhida.
-  isCheckingInstructor: boolean;
-  units: readonly UnitOption[];
-};
+export type { ClassFormOptions };
 
 type ClassFormDialogProps = {
   form: UseClassFormResult;
@@ -70,10 +60,7 @@ export function ClassFormDialog({ form, options, actions }: ClassFormDialogProps
         ) : null}
         <ClassFormFields
           form={form.form}
-          instructors={options.instructors}
-          onRetryInstructors={options.onRetryInstructors}
-          emptyInstructorLabel={options.emptyInstructorLabel}
-          units={options.units}
+          options={options}
           isDisabled={form.isSaving || form.isReadOnly}
         />
         {form.saveError ? (
