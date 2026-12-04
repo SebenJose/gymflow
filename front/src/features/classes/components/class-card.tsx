@@ -10,11 +10,13 @@ type ClassCardProps = {
   booking: ClassCardBooking;
 };
 
+// Desktop: dados, vagas e ação numa linha. Celular (7m): dados e ação em cima, a barra de vagas
+// embaixo, por isso a barra vem por último na ordem visual só no celular.
 export function ClassCard({ gymClass, booking }: ClassCardProps): ReactElement {
   return (
     <article
       className={cn(
-        'flex flex-col gap-4 rounded-2xl border bg-surface p-4 md:flex-row md:items-center md:gap-6 md:px-5 md:py-4',
+        'flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border bg-surface p-4 md:flex-nowrap md:gap-6 md:px-5',
         booking.status === 'booked' ? 'border-primary' : 'border-border',
       )}
     >
