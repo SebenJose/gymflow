@@ -21,7 +21,7 @@ type AuthShellProps = {
  */
 export function AuthShell({ screen, children }: AuthShellProps): ReactElement {
   return (
-    <main className="relative isolate flex min-h-screen flex-col items-center justify-center gap-8 overflow-hidden bg-background px-4 pt-20 pb-12 md:flex-row md:justify-start md:px-[120px]">
+    <main className="relative isolate flex min-h-screen flex-col items-center justify-center gap-8 overflow-hidden bg-background px-4 pt-20 pb-12 md:flex-row md:justify-start md:px-[120px] md:py-12">
       <Image
         src={PHOTO_BY_SCREEN[screen]}
         alt=""
