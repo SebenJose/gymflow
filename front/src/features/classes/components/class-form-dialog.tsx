@@ -14,6 +14,8 @@ export type ClassFormOptions = {
   // Definido quando a lista de instrutores da unidade falhou.
   onRetryInstructors: (() => void) | undefined;
   emptyInstructorLabel: string;
+  // O "Salvar" espera a lista de instrutores da unidade escolhida.
+  isCheckingInstructor: boolean;
   units: readonly UnitOption[];
 };
 
@@ -45,7 +47,13 @@ export function ClassFormDialog({ form, options, actions }: ClassFormDialogProps
             {form.isReadOnly ? 'Fechar' : 'Cancelar'}
           </Button>
           {form.isReadOnly ? null : (
-            <Button type="submit" form={formId} className="flex-1" isLoading={form.isSaving}>
+            <Button
+              type="submit"
+              form={formId}
+              className="flex-1"
+              isLoading={form.isSaving}
+              disabled={options.isCheckingInstructor}
+            >
               Salvar aula
             </Button>
           )}

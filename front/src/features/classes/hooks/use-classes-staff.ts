@@ -20,6 +20,9 @@ export type UseClassesStaffResult = {
   instructors: readonly Instructor[];
   // Definido quando a lista da unidade falhou: tenta de novo.
   retryInstructors: (() => void) | undefined;
+  // A lista da unidade nova ainda não chegou e o instrutor escolhido pode não atuar nela: o
+  // "Salvar" espera, em vez de mandar à API uma combinação que ela recusaria.
+  isCheckingInstructor: boolean;
   // Admin escolhe entre todas as unidades ativas; o instrutor, entre as unidades em que atua.
   units: readonly UnitOption[];
   // Definido quando as unidades não carregaram: tenta de novo.
@@ -40,7 +43,7 @@ export function useClassesStaff(): UseClassesStaffResult {
   const week = useStaffWeek();
   const units = useAsync(isInstructor ? listMyUnits : listUnits);
   const form = useClassForm(week.reload);
-  const { instructors, retryInstructors } = useFormInstructors(form);
+  const { instructors, retryInstructors, isCheckingInstructor } = useFormInstructors(form);
   const deletion = useClassDeletion(week.reload);
   const [rosterTarget, setRosterTarget] = useState<GymClass | undefined>(undefined);
   const unitOptions = units.data ?? [];
@@ -56,6 +59,7 @@ export function useClassesStaff(): UseClassesStaffResult {
     week,
     instructors,
     retryInstructors,
+    isCheckingInstructor,
     units: unitOptions,
     reloadUnits: units.error === undefined ? undefined : units.reload,
     isInstructor,
@@ -68,23 +72,35 @@ export function useClassesStaff(): UseClassesStaffResult {
   };
 }
 
-type FormInstructors = Pick<UseClassesStaffResult, 'instructors' | 'retryInstructors'>;
+type FormInstructors = Pick<
+  UseClassesStaffResult,
+  'instructors' | 'retryInstructors' | 'isCheckingInstructor'
+>;
 
 // O instrutor escolhido sai quando a unidade muda para uma em que ele não atua (a API recusaria).
 // O da aula em edição continua na unidade original, mesmo sem vínculo: a aula já era dele.
 function useFormInstructors({ form, editingClass, isOpen }: UseClassFormResult): FormInstructors {
-  const unitId = useWatch({ control: form.control, name: 'unitId' });
+  const [unitId, instructorId] = useWatch({
+    control: form.control,
+    name: ['unitId', 'instructorId'],
+  });
   const { instructors: unitInstructors, hasFailed, retry } = useUnitInstructors(unitId, isOpen);
   const original = editingClass?.unit.id === unitId ? (editingClass.instructor ?? null) : null;
   const options = instructorOptionsFor(unitInstructors ?? [], original);
 
-  // Enquanto a lista da unidade carrega, ninguém além do original conta como permitido: salvar
-  // nesse intervalo não pode mandar um instrutor de outra unidade.
+  // Só limpa com a lista da unidade em mãos: trocar de unidade e voltar não pode tirar um
+  // instrutor que atua nas duas.
   useEffect(() => {
-    if (!isInstructorAllowed(form.getValues('instructorId'), unitInstructors ?? [], original?.id)) {
+    if (unitInstructors === undefined) return;
+    if (!isInstructorAllowed(form.getValues('instructorId'), unitInstructors, original?.id)) {
       form.setValue('instructorId', '');
     }
   }, [form, unitInstructors, original?.id]);
 
-  return { instructors: options, retryInstructors: hasFailed ? retry : undefined };
+  return {
+    instructors: options,
+    retryInstructors: hasFailed ? retry : undefined,
+    isCheckingInstructor:
+      unitInstructors === undefined && instructorId !== '' && instructorId !== original?.id,
+  };
 }

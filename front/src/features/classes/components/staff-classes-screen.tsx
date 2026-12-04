@@ -3,6 +3,8 @@
 import { Plus } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { ErrorState } from '@/components/ui/error-state';
 import type { GymClass } from '../schemas/class-schema';
 import { useClassesStaff } from '../hooks/use-classes-staff';
 import { NO_INSTRUCTOR_TEXT } from '../lib/class-place';
@@ -56,6 +58,11 @@ export function StaffClassesScreen(): ReactElement {
         }}
         unitFilter={{ units: staff.units, value: week.unitId, onChange: week.changeUnit }}
       />
+      {staff.reloadUnits === undefined ? null : (
+        <Card>
+          <ErrorState message="Não foi possível carregar as unidades" onRetry={staff.reloadUnits} />
+        </Card>
+      )}
       <StaffClassesContent staff={staff} />
 
       <ClassFormDialog
@@ -63,6 +70,7 @@ export function StaffClassesScreen(): ReactElement {
         options={{
           instructors: staff.instructors,
           onRetryInstructors: staff.retryInstructors,
+          isCheckingInstructor: staff.isCheckingInstructor,
           // Sem escolher outro, a aula nova do instrutor fica com ele mesmo (regra da API).
           emptyInstructorLabel:
             staff.isInstructor && editing === undefined

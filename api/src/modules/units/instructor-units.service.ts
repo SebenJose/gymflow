@@ -1,6 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { isForeignKeyViolation } from '../../common/database/postgres-errors.js';
-import type { AuthUser } from '../../common/types/auth-user.type.js';
 import { UserRole } from '../../common/types/user-role.js';
 import type { User } from '../users/entities/user.entity.js';
 import { UsersService } from '../users/users.service.js';
@@ -8,7 +7,6 @@ import type { Unit } from './entities/unit.entity.js';
 import { InstructorUnitsRepository } from './instructor-units.repository.js';
 import { INACTIVE_UNIT_MESSAGE, UNIT_NOT_FOUND_MESSAGE } from './unit-messages.js';
 import { UnitsRepository } from './units.repository.js';
-import { UnitsService } from './units.service.js';
 
 const ONLY_INSTRUCTORS_MESSAGE = 'Unidades só podem ser atribuídas a instrutores';
 
@@ -19,7 +17,6 @@ export class InstructorUnitsService {
     private readonly instructorUnitsRepository: InstructorUnitsRepository,
     private readonly unitsRepository: UnitsRepository,
     private readonly usersService: UsersService,
-    private readonly unitsService: UnitsService,
   ) {}
 
   findMine(instructorId: string): Promise<Unit[]> {
@@ -33,11 +30,13 @@ export class InstructorUnitsService {
   }
 
   /**
-   * Instrutores ativos da unidade, para escolher quem dá uma aula nela. Lança 404 sem a unidade,
-   * e também para quem não é admin quando ela está desativada (a mesma regra de `GET /units/:id`).
+   * Instrutores ativos da unidade, para escolher quem dá uma aula nela. Rota só da equipe: vale
+   * também para unidade desativada, onde ainda há aulas antigas para abrir. 404 sem a unidade.
    */
-  async findInstructors(viewer: AuthUser, unitId: string): Promise<User[]> {
-    await this.unitsService.findOne(viewer, unitId);
+  async findInstructors(unitId: string): Promise<User[]> {
+    if ((await this.unitsRepository.findById(unitId)) === null) {
+      throw new NotFoundException(UNIT_NOT_FOUND_MESSAGE);
+    }
     return this.instructorUnitsRepository.findInstructorsOf(unitId);
   }
 
