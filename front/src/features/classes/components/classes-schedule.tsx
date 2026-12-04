@@ -2,15 +2,21 @@
 
 import type { ReactElement } from 'react';
 import { useAcademyToday } from '@/features/workouts';
+import { AgendaHeader } from './agenda-header';
 import { ClassListSkeleton } from './class-list-skeleton';
-import { WeekSchedule } from './week-schedule';
+import { ClassesAgenda } from './classes-agenda';
 
 // Só abre a agenda com o dia da academia: antes disso (servidor e hidratação) mostra o skeleton,
-// e a primeira busca já sai da semana certa, sem buscar a semana do navegador.
+// e a primeira busca já sai dos dias certos, sem usar o dia do navegador.
 export function ClassesSchedule(): ReactElement {
   const academyToday = useAcademyToday();
   if (academyToday === null) {
-    return <ClassListSkeleton />;
+    return (
+      <div className="flex flex-col gap-7">
+        <AgendaHeader />
+        <ClassListSkeleton />
+      </div>
+    );
   }
-  return <WeekSchedule academyToday={academyToday} />;
+  return <ClassesAgenda academyToday={academyToday} />;
 }
