@@ -4,23 +4,30 @@ import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
 import { useBreadcrumbTrail } from '@/components/layout/use-breadcrumb-trail';
 import { ErrorState } from '@/components/ui/error-state';
-import { StudentAssessmentsSection } from '@/features/assessments';
+import { StudentAssessmentsSection, useStudentAssessments } from '@/features/assessments';
 import { StudentAttendanceSection } from '@/features/attendance';
+import { useRecentExecutions } from '../hooks/use-recent-executions';
 import { useStudent } from '../hooks/use-student';
 import { useStudentWorkouts } from '../hooks/use-student-workouts';
 import { useWorkoutDeletion } from '../hooks/use-workout-deletion';
+import { useWorkoutGoalEditor } from '../hooks/use-workout-goal-editor';
 import { DeleteWorkoutDialog } from './delete-workout-dialog';
+import { RecentExecutionsCard } from './recent-executions-card';
+import { StudentProfileHeader } from './student-profile-header';
 import { StudentNotFound } from './student-not-found';
-import { StudentWorkoutsHeader } from './student-workouts-header';
 import { StudentWorkoutsList } from './student-workouts-list';
 import { StudentWorkoutsSkeleton } from './student-workouts-skeleton';
 import { STUDENTS_HREF } from '../constants/routes';
+import type { Workout } from '@/features/workouts';
+
+const NO_WORKOUTS: readonly Workout[] = [];
 
 type StudentWorkoutsContentProps = {
   studentId: string;
 };
 
 // Só aparece conteúdo quando aluno e fichas chegaram: nenhuma contagem falsa antes disso.
+// Quem usa remonta com `key={studentId}` ao trocar de aluno: as cargas não mudam sozinhas.
 export function StudentWorkoutsContent({ studentId }: StudentWorkoutsContentProps): ReactElement {
   const student = useStudent(studentId);
   const workouts = useStudentWorkouts(studentId);
@@ -41,6 +48,9 @@ export function StudentWorkoutsContent({ studentId }: StudentWorkoutsContentProp
     workouts.reload();
   });
   const workoutList = workouts.data;
+  const assessments = useStudentAssessments(studentId);
+  const recent = useRecentExecutions(studentId, workoutList ?? NO_WORKOUTS);
+  const goalEditor = useWorkoutGoalEditor(studentId, student.data?.monthlyWorkoutGoal ?? null);
 
   // Depois que a recarga termina, o foco vai para o título (o botão de origem já não existe).
   useEffect(() => {
@@ -71,18 +81,23 @@ export function StudentWorkoutsContent({ studentId }: StudentWorkoutsContentProp
 
   return (
     <div className="flex flex-col gap-6">
-      <StudentWorkoutsHeader student={student.data} headingRef={headingRef} />
+      <StudentProfileHeader
+        student={student.data}
+        workouts={visibleWorkouts}
+        assessments={assessments}
+        goalEditor={goalEditor}
+        headingRef={headingRef}
+      />
       <StudentWorkoutsList
-        key={`workouts-${studentId}`}
         studentId={studentId}
         hasEverTrained={student.data.lastTrainedAt !== null}
         workouts={visibleWorkouts}
         onOutdated={workouts.reload}
         onDelete={deletion.request}
       />
-      {/* A key recria as seções ao trocar de aluno: as cargas não mudam sozinhas. */}
-      <StudentAssessmentsSection key={`assessments-${studentId}`} studentId={studentId} />
-      <StudentAttendanceSection key={studentId} studentId={studentId} />
+      <RecentExecutionsCard firstName={student.data.name.split(' ')[0] ?? ''} recent={recent} />
+      <StudentAssessmentsSection assessments={assessments} />
+      <StudentAttendanceSection studentId={studentId} />
       <DeleteWorkoutDialog
         isOpen={deletion.isDialogOpen}
         workoutName={deletion.target?.name ?? ''}

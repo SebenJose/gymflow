@@ -1,6 +1,11 @@
 import { api } from '@/lib/api-client';
 import { workoutListSchema, type Workout } from '@/features/workouts';
-import { studentListSchema, studentSchema, type Student } from '../schemas/student-schema';
+import {
+  studentListSchema,
+  studentSchema,
+  updatedUserSchema,
+  type Student,
+} from '../schemas/student-schema';
 
 const STUDENTS_PATH = '/students';
 
@@ -27,4 +32,14 @@ export function reorderStudentWorkouts(
   workoutIds: readonly string[],
 ): Promise<Workout[]> {
   return api.put('/workouts/order', workoutListSchema, { studentId, workoutIds });
+}
+
+/** Meta mensal de treinos do aluno; `null` remove a meta. */
+export async function updateStudentWorkoutGoal(
+  studentId: string,
+  monthlyWorkoutGoal: number | null,
+): Promise<void> {
+  await api.patch(`/users/${encodeURIComponent(studentId)}/workout-goal`, updatedUserSchema, {
+    monthlyWorkoutGoal,
+  });
 }
