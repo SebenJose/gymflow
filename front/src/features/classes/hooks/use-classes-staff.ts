@@ -100,8 +100,11 @@ function useFormInstructors({ form, editingClass, isOpen }: UseClassFormResult):
     pending,
   );
 
-  // Instrutor tirado ao trocar de unidade: volta se a troca for desfeita. Escolher outro desfaz.
-  const cleared = useRef<string | undefined>(undefined);
+  // Instrutor tirado ao trocar de unidade: volta só se a unidade de onde ele saiu for escolhida de
+  // novo. Escolher outro instrutor desfaz.
+  const [units, setUnits] = useState({ current: unitId, previous: unitId });
+  if (units.current !== unitId) setUnits({ current: unitId, previous: units.current });
+  const cleared = useRef<{ instructorId: string; fromUnitId: string } | undefined>(undefined);
   useEffect(() => {
     if (instructorId !== '') cleared.current = undefined;
   }, [instructorId]);
@@ -116,16 +119,14 @@ function useFormInstructors({ form, editingClass, isOpen }: UseClassFormResult):
     const selected = form.getValues('instructorId');
     if (!isInstructorAllowed(selected, unitInstructors, original?.id)) {
       form.setValue('instructorId', '');
-      cleared.current = selected;
+      cleared.current = { instructorId: selected, fromUnitId: units.previous };
       return;
     }
     const previous = cleared.current;
-    if (selected === '' && previous !== undefined) {
-      if (isInstructorAllowed(previous, unitInstructors, original?.id)) {
-        form.setValue('instructorId', previous);
-      }
+    if (selected === '' && previous?.fromUnitId === unitId) {
+      form.setValue('instructorId', previous.instructorId);
     }
-  }, [form, unitInstructors, original?.id]);
+  }, [form, unitInstructors, unitId, units.previous, original?.id]);
 
   // O select é ligado por register: quando a opção do escolhido some e volta, o navegador não a
   // marca de novo sozinho. Reaplica o valor do formulário sempre que as opções mudam.
