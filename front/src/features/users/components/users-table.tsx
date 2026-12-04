@@ -1,14 +1,12 @@
 import type { ReactElement } from 'react';
-import type { UserRole } from '@/lib/roles';
 import type { ManagedUser } from '../schemas/managed-user-schema';
-import { UserRow } from './user-row';
+import { UserRow, type UserRowActions } from './user-row';
 
 export type UsersTableProps = {
   users: readonly ManagedUser[];
   currentUserId: string | undefined;
   isBusy: boolean;
-  onRoleChange: (user: ManagedUser, role: UserRole) => void;
-  onToggle: (user: ManagedUser) => void;
+  actions: UserRowActions;
 };
 
 // Contêiner próprio (e não Card) para a tabela encostar nas bordas, como em plans-table. Sem
@@ -17,8 +15,7 @@ export function UsersTable({
   users,
   currentUserId,
   isBusy,
-  onRoleChange,
-  onToggle,
+  actions,
 }: UsersTableProps): ReactElement {
   return (
     <div className="rounded-2xl border border-border bg-surface">
@@ -59,8 +56,7 @@ export function UsersTable({
               user={user}
               isSelf={user.id === currentUserId}
               isBusy={isBusy}
-              onRoleChange={onRoleChange}
-              onToggle={onToggle}
+              actions={actions}
             />
           ))}
         </tbody>
