@@ -20,3 +20,11 @@ export function listWorkoutsOfStudent(studentId: string): Promise<Workout[]> {
 export function deleteWorkout(workoutId: string): Promise<void> {
   return api.delete(`/workouts/${encodeURIComponent(workoutId)}`);
 }
+
+// Todas as fichas do aluno, na nova ordem (a primeira vira o Treino A); devolve a lista ordenada.
+export function reorderStudentWorkouts(
+  studentId: string,
+  workoutIds: readonly string[],
+): Promise<Workout[]> {
+  return api.put('/workouts/order', workoutListSchema, { studentId, workoutIds });
+}

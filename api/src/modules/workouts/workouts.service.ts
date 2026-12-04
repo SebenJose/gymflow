@@ -114,7 +114,8 @@ export class WorkoutsService {
     const found = await this.workoutsRepository.reorderExercises(
       workoutId,
       exerciseIds,
-      (currentIds) => ensureSameIds(currentIds, exerciseIds, ORDER_MISMATCH),
+      (currentIds) =>
+        ensureSameIds(currentIds, exerciseIds, () => new BadRequestException(ORDER_MISMATCH)),
     );
     if (!found) {
       throw new NotFoundException(WORKOUT_NOT_FOUND);
@@ -131,7 +132,10 @@ export class WorkoutsService {
     const found = await this.workoutsRepository.reorderWorkouts(
       studentId,
       workoutIds,
-      (currentIds) => ensureSameIds(currentIds, workoutIds, WORKOUT_ORDER_MISMATCH),
+      // 409: as fichas do aluno mudaram (criada ou excluída em outra tela) desde que a lista foi
+      // carregada; quem chama recarrega e tenta de novo.
+      (currentIds) =>
+        ensureSameIds(currentIds, workoutIds, () => new ConflictException(WORKOUT_ORDER_MISMATCH)),
     );
     if (!found) throw new NotFoundException(STUDENT_NOT_FOUND);
     return this.workoutsRepository.findAll({ studentId });
@@ -164,10 +168,11 @@ function ensureRoomForExercise(exerciseCount: number): void {
   }
 }
 
+/** `mismatch` cria a exceção quando os ids pedidos não são exatamente os atuais. */
 function ensureSameIds(
   currentIds: readonly string[],
   requestedIds: readonly string[],
-  message: string,
+  mismatch: () => Error,
 ): void {
   const requested = new Set(requestedIds);
   const isSameSet =
@@ -175,7 +180,7 @@ function ensureSameIds(
     currentIds.length === requested.size &&
     currentIds.every((id) => requested.has(id));
   if (!isSameSet) {
-    throw new BadRequestException(message);
+    throw mismatch();
   }
 }
 
