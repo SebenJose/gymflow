@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useWatch } from 'react-hook-form';
 import { useAsync } from '@/lib/use-async';
 import { useSessionStore } from '@/stores/session-store';
@@ -100,12 +100,30 @@ function useFormInstructors({ form, editingClass, isOpen }: UseClassFormResult):
     pending,
   );
 
-  // Só limpa com a lista da unidade em mãos: trocar de unidade e voltar não pode tirar um
+  // Instrutor tirado ao trocar de unidade: volta se a troca for desfeita. Escolher outro desfaz.
+  const cleared = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (instructorId !== '') cleared.current = undefined;
+  }, [instructorId]);
+  useEffect(() => {
+    if (!isOpen) cleared.current = undefined;
+  }, [isOpen]);
+
+  // Só mexe com a lista da unidade em mãos: trocar de unidade e voltar não pode tirar um
   // instrutor que atua nas duas.
   useEffect(() => {
     if (unitInstructors === undefined) return;
-    if (!isInstructorAllowed(form.getValues('instructorId'), unitInstructors, original?.id)) {
+    const selected = form.getValues('instructorId');
+    if (!isInstructorAllowed(selected, unitInstructors, original?.id)) {
       form.setValue('instructorId', '');
+      cleared.current = selected;
+      return;
+    }
+    const previous = cleared.current;
+    if (selected === '' && previous !== undefined) {
+      if (isInstructorAllowed(previous, unitInstructors, original?.id)) {
+        form.setValue('instructorId', previous);
+      }
     }
   }, [form, unitInstructors, original?.id]);
 

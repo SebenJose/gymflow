@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const ROW_COUNT = 4;
-// Igual ao 6 de `lg:grid-cols-[4rem_repeat(6,1fr)]`: o Tailwind só gera classes escritas por
+// Segunda a sábado (domingo só aparece na grade quando há aula). Igual ao 6 de `lg:grid-cols-[4rem_repeat(6,1fr)]`: o Tailwind só gera classes escritas por
 // inteiro, então o número não pode vir da constante.
 const DAY_COUNT = 6;
 
