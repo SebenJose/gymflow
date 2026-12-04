@@ -74,6 +74,7 @@ export function StudentWorkoutsContent({ studentId }: StudentWorkoutsContentProp
       <StudentWorkoutsHeader student={student.data} headingRef={headingRef} />
       <StudentWorkoutsList
         studentId={studentId}
+        hasEverTrained={student.data.lastTrainedAt !== null}
         workouts={visibleWorkouts}
         onDelete={deletion.request}
       />

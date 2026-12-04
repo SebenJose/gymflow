@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   formatDayMonth,
   formatLastWorkoutDay,
+  lastWorkoutWindowStart,
   lastStartByWorkout,
   needsUpdate,
   workoutLetter,
@@ -16,16 +17,20 @@ describe('workoutLetter', () => {
 });
 
 describe('formatLastWorkoutDay', () => {
-  it('nunca feito, hoje, ontem ou dia da semana com data', () => {
-    expect(formatLastWorkoutDay(undefined, TODAY)).toBe('Nunca feito');
-    expect(formatLastWorkoutDay('2026-11-26T10:42:00.000Z', TODAY)).toBe('Hoje');
-    expect(formatLastWorkoutDay('2026-11-25T21:00:00.000Z', TODAY)).toBe('Ontem');
-    expect(formatLastWorkoutDay('2026-11-23T10:00:00.000Z', TODAY)).toBe('Seg, 23/11');
+  it('sem treino na janela: nunca feito, ou nenhum nos últimos 90 dias se o aluno já treinou', () => {
+    expect(formatLastWorkoutDay(undefined, TODAY, false)).toBe('Nunca feito');
+    expect(formatLastWorkoutDay(undefined, TODAY, true)).toBe('nenhum nos últimos 90 dias');
+  });
+
+  it('hoje, ontem ou dia da semana com data', () => {
+    expect(formatLastWorkoutDay('2026-11-26T10:42:00.000Z', TODAY, true)).toBe('Hoje');
+    expect(formatLastWorkoutDay('2026-11-25T21:00:00.000Z', TODAY, true)).toBe('Ontem');
+    expect(formatLastWorkoutDay('2026-11-23T10:00:00.000Z', TODAY, true)).toBe('Seg, 23/11');
   });
 
   it('conta o dia no fuso da academia', () => {
     // 01:30 UTC do dia 26 ainda é dia 25 em São Paulo.
-    expect(formatLastWorkoutDay('2026-11-26T01:30:00.000Z', TODAY)).toBe('Ontem');
+    expect(formatLastWorkoutDay('2026-11-26T01:30:00.000Z', TODAY, true)).toBe('Ontem');
   });
 });
 
@@ -55,5 +60,11 @@ describe('formatDayMonth', () => {
   it('dia e mês no fuso da academia', () => {
     expect(formatDayMonth('2026-11-24T12:00:00.000Z')).toBe('24/11');
     expect(formatDayMonth('2026-11-25T01:00:00.000Z')).toBe('24/11');
+  });
+});
+
+describe('lastWorkoutWindowStart', () => {
+  it('volta 89 dias, contando hoje como o 90º', () => {
+    expect(lastWorkoutWindowStart('2026-11-26')).toBe('2026-08-29');
   });
 });

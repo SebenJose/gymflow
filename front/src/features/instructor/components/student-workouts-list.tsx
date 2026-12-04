@@ -1,7 +1,7 @@
 'use client';
 
 import { Dumbbell } from 'lucide-react';
-import { useRef, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import type { Workout } from '@/features/workouts';
@@ -14,30 +14,39 @@ import { WorkoutListItem } from './workout-list-item';
 
 type StudentWorkoutsListProps = {
   studentId: string;
+  // Sem nenhum treino, a ficha sem treino recente é "Nunca feito".
+  hasEverTrained: boolean;
   workouts: readonly Workout[];
   onDelete: (workout: Workout) => void;
 };
 
+const DRAG_HANDLE_SELECTOR = 'button[data-drag-handle]';
+
 const countLabel = (count: number): string =>
   count === 1 ? '1 ficha ativa' : `${count} fichas ativas`;
 
+type SubtitleContext = {
+  // Sem os treinos carregados (ou com falha), a linha segue só com os exercícios.
+  lastStarts: ReadonlyMap<string, string> | undefined;
+  today: string;
+  hasEverTrained: boolean;
+};
+
 function subtitleOf(
   workout: Workout,
-  lastStart: string | undefined,
-  today: string,
-  hasStarts: boolean,
+  { lastStarts, today, hasEverTrained }: SubtitleContext,
 ): string {
   const count = workout.exercises.length;
   const exercises = `${count} ${count === 1 ? 'exercício' : 'exercícios'}`;
-  // Sem os treinos carregados (ou com falha), a linha segue só com os exercícios.
-  return hasStarts
-    ? `${exercises} · último treino: ${formatLastWorkoutDay(lastStart, today)}`
-    : exercises;
+  if (lastStarts === undefined) return exercises;
+  const lastDay = formatLastWorkoutDay(lastStarts.get(workout.id), today, hasEverTrained);
+  return `${exercises} · último treino: ${lastDay}`;
 }
 
 // Lista única na sequência de treino (Treino A, B, C…), reordenável pela alça ou pelo menu ⋯.
 export function StudentWorkoutsList({
   studentId,
+  hasEverTrained,
   workouts,
   onDelete,
 }: StudentWorkoutsListProps): ReactElement {
@@ -46,6 +55,17 @@ export function StudentWorkoutsList({
   const lastStarts = useLastWorkoutStarts(studentId);
   const listRef = useRef<HTMLOListElement>(null);
   const drag = useRowDrag(listRef, order.move);
+  // Depois de mover pelo teclado ou pelo menu, o foco vai para a alça da ficha na nova posição:
+  // a linha muda de lugar no DOM e o navegador solta o foco, e as setas seguem movendo a mesma.
+  const pendingFocusIndex = useRef<number | undefined>(undefined);
+  const ordered = order.ordered;
+
+  useEffect(() => {
+    const index = pendingFocusIndex.current;
+    if (index === undefined) return;
+    pendingFocusIndex.current = undefined;
+    listRef.current?.children[index]?.querySelector<HTMLElement>(DRAG_HANDLE_SELECTOR)?.focus();
+  }, [ordered]);
 
   if (workouts.length === 0) {
     return (
@@ -76,12 +96,7 @@ export function StudentWorkoutsList({
           <WorkoutListItem
             key={workout.id}
             workout={workout}
-            subtitle={subtitleOf(
-              workout,
-              lastStarts?.get(workout.id),
-              today,
-              lastStarts !== undefined,
-            )}
+            subtitle={subtitleOf(workout, { lastStarts, today, hasEverTrained })}
             needsUpdate={needsUpdate(workout.updatedAt, today)}
             position={{ index, count, isDragging: drag.draggingIndex === index }}
             actions={{
@@ -89,7 +104,10 @@ export function StudentWorkoutsList({
                 drag.startDrag(event, index, (wasTap) => {
                   if (!wasTap) order.save();
                 }),
-              onMove: (to) => order.moveAndSave(index, to),
+              onMove: (to) => {
+                pendingFocusIndex.current = to;
+                order.moveAndSave(index, to);
+              },
               onDelete: () => onDelete(workout),
             }}
           />

@@ -8,7 +8,7 @@ export const INACTIVE_DAYS = 7;
 /** Janela de `recentTrainingDays`, definida pela API. */
 export const RECENT_WINDOW_DAYS = 30;
 
-const MS_PER_DAY = 86_400_000;
+export const MS_PER_DAY = 86_400_000;
 const TIME_FORMATTER = new Intl.DateTimeFormat('pt-BR', {
   timeZone: ACADEMY_TIME_ZONE,
   hour: '2-digit',

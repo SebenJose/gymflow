@@ -5,7 +5,7 @@ import type { Workout } from '@/features/workouts';
 import { toErrorMessage } from '@/lib/error-message';
 import { toast } from '@/stores/toast-store';
 import { reorderStudentWorkouts } from '../services/instructor-service';
-import { applyOrder, moveItem } from '../utils/apply-order';
+import { applyOrder, keepExisting, moveItem } from '../utils/apply-order';
 
 const ERROR_TITLE = 'Não foi possível salvar a ordem das fichas';
 const UNEXPECTED_ERROR_MESSAGE = 'Tente novamente.';
@@ -49,7 +49,8 @@ export function useWorkoutOrder(
       pending.current = ids;
       return;
     }
-    const baseline = saved.current ?? idsOf(workouts);
+    // Fichas excluídas depois da última gravação saem da referência de comparação e de volta.
+    const baseline = keepExisting(saved.current ?? idsOf(workouts), workouts);
     if (sameIds(ids, baseline)) return;
     isSaving.current = true;
     try {
