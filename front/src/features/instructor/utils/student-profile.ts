@@ -34,3 +34,8 @@ export function describeStudentProfile(
   if (objective !== undefined) parts.push(`objetivo: ${objective}`);
   return parts.join(' · ');
 }
+
+/** "1 treino", "12 treinos". */
+export function formatWorkoutCount(count: number): string {
+  return `${count} ${count === 1 ? 'treino' : 'treinos'}`;
+}

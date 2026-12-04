@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import type { AssessmentSummary } from '@/features/assessments';
 import type { UseWorkoutGoalEditorResult } from '../hooks/use-workout-goal-editor';
 import type { Student } from '../schemas/student-schema';
-import { formatShortDay } from '../utils/student-profile';
+import { formatShortDay, formatWorkoutCount } from '../utils/student-profile';
 import { EditStatButton } from './edit-stat-button';
 import { StudentStats } from './student-stats';
 import { WorkoutGoalDialog } from './workout-goal-dialog';
@@ -32,7 +32,7 @@ export function StudentHeaderStats({
           { label: 'Próxima reavaliação', value: formatShortDay(assessments?.nextOn, today) },
           {
             label: 'Meta do mês',
-            value: goal === null ? '—' : `${goal} treinos`,
+            value: goal === null ? '—' : formatWorkoutCount(goal),
             action: (
               <EditStatButton
                 label={goal === null ? 'Definir a meta do mês' : 'Alterar a meta do mês'}

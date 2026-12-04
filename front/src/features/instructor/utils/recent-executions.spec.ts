@@ -31,7 +31,7 @@ function completion(
   completedAt: string,
   notes: string | null = null,
 ) {
-  return { workoutId, exerciseId, exerciseName: 'Leg press', notes, completedAt };
+  return { workoutId, workoutName: 'x', exerciseId, exerciseName: 'Leg press', notes, completedAt };
 }
 
 describe('recentExecutions', () => {
@@ -81,6 +81,8 @@ describe('recentExecutions', () => {
           completion('wa', 'a1', '2026-11-20T12:10:00.000Z'),
           completion('wa', 'a1', '2026-11-20T12:20:00.000Z'),
           completion('wa', 'removido', '2026-11-20T12:30:00.000Z'),
+          // Dias depois, sem sessão: não conta para a sessão aberta de 20/11.
+          completion('wa', 'a2', '2026-11-22T12:00:00.000Z'),
         ],
         workouts,
       },

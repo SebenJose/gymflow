@@ -11,6 +11,7 @@ import {
   type WorkoutGoalFormValues,
 } from '../schemas/workout-goal-form-schema';
 import { updateStudentWorkoutGoal } from '../services/instructor-service';
+import { formatWorkoutCount } from '../utils/student-profile';
 
 const SAVE_FALLBACK_MESSAGE = 'Não foi possível salvar a meta. Tente novamente.';
 
@@ -65,7 +66,7 @@ export function useWorkoutGoalEditor(
       await updateStudentWorkoutGoal(studentId, goal);
       toast.success(
         goal === null ? 'Meta removida' : 'Meta salva',
-        goal === null ? 'O aluno está sem meta mensal.' : `${goal} treinos por mês.`,
+        goal === null ? 'O aluno está sem meta mensal.' : `${formatWorkoutCount(goal)} por mês.`,
       );
       setSavedGoal(goal);
       setIsOpen(false);

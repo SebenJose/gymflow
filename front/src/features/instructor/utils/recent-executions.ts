@@ -30,7 +30,7 @@ type SessionLike = Pick<
 >;
 type CompletionLike = Pick<
   Completion,
-  'workoutId' | 'exerciseId' | 'exerciseName' | 'notes' | 'completedAt'
+  'workoutId' | 'workoutName' | 'exerciseId' | 'exerciseName' | 'notes' | 'completedAt'
 >;
 
 type ExecutionSources = {
@@ -55,9 +55,16 @@ function completionsOf(
 ): CompletionLike[] {
   const start = Date.parse(session.startedAt);
   const end = session.finishedAt === null ? Infinity : Date.parse(session.finishedAt);
+  // Sessão nunca finalizada não tem fim: vale só o dia em que começou.
+  const day = toAcademyDay(new Date(session.startedAt));
   return completions.filter((completion) => {
     const at = Date.parse(completion.completedAt);
-    if (completion.workoutId !== session.workoutId || at < start || at > end) return false;
+    if (at < start || at > end || toAcademyDay(new Date(at)) !== day) return false;
+    // Ficha excluída: sem id dos dois lados, o nome separa uma ficha da outra.
+    const isSameWorkout =
+      completion.workoutId === session.workoutId &&
+      (session.workoutId !== null || completion.workoutName === session.workoutName);
+    if (!isSameWorkout) return false;
     return exerciseIds === undefined || exerciseIds.has(completion.exerciseId ?? '');
   });
 }

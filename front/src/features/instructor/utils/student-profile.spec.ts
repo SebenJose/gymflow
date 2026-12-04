@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Workout } from '@/features/workouts';
-import { ageOn, describeStudentProfile, formatShortDay, studentObjective } from './student-profile';
+import {
+  ageOn,
+  describeStudentProfile,
+  formatShortDay,
+  formatWorkoutCount,
+  studentObjective,
+} from './student-profile';
 
 describe('ageOn', () => {
   it('só completa o ano no dia do aniversário', () => {
@@ -38,5 +44,12 @@ describe('describeStudentProfile', () => {
     expect(
       describeStudentProfile({ planName: null, birthDate: null }, undefined, '2026-12-03'),
     ).toBe('Sem plano');
+  });
+});
+
+describe('formatWorkoutCount', () => {
+  it('usa o singular só para 1', () => {
+    expect(formatWorkoutCount(1)).toBe('1 treino');
+    expect(formatWorkoutCount(12)).toBe('12 treinos');
   });
 });

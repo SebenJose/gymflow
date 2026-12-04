@@ -27,25 +27,14 @@ export function WorkoutGoalDialog({ editor, hasGoal }: WorkoutGoalDialogProps): 
       icon={Target}
       footer={
         <>
-          {hasGoal ? (
-            <Button
-              variant="secondary"
-              className="flex-1"
-              disabled={submission.isPending}
-              onClick={() => void editor.remove()}
-            >
-              Remover meta
-            </Button>
-          ) : (
-            <Button
-              variant="secondary"
-              className="flex-1"
-              disabled={submission.isPending}
-              onClick={editor.close}
-            >
-              Cancelar
-            </Button>
-          )}
+          <Button
+            variant="secondary"
+            className="flex-1"
+            disabled={submission.isPending}
+            onClick={editor.close}
+          >
+            Cancelar
+          </Button>
           <Button type="submit" form={formId} className="flex-1" isLoading={submission.isPending}>
             Salvar meta
           </Button>
@@ -69,6 +58,16 @@ export function WorkoutGoalDialog({ editor, hasGoal }: WorkoutGoalDialogProps): 
             />
           )}
         </Field>
+        {hasGoal ? (
+          <button
+            type="button"
+            disabled={submission.isPending}
+            onClick={() => void editor.remove()}
+            className="w-fit cursor-pointer text-sm font-medium text-danger hover:underline disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Remover a meta
+          </button>
+        ) : null}
         {submission.error ? (
           <p role="alert" className="flex items-center gap-1.5 text-[13px] text-danger">
             <CircleAlert aria-hidden="true" className="size-3.5 shrink-0" />
