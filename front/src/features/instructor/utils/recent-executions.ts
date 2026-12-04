@@ -18,19 +18,25 @@ export type RecentExecution = {
   title: string;
   // "3 de 8 exercícios · em andamento · Supino: carga leve".
   detail: string;
-  isFinished: boolean;
+  status: ExecutionStatus;
 };
 
-type SessionLike = Pick<Session, 'id' | 'workoutId' | 'workoutName' | 'status' | 'startedAt'>;
+// Sessão aberta de um dia anterior: o aluno saiu sem finalizar.
+export type ExecutionStatus = 'finished' | 'open' | 'abandoned';
+
+type SessionLike = Pick<
+  Session,
+  'id' | 'workoutId' | 'workoutName' | 'status' | 'startedAt' | 'finishedAt'
+>;
 type CompletionLike = Pick<
   Completion,
-  'workoutId' | 'exerciseName' | 'notes' | 'completedOn' | 'completedAt'
+  'workoutId' | 'exerciseId' | 'exerciseName' | 'notes' | 'completedAt'
 >;
 
 type ExecutionSources = {
   sessions: readonly SessionLike[];
   completions: readonly CompletionLike[];
-  workouts: readonly (Pick<Workout, 'id'> & { exercises: readonly unknown[] })[];
+  workouts: readonly (Pick<Workout, 'id'> & { exercises: readonly { id: string }[] })[];
 };
 
 function whenLabel(startedAt: string, today: string): string {
@@ -38,27 +44,47 @@ function whenLabel(startedAt: string, today: string): string {
   return day === 'Hoje' ? `Hoje, ${TIME_FORMATTER.format(new Date(startedAt))}` : day;
 }
 
-/** Exercícios concluídos da ficha no dia da sessão (a conclusão não guarda a sessão). */
+/**
+ * Exercícios concluídos durante a sessão (a conclusão não guarda a sessão): mesma ficha, entre o
+ * início e o fim dela. Sem a ficha, conta todos; com ela, só os exercícios que ela ainda tem.
+ */
 function completionsOf(
   session: SessionLike,
   completions: readonly CompletionLike[],
+  exerciseIds: ReadonlySet<string> | undefined,
 ): CompletionLike[] {
-  const day = toAcademyDay(new Date(session.startedAt));
-  return completions.filter(
-    (completion) => completion.workoutId === session.workoutId && completion.completedOn === day,
-  );
+  const start = Date.parse(session.startedAt);
+  const end = session.finishedAt === null ? Infinity : Date.parse(session.finishedAt);
+  return completions.filter((completion) => {
+    const at = Date.parse(completion.completedAt);
+    if (completion.workoutId !== session.workoutId || at < start || at > end) return false;
+    return exerciseIds === undefined || exerciseIds.has(completion.exerciseId ?? '');
+  });
 }
 
+function statusOf(session: SessionLike, today: string): ExecutionStatus {
+  if (session.status === 'finished') return 'finished';
+  return toAcademyDay(new Date(session.startedAt)) === today ? 'open' : 'abandoned';
+}
+
+const STATUS_TEXT: Record<ExecutionStatus, string | undefined> = {
+  finished: undefined,
+  open: 'em andamento',
+  abandoned: 'não finalizado',
+};
+
 function describe(
-  session: SessionLike,
+  status: ExecutionStatus,
   done: readonly CompletionLike[],
   total: number | undefined,
 ): string {
-  const parts = [
-    total === undefined ? `${done.length} exercícios` : `${done.length} de ${total} exercícios`,
-  ];
-  if (session.status !== 'finished') parts.push('em andamento');
-  // Comentário mais recente do dia, se houver.
+  // Um exercício concluído duas vezes na sessão conta uma vez.
+  const count = new Set(done.map((completion) => completion.exerciseId ?? completion.completedAt))
+    .size;
+  const parts = [total === undefined ? `${count} exercícios` : `${count} de ${total} exercícios`];
+  const text = STATUS_TEXT[status];
+  if (text !== undefined) parts.push(text);
+  // Comentário mais recente da sessão, se houver.
   const noted = done
     .filter((completion) => completion.notes !== null)
     .sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt))
@@ -69,24 +95,29 @@ function describe(
 
 /**
  * Últimas sessões de treino do aluno, da mais recente para a mais antiga, com quantos exercícios
- * da ficha ele concluiu naquele dia e o último comentário que deixou.
+ * da ficha ele concluiu nela e o último comentário que deixou.
  */
 export function recentExecutions(
   { sessions, completions, workouts }: ExecutionSources,
   today: string,
 ): RecentExecution[] {
-  const exerciseCount = new Map(workouts.map((workout) => [workout.id, workout.exercises.length]));
+  const exercisesOf = new Map(
+    workouts.map((workout) => [workout.id, new Set(workout.exercises.map(({ id }) => id))]),
+  );
   return [...sessions]
     .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))
     .slice(0, RECENT_EXECUTIONS_LIMIT)
     .map((session) => {
-      const total = session.workoutId === null ? undefined : exerciseCount.get(session.workoutId);
+      const exerciseIds =
+        session.workoutId === null ? undefined : exercisesOf.get(session.workoutId);
+      const status = statusOf(session, today);
+      const done = completionsOf(session, completions, exerciseIds);
       return {
         id: session.id,
         when: whenLabel(session.startedAt, today),
         title: session.workoutName,
-        detail: describe(session, completionsOf(session, completions), total),
-        isFinished: session.status === 'finished',
+        detail: describe(status, done, exerciseIds?.size),
+        status,
       };
     });
 }

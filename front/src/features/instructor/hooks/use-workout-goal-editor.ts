@@ -22,14 +22,20 @@ export type UseWorkoutGoalEditorResult = {
   submission: Submission;
   // Remove a meta atual (só aparece quando o aluno tem uma).
   remove: () => Promise<void>;
+  // Meta em vigor: a última salva aqui ou, antes disso, a do resumo do aluno.
+  goal: number | null;
 };
 
-/** Diálogo "Meta do mês" do aluno. `onSaved` recarrega o resumo do aluno. */
+/**
+ * Diálogo "Meta do mês" do aluno. A meta salva fica guardada aqui: a página não recarrega o
+ * aluno (uma falha nessa recarga esconderia a tela inteira por uma mudança que deu certo).
+ */
 export function useWorkoutGoalEditor(
   studentId: string,
-  currentGoal: number | null,
-  onSaved: () => void,
+  initialGoal: number | null,
 ): UseWorkoutGoalEditorResult {
+  const [savedGoal, setSavedGoal] = useState<number | null | undefined>(undefined);
+  const currentGoal = savedGoal === undefined ? initialGoal : savedGoal;
   const form = useForm<WorkoutGoalFormValues>({
     resolver: zodResolver(workoutGoalFormSchema),
     defaultValues: { goal: '' },
@@ -61,8 +67,8 @@ export function useWorkoutGoalEditor(
         goal === null ? 'Meta removida' : 'Meta salva',
         goal === null ? 'O aluno está sem meta mensal.' : `${goal} treinos por mês.`,
       );
+      setSavedGoal(goal);
       setIsOpen(false);
-      onSaved();
     } catch (cause: unknown) {
       setError(toErrorMessage(cause, SAVE_FALLBACK_MESSAGE));
     } finally {
@@ -81,5 +87,6 @@ export function useWorkoutGoalEditor(
     close,
     submission: { isPending, error, submit },
     remove: () => save(null),
+    goal: currentGoal,
   };
 }

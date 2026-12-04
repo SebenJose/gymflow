@@ -7,10 +7,11 @@ export function ageOn(birthDate: string, today: string): number {
   return year - birthYear - (monthDay < birthMonthDay ? 1 : 0);
 }
 
-/** "15/10" a partir de `YYYY-MM-DD`; sem data, um traço. */
-export function formatShortDay(day: string | undefined): string {
+/** "15/10" a partir de `YYYY-MM-DD` ("15/01/2027" fora do ano de `today`); sem data, um traço. */
+export function formatShortDay(day: string | undefined, today: string): string {
   if (day === undefined) return '—';
-  return `${day.slice(8, 10)}/${day.slice(5, 7)}`;
+  const dayMonth = `${day.slice(8, 10)}/${day.slice(5, 7)}`;
+  return day.slice(0, 4) === today.slice(0, 4) ? dayMonth : `${dayMonth}/${day.slice(0, 4)}`;
 }
 
 /**

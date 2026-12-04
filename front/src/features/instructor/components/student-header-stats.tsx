@@ -12,6 +12,7 @@ type StudentHeaderStatsProps = {
   // `undefined` enquanto as avaliações carregam (ou se falharam): as datas viram traço.
   assessments: AssessmentSummary | undefined;
   goalEditor: UseWorkoutGoalEditorResult;
+  today: string;
 };
 
 // Treinos, datas de avaliação e meta do mês, com o diálogo que edita a meta.
@@ -19,15 +20,16 @@ export function StudentHeaderStats({
   student,
   assessments,
   goalEditor,
+  today,
 }: StudentHeaderStatsProps): ReactElement {
-  const goal = student.monthlyWorkoutGoal;
+  const { goal } = goalEditor;
   return (
     <>
       <StudentStats
         stats={[
           { label: 'Treinos (30d)', value: String(student.recentTrainingDays) },
-          { label: 'Última avaliação', value: formatShortDay(assessments?.lastOn) },
-          { label: 'Próxima reavaliação', value: formatShortDay(assessments?.nextOn) },
+          { label: 'Última avaliação', value: formatShortDay(assessments?.lastOn, today) },
+          { label: 'Próxima reavaliação', value: formatShortDay(assessments?.nextOn, today) },
           {
             label: 'Meta do mês',
             value: goal === null ? '—' : `${goal} treinos`,

@@ -12,8 +12,9 @@ describe('ageOn', () => {
 
 describe('formatShortDay', () => {
   it('dia e mês, ou traço sem data', () => {
-    expect(formatShortDay('2026-10-15')).toBe('15/10');
-    expect(formatShortDay(undefined)).toBe('—');
+    expect(formatShortDay('2026-10-15', '2026-12-03')).toBe('15/10');
+    expect(formatShortDay(undefined, '2026-12-03')).toBe('—');
+    expect(formatShortDay('2027-01-15', '2026-12-03')).toBe('15/01/2027');
   });
 });
 

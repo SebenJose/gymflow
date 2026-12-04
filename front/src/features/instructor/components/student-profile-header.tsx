@@ -39,6 +39,7 @@ export function StudentProfileHeader({
           student={student}
           assessments={list === undefined ? undefined : summarizeAssessments(list)}
           goalEditor={goalEditor}
+          today={today}
         />
       }
     />

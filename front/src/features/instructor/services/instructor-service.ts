@@ -1,7 +1,11 @@
-import { z } from 'zod';
 import { api } from '@/lib/api-client';
 import { workoutListSchema, type Workout } from '@/features/workouts';
-import { studentListSchema, studentSchema, type Student } from '../schemas/student-schema';
+import {
+  studentListSchema,
+  studentSchema,
+  updatedUserSchema,
+  type Student,
+} from '../schemas/student-schema';
 
 const STUDENTS_PATH = '/students';
 
@@ -29,9 +33,6 @@ export function reorderStudentWorkouts(
 ): Promise<Workout[]> {
   return api.put('/workouts/order', workoutListSchema, { studentId, workoutIds });
 }
-
-// Só confirma que a API respondeu com o usuário; a página recarrega o resumo do aluno.
-const updatedUserSchema = z.object({ id: z.string() });
 
 /** Meta mensal de treinos do aluno; `null` remove a meta. */
 export async function updateStudentWorkoutGoal(

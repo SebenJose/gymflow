@@ -50,11 +50,7 @@ export function StudentWorkoutsContent({ studentId }: StudentWorkoutsContentProp
   const workoutList = workouts.data;
   const assessments = useStudentAssessments(studentId);
   const recent = useRecentExecutions(studentId, workoutList ?? NO_WORKOUTS);
-  const goalEditor = useWorkoutGoalEditor(
-    studentId,
-    student.data?.monthlyWorkoutGoal ?? null,
-    student.reload,
-  );
+  const goalEditor = useWorkoutGoalEditor(studentId, student.data?.monthlyWorkoutGoal ?? null);
 
   // Depois que a recarga termina, o foco vai para o título (o botão de origem já não existe).
   useEffect(() => {

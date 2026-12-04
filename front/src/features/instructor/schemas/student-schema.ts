@@ -24,3 +24,6 @@ export const studentListSchema = z.array(studentSchema);
 export const studentIdSchema = z.guid();
 
 export type Student = z.infer<typeof studentSchema>;
+
+// Resposta de uma alteração no usuário (ex.: meta mensal): só confirma que a API devolveu o usuário.
+export const updatedUserSchema = z.object({ id: z.string() });
