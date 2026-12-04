@@ -15,8 +15,9 @@ function classBookingsPath(classId: string): string {
   return `${CLASSES_PATH}/${encodeURIComponent(classId)}/bookings`;
 }
 
-export function listClasses(range: DateRange): Promise<GymClass[]> {
-  return api.get(CLASSES_PATH, z.array(gymClassSchema), range);
+// Sem `unitId`, lista as aulas de todas as unidades.
+export function listClasses(range: DateRange, unitId?: string): Promise<GymClass[]> {
+  return api.get(CLASSES_PATH, z.array(gymClassSchema), { ...range, unitId });
 }
 
 // `to` é opcional: sem ele a API lista as inscrições a partir de `from`.

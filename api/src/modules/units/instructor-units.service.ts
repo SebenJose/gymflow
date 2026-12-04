@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { isForeignKeyViolation } from '../../common/database/postgres-errors.js';
 import { UserRole } from '../../common/types/user-role.js';
+import type { User } from '../users/entities/user.entity.js';
 import { UsersService } from '../users/users.service.js';
 import type { Unit } from './entities/unit.entity.js';
 import { InstructorUnitsRepository } from './instructor-units.repository.js';
@@ -26,6 +27,17 @@ export class InstructorUnitsService {
   async findForUser(userId: string): Promise<Unit[]> {
     await this.usersService.findById(userId);
     return this.instructorUnitsRepository.findUnitsOf(userId);
+  }
+
+  /**
+   * Instrutores ativos da unidade, para escolher quem dá uma aula nela. Rota só da equipe: vale
+   * também para unidade desativada, onde ainda há aulas antigas para abrir. 404 sem a unidade.
+   */
+  async findInstructors(unitId: string): Promise<User[]> {
+    if ((await this.unitsRepository.findById(unitId)) === null) {
+      throw new NotFoundException(UNIT_NOT_FOUND_MESSAGE);
+    }
+    return this.instructorUnitsRepository.findInstructorsOf(unitId);
   }
 
   /**
