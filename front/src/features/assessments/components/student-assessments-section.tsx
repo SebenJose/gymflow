@@ -6,22 +6,19 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useStudentAssessments } from '../hooks/use-student-assessments';
-import { summarizeAssessments } from '../utils/assessment-summary';
+import type { UseStudentAssessmentsResult } from '../hooks/use-student-assessments';
 import { AssessmentFormDialog } from './assessment-form-dialog';
 import { AssessmentList } from './assessment-list';
-import { AssessmentSummaryCards } from './assessment-summary-cards';
 
 type StudentAssessmentsSectionProps = {
-  studentId: string;
+  // Carregado pela página, que também mostra as datas no cartão do aluno.
+  assessments: UseStudentAssessmentsResult;
 };
 
-// Avaliações físicas do aluno na tela da equipe: resumo, histórico e "Nova avaliação".
+// Avaliações físicas do aluno na tela da equipe: histórico e "Nova avaliação".
 export function StudentAssessmentsSection({
-  studentId,
+  assessments: { list, creation },
 }: StudentAssessmentsSectionProps): ReactElement {
-  const { list, creation } = useStudentAssessments(studentId);
-
   return (
     <Card>
       <section aria-labelledby="assessments-title" className="flex flex-col gap-5">
@@ -43,10 +40,7 @@ export function StudentAssessmentsSection({
             <Skeleton className="h-12 w-full" />
           </div>
         ) : (
-          <>
-            <AssessmentSummaryCards summary={summarizeAssessments(list.data)} />
-            <AssessmentList assessments={list.data} />
-          </>
+          <AssessmentList assessments={list.data} />
         )}
       </section>
       <AssessmentFormDialog creation={creation} />
