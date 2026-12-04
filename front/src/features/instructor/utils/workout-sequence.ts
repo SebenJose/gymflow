@@ -31,15 +31,15 @@ export function workoutLetter(index: number): string {
 
 /**
  * "Hoje", "Ontem" ou "Seg, 24/11" para o último treino de uma ficha. Sem treino na janela buscada:
- * "Nunca feito" se o aluno nunca treinou; senão, só se sabe que não houve nos últimos 90 dias.
+ * "Nunca feito", a não ser que possa ter havido antes dela ({@link mayHaveOlderWorkout}).
  */
 export function formatLastWorkoutDay(
   instant: string | undefined,
   today: string,
-  hasEverTrained: boolean,
+  mayHaveOlder: boolean,
 ): string {
   if (instant === undefined) {
-    return hasEverTrained ? `nenhum nos últimos ${LAST_WORKOUT_WINDOW_DAYS} dias` : 'Nunca feito';
+    return mayHaveOlder ? `nenhum nos últimos ${LAST_WORKOUT_WINDOW_DAYS} dias` : 'Nunca feito';
   }
   const days = daysSince(instant, today);
   if (days === 0) return 'Hoje';
@@ -47,6 +47,18 @@ export function formatLastWorkoutDay(
   const day = new Date(Date.parse(`${today}T12:00:00Z`) - days * MS_PER_DAY);
   const label = DAY_LABEL_FORMATTER.format(day).replace('.', '');
   return `${label.charAt(0).toUpperCase()}${label.slice(1)}`;
+}
+
+/**
+ * Se a ficha pode ter treino anterior à janela buscada: o aluno já treinou e a ficha existe há
+ * mais tempo que a janela. Ficha mais nova sem treino na janela nunca foi feita.
+ */
+export function mayHaveOlderWorkout(
+  createdAt: string,
+  today: string,
+  hasEverTrained: boolean,
+): boolean {
+  return hasEverTrained && daysSince(createdAt, today) >= LAST_WORKOUT_WINDOW_DAYS;
 }
 
 /** Ficha sem alteração há {@link STALE_WORKOUT_DAYS} dias ou mais pede atualização. */

@@ -9,7 +9,7 @@ import { getAcademyToday } from '@/lib/academy-time';
 import { useLastWorkoutStarts } from '../hooks/use-last-workout-starts';
 import { useRowDrag } from '../hooks/use-row-drag';
 import { useWorkoutOrder } from '../hooks/use-workout-order';
-import { formatLastWorkoutDay, needsUpdate } from '../utils/workout-sequence';
+import { formatLastWorkoutDay, mayHaveOlderWorkout, needsUpdate } from '../utils/workout-sequence';
 import { WorkoutListItem } from './workout-list-item';
 
 type StudentWorkoutsListProps = {
@@ -41,7 +41,8 @@ function subtitleOf(
   const count = workout.exercises.length;
   const exercises = `${count} ${count === 1 ? 'exercício' : 'exercícios'}`;
   if (lastStarts === undefined) return exercises;
-  const lastDay = formatLastWorkoutDay(lastStarts.get(workout.id), today, hasEverTrained);
+  const mayHaveOlder = mayHaveOlderWorkout(workout.createdAt, today, hasEverTrained);
+  const lastDay = formatLastWorkoutDay(lastStarts.get(workout.id), today, mayHaveOlder);
   return `${exercises} · último treino: ${lastDay}`;
 }
 

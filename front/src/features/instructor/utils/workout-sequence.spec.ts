@@ -3,6 +3,7 @@ import {
   formatDayMonth,
   formatLastWorkoutDay,
   lastWorkoutWindowStart,
+  mayHaveOlderWorkout,
   lastStartByWorkout,
   needsUpdate,
   workoutLetter,
@@ -66,5 +67,13 @@ describe('formatDayMonth', () => {
 describe('lastWorkoutWindowStart', () => {
   it('volta 89 dias, contando hoje como o 90º', () => {
     expect(lastWorkoutWindowStart('2026-11-26')).toBe('2026-08-29');
+  });
+});
+
+describe('mayHaveOlderWorkout', () => {
+  it('só quando o aluno já treinou e a ficha é mais velha que a janela de 90 dias', () => {
+    expect(mayHaveOlderWorkout('2026-08-01T12:00:00.000Z', TODAY, true)).toBe(true);
+    expect(mayHaveOlderWorkout('2026-11-20T12:00:00.000Z', TODAY, true)).toBe(false);
+    expect(mayHaveOlderWorkout('2026-08-01T12:00:00.000Z', TODAY, false)).toBe(false);
   });
 });

@@ -39,6 +39,13 @@ export function useWorkoutOrder(
   onOutdated: () => void,
 ): UseWorkoutOrderResult {
   const [order, setOrder] = useState<readonly string[] | undefined>(undefined);
+  // Depois de um 409, a lista recarregada (outro array) traz a ordem do servidor: a local sai só
+  // quando ela chega, para a tela não voltar antes à ordem da primeira carga.
+  const [staleList, setStaleList] = useState<readonly Workout[] | undefined>(undefined);
+  if (staleList !== undefined && staleList !== workouts) {
+    setStaleList(undefined);
+    setOrder(undefined);
+  }
   const ordered = applyOrder(workouts, order);
   // Refs para a fila: a gravação termina depois de vários renders.
   const latest = useRef<readonly string[]>([]);
@@ -83,7 +90,7 @@ export function useWorkoutOrder(
         // A lista recarregada vem na ordem do servidor: a ordem local não pode passar por cima.
         latest.current = [];
         saved.current = undefined;
-        setOrder(undefined);
+        setStaleList(current.current);
         onOutdated();
       }
     } finally {
