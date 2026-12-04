@@ -29,12 +29,14 @@ describe('nav-config: Usuários do admin', () => {
 });
 
 describe('nav-config: ordem e rótulos do menu', () => {
+  // "Unidades" não está no protótipo (A5): fica entre Aulas e Usuários.
   it('ordena o menu do admin como o protótipo: Aulas antes de Usuários', () => {
     expect(NAV_ITEMS.admin.map((item) => item.label)).toEqual([
       'Visão geral',
       'Planos',
       'Matrículas',
       'Aulas',
+      'Unidades',
       'Usuários',
       'Perfil',
     ]);
@@ -51,6 +53,13 @@ describe('nav-config: ordem e rótulos do menu', () => {
     const allItems = Object.values(NAV_ITEMS).flat();
     expect(allItems.some((item) => item.href.includes('sem-permissao'))).toBe(false);
     expect(getAllowedRoles('/sem-permissao')).toEqual([]);
+  });
+});
+
+describe('nav-config: Unidades do admin', () => {
+  it('libera /admin/unidades só para admin e marca "Unidades" como ativo', () => {
+    expect(getAllowedRoles('/admin/unidades')).toEqual(['admin']);
+    expect(findActiveNavItem(NAV_ITEMS.admin, '/admin/unidades')?.label).toBe('Unidades');
   });
 });
 
