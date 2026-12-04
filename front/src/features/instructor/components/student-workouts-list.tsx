@@ -17,6 +17,8 @@ type StudentWorkoutsListProps = {
   // Sem nenhum treino, a ficha sem treino recente é "Nunca feito".
   hasEverTrained: boolean;
   workouts: readonly Workout[];
+  // A ordem gravada não bate mais com as fichas do aluno: recarrega a lista.
+  onOutdated: () => void;
   onDelete: (workout: Workout) => void;
 };
 
@@ -48,10 +50,11 @@ export function StudentWorkoutsList({
   studentId,
   hasEverTrained,
   workouts,
+  onOutdated,
   onDelete,
 }: StudentWorkoutsListProps): ReactElement {
   const [today] = useState(getAcademyToday);
-  const order = useWorkoutOrder(studentId, workouts);
+  const order = useWorkoutOrder(studentId, workouts, onOutdated);
   const lastStarts = useLastWorkoutStarts(studentId);
   const listRef = useRef<HTMLOListElement>(null);
   const drag = useRowDrag(listRef, order.move);
