@@ -3,19 +3,19 @@
 import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { runDrag, type MoveRow } from '../utils/pointer-drag';
 
-export type UseExerciseDragResult = {
+export type UseRowDragResult = {
   draggingIndex: number | undefined;
   startDrag: (
     event: PointerEvent<HTMLElement>,
     index: number,
-    onRelease: (wasTap: boolean) => void,
+    onRelease: (wasTap: boolean, wasRefused?: boolean) => void,
   ) => void;
 };
 
-export function useExerciseDrag(
+export function useRowDrag(
   listRef: RefObject<HTMLOListElement | null>,
   onMove: MoveRow,
-): UseExerciseDragResult {
+): UseRowDragResult {
   const [draggingIndex, setDraggingIndex] = useState<number | undefined>(undefined);
   const stopActive = useRef<(() => void) | undefined>(undefined);
   const moveRef = useRef(onMove);
@@ -29,13 +29,14 @@ export function useExerciseDrag(
   const startDrag = (
     event: PointerEvent<HTMLElement>,
     index: number,
-    onRelease: (wasTap: boolean) => void,
+    onRelease: (wasTap: boolean, wasRefused?: boolean) => void,
   ): void => {
     const list = listRef.current;
     const row = event.currentTarget.closest('li');
     if (list === null || row === null || event.button !== 0 || stopActive.current) {
-      // Gesto recusado: avisa o fim, para o click seguinte não ser tratado como clique novo.
-      onRelease(false);
+      // Gesto recusado: avisa o fim, para o click seguinte não ser tratado como clique novo, e
+      // marca a recusa, para ninguém gravar a ordem de um arraste que ainda está em curso.
+      onRelease(false, true);
       return;
     }
     event.preventDefault();
@@ -63,7 +64,7 @@ export function useExerciseDrag(
     } catch (error) {
       // setPointerCapture lança DOMException se o ponteiro já não está ativo: não há arraste.
       if (error instanceof DOMException) {
-        onRelease(false);
+        onRelease(false, true);
         return;
       }
       throw error;

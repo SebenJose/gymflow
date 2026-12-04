@@ -429,14 +429,14 @@ describe('Fichas de treino (e2e)', () => {
       );
     });
 
-    it('400 quando a ordem não tem exatamente as fichas do aluno', async () => {
+    it('409 quando a ordem não tem exatamente as fichas do aluno', async () => {
       const [first] = await fabiWorkouts();
 
       const response = await http()
         .put('/workouts/order')
         .set(...auth(instructorToken))
         .send({ studentId: fabiId, workoutIds: [first?.id] })
-        .expect(400);
+        .expect(409);
 
       expect(bodyOf(response).error.message).toBe(
         'A nova ordem deve conter exatamente as fichas do aluno',
