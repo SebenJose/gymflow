@@ -6,6 +6,9 @@ export const studentSchema = z.object({
   name: z.string(),
   email: z.string(),
   isActive: z.boolean(),
+  // `YYYY-MM-DD`.
+  birthDate: z.string().nullable(),
+  monthlyWorkoutGoal: z.number().int().nullable(),
   planName: z.string().nullable(),
   subscriptionStatus: z.enum(['active', 'suspended', 'cancelled']).nullable(),
   workoutCount: z.number(),
@@ -21,3 +24,6 @@ export const studentListSchema = z.array(studentSchema);
 export const studentIdSchema = z.guid();
 
 export type Student = z.infer<typeof studentSchema>;
+
+// Resposta de uma alteração no usuário (ex.: meta mensal): só confirma que a API devolveu o usuário.
+export const updatedUserSchema = z.object({ id: z.string() });

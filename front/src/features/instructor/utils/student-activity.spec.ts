@@ -13,6 +13,8 @@ function student(overrides: Partial<Student>): Student {
     name: 'Ana Lima',
     email: 'ana@gymflow.dev',
     isActive: true,
+    birthDate: null,
+    monthlyWorkoutGoal: null,
     planName: 'Mensal',
     subscriptionStatus: 'active',
     workoutCount: 2,
