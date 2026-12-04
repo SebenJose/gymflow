@@ -3,7 +3,7 @@
 import { Plus } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useFormContext } from 'react-hook-form';
-import { useExerciseDrag } from '../hooks/use-exercise-drag';
+import { useRowDrag } from '../hooks/use-row-drag';
 import { useExerciseList } from '../hooks/use-exercise-list';
 import type { ExerciseFieldArray } from '../hooks/use-workout-editor';
 import { WORKOUT_MAX_EXERCISES, type WorkoutFormValues } from '../schemas/workout-form-schema';
@@ -20,7 +20,7 @@ export function ExerciseFields({ exercises }: ExerciseFieldsProps): ReactElement
   } = useFormContext<WorkoutFormValues>();
   const list = useExerciseList(exercises);
   const { fields, listRef, isFull, addExercise, removeExercise, moveExercise } = list;
-  const drag = useExerciseDrag(listRef, list.reorderExercise);
+  const drag = useRowDrag(listRef, list.reorderExercise);
 
   return (
     <section

@@ -1,41 +1,90 @@
-import { Pencil, Trash2 } from 'lucide-react';
-import type { ReactElement } from 'react';
-import { Button } from '@/components/ui/button';
+import { ArrowDown, ArrowUp, Pencil, Trash2 } from 'lucide-react';
+import type { PointerEvent, ReactElement } from 'react';
+import { ActionMenu } from '@/components/ui/action-menu';
+import { Badge } from '@/components/ui/badge';
 import { LinkButton } from '@/components/ui/link-button';
-import type { Workout } from '@/features/workouts';
-import { formatDate } from '@/lib/format';
-import { formatWorkoutTitle } from '@/features/workouts';
+import { formatWorkoutTitle, type Workout } from '@/features/workouts';
+import { formatDayMonth, workoutLetter } from '../utils/workout-sequence';
+import { WorkoutDragHandle } from './workout-drag-handle';
+
+export type WorkoutRowPosition = { index: number; count: number; isDragging: boolean };
+
+export type WorkoutRowActions = {
+  onDragStart: (event: PointerEvent<HTMLElement>) => void;
+  onMove: (to: number) => void;
+  onDelete: () => void;
+};
 
 type WorkoutListItemProps = {
   workout: Workout;
-  onDelete: (workout: Workout) => void;
+  // "8 exercícios · último treino: Hoje"
+  subtitle: string;
+  needsUpdate: boolean;
+  position: WorkoutRowPosition;
+  actions: WorkoutRowActions;
 };
 
-export function WorkoutListItem({ workout, onDelete }: WorkoutListItemProps): ReactElement {
-  const exerciseCount = workout.exercises.length;
-  const exerciseLabel = exerciseCount === 1 ? 'exercício' : 'exercícios';
+export function WorkoutListItem({
+  workout,
+  subtitle,
+  needsUpdate,
+  position: { index, count, isDragging },
+  actions: { onDragStart, onMove, onDelete },
+}: WorkoutListItemProps): ReactElement {
+  const title = formatWorkoutTitle(workout);
+  const menuItems = [
+    {
+      label: 'Mover para cima',
+      icon: ArrowUp,
+      disabled: index === 0,
+      onSelect: () => onMove(index - 1),
+    },
+    {
+      label: 'Mover para baixo',
+      icon: ArrowDown,
+      disabled: index === count - 1,
+      onSelect: () => onMove(index + 1),
+    },
+    { label: 'Excluir ficha', icon: Trash2, tone: 'danger' as const, onSelect: onDelete },
+  ];
 
   return (
-    <li className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-      <div className="flex min-w-0 flex-col gap-1">
-        <h2 className="text-base font-semibold break-words text-foreground">
-          {formatWorkoutTitle(workout)}
-        </h2>
-        <p className="text-sm text-muted">
-          {exerciseCount} {exerciseLabel} · Atualizada em {formatDate(workout.updatedAt)}
-        </p>
+    <li
+      className={`flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-border px-4 py-4 transition-colors sm:px-6 ${isDragging ? 'bg-surface-2' : ''}`}
+    >
+      <div className="flex min-w-0 flex-1 basis-72 items-center gap-3 sm:gap-4">
+        <WorkoutDragHandle
+          label={title}
+          index={index}
+          count={count}
+          onDragStart={onDragStart}
+          onMove={onMove}
+        />
+        <span
+          aria-hidden="true"
+          className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-background text-base font-semibold text-foreground"
+        >
+          {workoutLetter(index)}
+        </span>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h3 className="text-[15px] font-semibold break-words text-foreground">{title}</h3>
+          <p className="text-[13px] text-muted">{subtitle}</p>
+        </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex w-full items-center justify-end gap-3 sm:w-auto sm:gap-4">
+        {needsUpdate ? (
+          <Badge dot>Atualizar ficha</Badge>
+        ) : (
+          <span className="text-[13px] text-muted">
+            Atualizada em {formatDayMonth(workout.updatedAt)}
+          </span>
+        )}
         <LinkButton href={`/instrutor/fichas/${workout.id}`} variant="secondary">
           <Pencil aria-hidden="true" className="size-4" />
           Editar
           <span className="sr-only">{workout.name}</span>
         </LinkButton>
-        <Button variant="danger" onClick={() => onDelete(workout)}>
-          <Trash2 aria-hidden="true" className="size-4" />
-          Excluir
-          <span className="sr-only">{workout.name}</span>
-        </Button>
+        <ActionMenu label={`Ações de ${workout.name}`} items={menuItems} />
       </div>
     </li>
   );
