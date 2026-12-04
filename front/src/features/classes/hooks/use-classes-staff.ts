@@ -1,18 +1,22 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useWatch } from 'react-hook-form';
 import { useAsync } from '@/lib/use-async';
 import { useSessionStore } from '@/stores/session-store';
 import type { GymClass } from '../schemas/class-schema';
 import type { Instructor } from '../schemas/instructor-schema';
 import type { UnitOption } from '../schemas/unit-schema';
-import { listInstructors, listMyUnits, listUnits } from '../services/classes-staff-service';
+import { listMyUnits, listUnits } from '../services/classes-staff-service';
+import { instructorOptionsFor, isInstructorAllowed } from '../utils/class-form-values';
 import { useClassDeletion, type UseClassDeletionResult } from './use-class-deletion';
 import { useClassForm, type UseClassFormResult } from './use-class-form';
+import { useUnitInstructors } from './use-unit-instructors';
 import { ALL_UNITS, useStaffWeek, type UseStaffWeekResult } from './use-staff-week';
 
 export type UseClassesStaffResult = {
   week: UseStaffWeekResult;
+  // Quem atua na unidade escolhida no formulário (e o instrutor atual da aula em edição).
   instructors: readonly Instructor[];
   // Admin escolhe entre todas as unidades ativas; o instrutor, entre as unidades em que atua.
   units: readonly UnitOption[];
@@ -28,9 +32,9 @@ export type UseClassesStaffResult = {
 export function useClassesStaff(): UseClassesStaffResult {
   const isInstructor = useSessionStore((state) => state.user?.role === 'instructor');
   const week = useStaffWeek();
-  const instructors = useAsync(listInstructors);
   const units = useAsync(isInstructor ? listMyUnits : listUnits);
   const form = useClassForm(week.reload);
+  const instructors = useFormInstructors(form);
   const deletion = useClassDeletion(week.reload);
   const [rosterTarget, setRosterTarget] = useState<GymClass | undefined>(undefined);
   const unitOptions = units.data ?? [];
@@ -43,7 +47,7 @@ export function useClassesStaff(): UseClassesStaffResult {
 
   return {
     week,
-    instructors: instructors.data ?? [],
+    instructors,
     units: unitOptions,
     form,
     deletion,
@@ -52,4 +56,22 @@ export function useClassesStaff(): UseClassesStaffResult {
     openRoster: setRosterTarget,
     closeRoster: () => setRosterTarget(undefined),
   };
+}
+
+// O instrutor escolhido sai quando a unidade muda para uma em que ele não atua (a API recusaria).
+// O da aula em edição continua na unidade original, mesmo sem vínculo: a aula já era dele.
+function useFormInstructors({ form, editingClass }: UseClassFormResult): readonly Instructor[] {
+  const unitId = useWatch({ control: form.control, name: 'unitId' });
+  const unitInstructors = useUnitInstructors(unitId);
+  const original = editingClass?.unit.id === unitId ? (editingClass.instructor ?? null) : null;
+  const options = instructorOptionsFor(unitInstructors ?? [], original);
+
+  useEffect(() => {
+    if (unitInstructors === undefined) return;
+    if (!isInstructorAllowed(form.getValues('instructorId'), unitInstructors, original?.id)) {
+      form.setValue('instructorId', '');
+    }
+  }, [form, unitInstructors, original?.id]);
+
+  return options;
 }

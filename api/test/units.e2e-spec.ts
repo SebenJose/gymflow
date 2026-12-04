@@ -305,6 +305,33 @@ describe('Unidades (e2e)', () => {
       expect(unitsOf(response)).toHaveLength(2);
     });
 
+    it('200 equipe lista os instrutores ativos da unidade', async () => {
+      for (const token of [adminToken, instructorToken]) {
+        const response = await http()
+          .get(`/units/${downtownId}/instructors`)
+          .set(...auth(token))
+          .expect(200);
+        expect(bodyOf(response).data).toEqual([{ id: instructorId, name: INSTRUCTOR.name }]);
+      }
+      const empty = await http()
+        .get(`/units/${closedId}/instructors`)
+        .set(...auth(adminToken))
+        .expect(200);
+      expect(bodyOf(empty).data).toEqual([]);
+    });
+
+    it('403 aluno, 404 unidade inexistente e 401 sem token nos instrutores da unidade', async () => {
+      await http()
+        .get(`/units/${downtownId}/instructors`)
+        .set(...auth(studentToken))
+        .expect(403);
+      await http()
+        .get(`/units/${MISSING_ID}/instructors`)
+        .set(...auth(adminToken))
+        .expect(404);
+      await http().get(`/units/${downtownId}/instructors`).expect(401);
+    });
+
     it('403 aluno não acessa unidades de instrutor', async () => {
       await http()
         .get('/users/me/units')

@@ -54,3 +54,19 @@ export function unitOptionsFor(
   }
   return [...units, current];
 }
+
+/**
+ * Se o instrutor escolhido pode ficar na aula: sem instrutor, o instrutor original da aula em
+ * edição, ou alguém que atua na unidade.
+ */
+export function isInstructorAllowed(
+  selectedId: string,
+  unitInstructors: readonly Instructor[],
+  originalId: string | undefined,
+): boolean {
+  return (
+    selectedId === '' ||
+    selectedId === originalId ||
+    unitInstructors.some((instructor) => instructor.id === selectedId)
+  );
+}

@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { UserRole } from '../../common/types/user-role.js';
+import { User } from '../users/entities/user.entity.js';
 import { InstructorUnit } from './entities/instructor-unit.entity.js';
 import { Unit } from './entities/unit.entity.js';
 
@@ -15,6 +17,18 @@ export class InstructorUnitsRepository {
       .innerJoin(InstructorUnit, 'link', 'link.unitId = unit.id')
       .where('link.instructorId = :instructorId', { instructorId })
       .orderBy('unit.name', 'ASC')
+      .getMany();
+  }
+
+  /** Instrutores ativos que atuam na unidade, em ordem alfabética. */
+  findInstructorsOf(unitId: string): Promise<User[]> {
+    return this.units.manager
+      .createQueryBuilder(User, 'user')
+      .innerJoin(InstructorUnit, 'link', 'link.instructorId = user.id')
+      .where('link.unitId = :unitId', { unitId })
+      .andWhere('user.role = :role', { role: UserRole.Instructor })
+      .andWhere('user.isActive = true')
+      .orderBy('user.name', 'ASC')
       .getMany();
   }
 

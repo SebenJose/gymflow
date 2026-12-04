@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
 import type { GymClass } from '../schemas/class-schema';
 import { useClassesStaff } from '../hooks/use-classes-staff';
-import { instructorOptionsFor, unitOptionsFor } from '../utils/class-form-values';
+import { unitOptionsFor } from '../utils/class-form-values';
 import { ClassEditActions } from './class-edit-actions';
 import { ClassFormDialog } from './class-form-dialog';
 import { DeleteClassDialog } from './delete-class-dialog';
@@ -58,7 +58,7 @@ export function StaffClassesScreen(): ReactElement {
       <ClassFormDialog
         form={form}
         options={{
-          instructors: instructorOptionsFor(staff.instructors, editing?.instructor ?? null),
+          instructors: staff.instructors,
           units: unitOptionsFor(staff.units, editing?.unit),
         }}
         actions={

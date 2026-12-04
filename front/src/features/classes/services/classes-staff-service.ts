@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { ApiError } from '@/lib/api-error';
 import { api } from '@/lib/api-client';
 import {
   gymClassSchema,
@@ -11,10 +10,8 @@ import { instructorSchema, type Instructor } from '../schemas/instructor-schema'
 import { unitOptionSchema, type UnitOption } from '../schemas/unit-schema';
 
 const CLASSES_PATH = '/classes';
-const USERS_PATH = '/users';
 const UNITS_PATH = '/units';
 const MY_UNITS_PATH = '/users/me/units';
-const FORBIDDEN_STATUS = 403;
 
 // Corpo de POST/PATCH. `description: null` limpa a descrição, `room: null` limpa a sala;
 // `instructorId` ausente fica sem instrutor.
@@ -68,13 +65,10 @@ export function listMyUnits(): Promise<UnitOption[]> {
   return api.get(MY_UNITS_PATH, z.array(unitOptionSchema));
 }
 
-// Só admin enxerga todos os usuários. Para instrutor a API responde 403: a lista fica vazia
-// (o select mostra só "Sem instrutor") em vez de virar erro na tela.
-export async function listInstructors(): Promise<Instructor[]> {
-  try {
-    return await api.get(USERS_PATH, z.array(instructorSchema), { role: 'instructor' });
-  } catch (cause: unknown) {
-    if (cause instanceof ApiError && cause.statusCode === FORBIDDEN_STATUS) return [];
-    throw cause;
-  }
+// Instrutores ativos que atuam na unidade: só eles podem dar aula nela.
+export function listUnitInstructors(unitId: string): Promise<Instructor[]> {
+  return api.get(
+    `${UNITS_PATH}/${encodeURIComponent(unitId)}/instructors`,
+    z.array(instructorSchema),
+  );
 }

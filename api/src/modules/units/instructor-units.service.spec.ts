@@ -19,8 +19,12 @@ describe('InstructorUnitsService', () => {
   const instructorUnitsRepository = {
     findUnitsOf: vi.fn<InstructorUnitsRepository['findUnitsOf']>(),
     replace: vi.fn<InstructorUnitsRepository['replace']>(),
+    findInstructorsOf: vi.fn<InstructorUnitsRepository['findInstructorsOf']>(),
   };
-  const unitsRepository = { findByIds: vi.fn<UnitsRepository['findByIds']>() };
+  const unitsRepository = {
+    findByIds: vi.fn<UnitsRepository['findByIds']>(),
+    findById: vi.fn<UnitsRepository['findById']>(),
+  };
   const usersService = { findById: vi.fn<UsersService['findById']>() };
   // Os mocks implementam só os métodos usados pelo service.
   const service = new InstructorUnitsService(
@@ -55,6 +59,23 @@ describe('InstructorUnitsService', () => {
       instructorUnitsRepository.findUnitsOf.mockResolvedValue([activeUnit]);
 
       await expect(service.findForUser('i1')).resolves.toEqual([activeUnit]);
+    });
+  });
+
+  describe('findInstructors', () => {
+    it('lista os instrutores da unidade', async () => {
+      unitsRepository.findById.mockResolvedValue(activeUnit);
+      instructorUnitsRepository.findInstructorsOf.mockResolvedValue([instructor]);
+
+      await expect(service.findInstructors('u1')).resolves.toEqual([instructor]);
+      expect(instructorUnitsRepository.findInstructorsOf).toHaveBeenCalledWith('u1');
+    });
+
+    it('lança 404 quando a unidade não existe', async () => {
+      unitsRepository.findById.mockResolvedValue(null);
+
+      await expect(service.findInstructors('x')).rejects.toBeInstanceOf(NotFoundException);
+      expect(instructorUnitsRepository.findInstructorsOf).not.toHaveBeenCalled();
     });
   });
 
