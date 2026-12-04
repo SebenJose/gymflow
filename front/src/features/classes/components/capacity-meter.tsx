@@ -30,8 +30,9 @@ export function CapacityMeter({ gymClass }: CapacityMeterProps): ReactElement {
   const fillWidth = FILL_WIDTH_CLASSES[Math.round(occupancy * FILL_STEPS)] ?? 'w-0';
 
   return (
-    <div className="flex w-full flex-col gap-2 md:w-[200px] md:shrink-0">
-      <div className="flex items-center justify-between gap-3 text-sm">
+    <div className="order-last flex w-full flex-col gap-2 md:order-none md:w-[200px] md:shrink-0">
+      {/* No celular (7m) só a barra aparece; o texto continua para o leitor de tela. */}
+      <div className="sr-only items-center justify-between gap-3 text-sm md:not-sr-only md:flex">
         <span className={cn('font-medium', isFull ? 'text-danger' : 'text-foreground')}>
           {isFull ? 'Sem vagas' : spotsLabel}
         </span>

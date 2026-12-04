@@ -1,12 +1,14 @@
 'use client';
 
-import { UserPlus, Users } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 import { useEffect, useRef, type ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import type { UserRole } from '@/lib/roles';
-import { EmptyState } from '@/components/ui/empty-state';
-import { ErrorState } from '@/components/ui/error-state';
+import {
+  InstructorUnitsDialog,
+  useInstructorUnits,
+  type UseInstructorUnitsResult,
+} from '@/features/units';
 import { useCreateUser } from '../hooks/use-create-user';
 import { useCurrentUserId } from '../hooks/use-current-user-id';
 import { useRoleChange, type UseRoleChangeResult } from '../hooks/use-role-change';
@@ -16,10 +18,7 @@ import { CreateUserDialog } from './create-user-dialog';
 import { RoleChangeDialog } from './role-change-dialog';
 import { ToggleUserDialog } from './toggle-user-dialog';
 import { UsersFilters } from './users-filters';
-import { UsersSkeleton } from './users-skeleton';
-import { UsersTable, type UsersTableProps } from './users-table';
-
-type RowActionProps = Omit<UsersTableProps, 'users'>;
+import { UsersList, type RowActionProps } from './users-list';
 
 type UsersScreenProps = {
   // Abre a criação já neste papel (link "Novo aluno" da Visão geral).
@@ -40,6 +39,8 @@ export function UsersScreen({ createRole }: UsersScreenProps): ReactElement {
   };
   const actions = useUserActions(reloadAfterChange);
   const roleChange = useRoleChange(reloadAfterChange);
+  // O vínculo com unidades não muda a lista: não recarrega.
+  const instructorUnits = useInstructorUnits();
   const hasActiveFilter = list.filter.role !== 'all' || list.filter.status !== 'all';
 
   useEffect(() => {
@@ -48,7 +49,7 @@ export function UsersScreen({ createRole }: UsersScreenProps): ReactElement {
     listRef.current?.focus();
   }, [list.isLoading]);
 
-  const rowActions = buildRowActions({ list, actions, roleChange, currentUserId });
+  const rowActions = buildRowActions({ list, actions, roleChange, instructorUnits, currentUserId });
 
   return (
     <div className="flex flex-col gap-8">
@@ -73,7 +74,7 @@ export function UsersScreen({ createRole }: UsersScreenProps): ReactElement {
       <div className="flex flex-col gap-6">
         <UsersFilters filter={list.filter} onChange={list.changeFilter} />
         <section ref={listRef} tabIndex={-1} aria-label="Lista de usuários">
-          {renderList(list, hasActiveFilter, rowActions)}
+          <UsersList list={list} hasActiveFilter={hasActiveFilter} rowActions={rowActions} />
         </section>
       </div>
 
@@ -105,6 +106,8 @@ export function UsersScreen({ createRole }: UsersScreenProps): ReactElement {
         onConfirm={roleChange.confirm}
         onClose={roleChange.close}
       />
+
+      <InstructorUnitsDialog control={instructorUnits} />
     </div>
   );
 }
@@ -113,6 +116,7 @@ type RowActionSources = {
   list: UseUsersAdminResult;
   actions: UseUserActionsResult;
   roleChange: UseRoleChangeResult;
+  instructorUnits: UseInstructorUnitsResult;
   currentUserId: string | undefined;
 };
 
@@ -121,47 +125,23 @@ function buildRowActions({
   list,
   actions,
   roleChange,
+  instructorUnits,
   currentUserId,
 }: RowActionSources): RowActionProps {
+  const isSaving = actions.isBusy || roleChange.isSaving || instructorUnits.isSaving;
   return {
     currentUserId,
-    isBusy: list.isLoading || actions.isBusy || roleChange.isSaving,
-    onRoleChange: (user, role) => {
-      if (!actions.isBusy) roleChange.requestRoleChange(user, role);
-    },
-    onToggle: (user) => {
-      if (!roleChange.isSaving) actions.requestToggle(user);
+    isBusy: list.isLoading || isSaving,
+    actions: {
+      onRoleChange: (user, role) => {
+        if (!isSaving) roleChange.requestRoleChange(user, role);
+      },
+      onToggle: (user) => {
+        if (!isSaving) actions.requestToggle(user);
+      },
+      onEditUnits: (user) => {
+        if (!isSaving) instructorUnits.open({ id: user.id, name: user.name });
+      },
     },
   };
-}
-
-function renderList(
-  list: UseUsersAdminResult,
-  hasActiveFilter: boolean,
-  rowActions: RowActionProps,
-): ReactElement {
-  if (list.error !== undefined) {
-    return (
-      <Card>
-        <ErrorState message="Não foi possível carregar os usuários" onRetry={list.reload} />
-      </Card>
-    );
-  }
-  if (list.isLoading || list.users === undefined) return <UsersSkeleton />;
-  if (list.users.length === 0) {
-    return (
-      <Card>
-        <EmptyState
-          icon={Users}
-          title="Nenhum usuário"
-          description={
-            hasActiveFilter
-              ? 'Nenhum usuário com estes filtros.'
-              : 'Cadastre o primeiro usuário da academia.'
-          }
-        />
-      </Card>
-    );
-  }
-  return <UsersTable users={list.users} {...rowActions} />;
 }

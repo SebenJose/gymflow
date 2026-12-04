@@ -7,44 +7,54 @@ import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import type { UseClassesStaffResult } from '../hooks/use-classes-staff';
-import { StaffClassTable } from './staff-class-table';
-import { StaffClassTableSkeleton } from './staff-class-table-skeleton';
+import { StaffDayList } from './staff-day-list';
+import { StaffWeekGrid } from './staff-week-grid';
+import { StaffWeekSkeleton } from './staff-week-skeleton';
 
 type StaffClassesContentProps = {
   staff: UseClassesStaffResult;
 };
 
-// Só decide o estado da lista (erro, carregando, vazio, tabela); o cabeçalho e os diálogos ficam na tela.
+// Só decide o estado da semana (erro, carregando, vazia, grade); a barra e os diálogos ficam na tela.
 export function StaffClassesContent({ staff }: StaffClassesContentProps): ReactElement {
-  if (staff.error) {
+  const { week } = staff;
+  if (week.error) {
     return (
       <Card>
-        <ErrorState message="Não foi possível carregar as aulas" onRetry={staff.reload} />
+        <ErrorState message="Não foi possível carregar as aulas" onRetry={week.reload} />
       </Card>
     );
   }
-  // Esqueleto só sem dados: em recarga a lista antiga continua na tela.
-  if (staff.classes === undefined) {
-    return <StaffClassTableSkeleton />;
+  if (week.grid === undefined) {
+    return <StaffWeekSkeleton />;
   }
-  if (staff.classes.length === 0) {
+  if (week.grid.rows.length === 0) {
     return (
       <Card>
         <EmptyState
           icon={CalendarDays}
-          title="Nenhuma aula nos próximos 30 dias"
-          description="Cadastre uma aula coletiva para os alunos reservarem vaga."
-          action={<Button onClick={staff.form.openCreate}>Nova aula</Button>}
+          title="Nenhuma aula nesta semana"
+          description="Cadastre uma aula coletiva ou veja outra semana pelas setas acima."
+          action={<Button onClick={staff.openCreate}>Nova aula</Button>}
         />
       </Card>
     );
   }
   return (
-    <StaffClassTable
-      classes={staff.classes}
-      onEdit={staff.form.openEdit}
-      onDelete={staff.deletion.request}
-      onRoster={staff.openRoster}
-    />
+    <div className="flex flex-col gap-4">
+      <StaffWeekGrid
+        grid={week.grid}
+        highlightedClassId={week.highlightedClassId}
+        onSelect={staff.form.openEdit}
+      />
+      <StaffDayList
+        grid={week.grid}
+        highlightedClassId={week.highlightedClassId}
+        onSelect={staff.form.openEdit}
+      />
+      <p className="text-sm text-muted">
+        Clique em uma aula para editar horário, instrutor, sala e limite de vagas.
+      </p>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatClassPlace } from './class-place';
+import { formatClassPlace, formatInstructorAndRoom } from './class-place';
 
 describe('formatClassPlace', () => {
   it('junta a sala e o primeiro nome do instrutor', () => {
@@ -18,5 +18,21 @@ describe('formatClassPlace', () => {
 
   it('trata sala e nome só com espaços como vazios', () => {
     expect(formatClassPlace({ room: '   ', instructor: { name: '  ' } })).toBe('Sem instrutor');
+  });
+});
+
+describe('formatInstructorAndRoom', () => {
+  const source = { room: 'Sala 1', instructor: { name: 'Carlos Lima' } };
+
+  it('põe o instrutor antes da sala, com o nome completo', () => {
+    expect(formatInstructorAndRoom(source, false)).toBe('Carlos Lima · Sala 1');
+  });
+
+  it('usa só o primeiro nome na versão curta', () => {
+    expect(formatInstructorAndRoom(source, true)).toBe('Carlos · Sala 1');
+  });
+
+  it('sem sala e sem instrutor, mostra o texto padrão', () => {
+    expect(formatInstructorAndRoom({ room: ' ', instructor: null }, false)).toBe('Sem instrutor');
   });
 });

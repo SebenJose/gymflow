@@ -1,10 +1,11 @@
 import { useId, type ReactElement } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { ReservationStatus } from '../lib/schedule';
 import { CancelDeadlineHint } from './cancel-deadline-hint';
 import { ReserveHint } from './reserve-hint';
 
-const ACTION_WIDTH_CLASSES = 'w-full md:w-[140px] md:shrink-0';
+const ACTION_WIDTH_CLASSES = 'max-w-40 shrink-0 md:w-[140px] md:max-w-none';
 
 // Estado e ações de reserva de um card. Agrupado para o card e a lista não passarem props soltas.
 export type ClassCardBooking = {
@@ -30,11 +31,19 @@ function renderActionButton(
 ): ReactElement {
   const { status, isPending, canReserve, canCancel, onReserve, onCancel } = booking;
 
+  // No celular (7m) a aula lotada mostra o selo no lugar do botão.
   if (status === 'full') {
     return (
-      <Button variant="secondary" disabled className="w-full">
-        Lotada
-      </Button>
+      <>
+        <span className="self-end md:hidden">
+          <Badge tone="danger" dot>
+            Lotada
+          </Badge>
+        </span>
+        <Button variant="secondary" disabled className="hidden w-full md:inline-flex">
+          Lotada
+        </Button>
+      </>
     );
   }
   if (status === 'booked') {

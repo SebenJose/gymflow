@@ -10,7 +10,21 @@ type ClassPlaceSource = {
 // para caber nas listas; sem sala (é opcional), fica só o instrutor. Texto só com espaços
 // conta como vazio.
 export function formatClassPlace({ room, instructor }: ClassPlaceSource): string {
-  const instructorName = instructor?.name.trim().split(/\s+/).at(0) || NO_INSTRUCTOR_TEXT;
+  const instructorName = firstName(instructor) || NO_INSTRUCTOR_TEXT;
   const roomName = room?.trim();
   return roomName ? `${roomName} · ${instructorName}` : instructorName;
+}
+
+// Ordem da agenda do aluno no protótipo: "Carlos Lima · Sala 1" (no celular, "Carlos · Sala 1").
+export function formatInstructorAndRoom(
+  { room, instructor }: ClassPlaceSource,
+  isShort: boolean,
+): string {
+  const name = (isShort ? firstName(instructor) : instructor?.name.trim()) || NO_INSTRUCTOR_TEXT;
+  const roomName = room?.trim();
+  return roomName ? `${name} · ${roomName}` : name;
+}
+
+function firstName(instructor: ClassPlaceSource['instructor']): string | undefined {
+  return instructor?.name.trim().split(/\s+/).at(0);
 }
