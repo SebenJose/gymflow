@@ -27,7 +27,7 @@ describe('InstructorUnitsService', () => {
     findByIds: vi.fn<UnitsRepository['findByIds']>(),
   };
   const unitsService = { findOne: vi.fn<UnitsService['findOne']>() };
-  const admin = { id: 'a1', role: UserRole.Admin } as AuthUser;
+  const admin: AuthUser = { id: 'a1', role: UserRole.Admin };
   const usersService = { findById: vi.fn<UsersService['findById']>() };
   // Os mocks implementam só os métodos usados pelo service.
   const service = new InstructorUnitsService(

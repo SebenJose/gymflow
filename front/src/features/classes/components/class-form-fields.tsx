@@ -2,9 +2,7 @@ import type { ReactElement } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { NO_INSTRUCTOR_TEXT } from '../lib/class-place';
 import type { ClassFormValues } from '../schemas/class-form-schema';
 import {
   CLASS_MAX_CAPACITY,
@@ -14,11 +12,14 @@ import {
 } from '../schemas/class-form-schema';
 import type { Instructor } from '../schemas/instructor-schema';
 import type { UnitOption } from '../schemas/unit-schema';
+import { ClassInstructorField } from './class-instructor-field';
 import { ClassPlaceFields } from './class-place-fields';
 
 type ClassFormFieldsProps = {
   form: UseFormReturn<ClassFormValues>;
   instructors: readonly Instructor[];
+  onRetryInstructors: (() => void) | undefined;
+  emptyInstructorLabel: string;
   units: readonly UnitOption[];
   isDisabled: boolean;
 };
@@ -27,6 +28,8 @@ type ClassFormFieldsProps = {
 export function ClassFormFields({
   form,
   instructors,
+  onRetryInstructors,
+  emptyInstructorLabel,
   units,
   isDisabled,
 }: ClassFormFieldsProps): ReactElement {
@@ -49,18 +52,13 @@ export function ClassFormFields({
         )}
       </Field>
 
-      <Field label="Instrutor" error={errors.instructorId?.message}>
-        {(controlProps) => (
-          <Select {...controlProps} {...register('instructorId')} disabled={isDisabled}>
-            <option value="">{NO_INSTRUCTOR_TEXT}</option>
-            {instructors.map((instructor) => (
-              <option key={instructor.id} value={instructor.id}>
-                {instructor.name}
-              </option>
-            ))}
-          </Select>
-        )}
-      </Field>
+      <ClassInstructorField
+        form={form}
+        instructors={instructors}
+        onRetry={onRetryInstructors}
+        emptyLabel={emptyInstructorLabel}
+        isDisabled={isDisabled}
+      />
 
       <ClassPlaceFields form={form} units={units} isDisabled={isDisabled} />
 

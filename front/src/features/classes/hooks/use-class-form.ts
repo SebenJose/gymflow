@@ -25,6 +25,8 @@ export type UseClassFormResult = {
   isOpen: boolean;
   isEditing: boolean;
   isSaving: boolean;
+  // Aula que já começou: a API só aceita horário futuro, então ela abre só para consulta.
+  isReadOnly: boolean;
   saveError: string | undefined;
   // Aula em edição, para o diálogo oferecer o instrutor atual mesmo fora da lista.
   editingClass: GymClass | undefined;
@@ -44,6 +46,7 @@ export function useClassForm(onSaved: () => void): UseClassFormResult {
   const [isOpen, setIsOpen] = useState(false);
   // Aula em edição; undefined quando o diálogo está criando uma nova.
   const [editingClass, setEditingClass] = useState<GymClass | undefined>(undefined);
+  const [isReadOnly, setIsReadOnly] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | undefined>(undefined);
   // Trava síncrona: um segundo envio antes do render não cria/edita duas vezes e não permite fechar.
@@ -52,6 +55,7 @@ export function useClassForm(onSaved: () => void): UseClassFormResult {
   const openCreate = (defaults: Partial<ClassFormValues> = {}): void => {
     form.reset({ ...CLASS_FORM_DEFAULT_VALUES, ...defaults });
     setEditingClass(undefined);
+    setIsReadOnly(false);
     setSaveError(undefined);
     setIsOpen(true);
   };
@@ -59,6 +63,7 @@ export function useClassForm(onSaved: () => void): UseClassFormResult {
   const openEdit = (gymClass: GymClass): void => {
     form.reset(classToFormValues(gymClass));
     setEditingClass(gymClass);
+    setIsReadOnly(Date.parse(gymClass.startsAt) <= Date.now());
     setSaveError(undefined);
     setIsOpen(true);
   };
@@ -96,7 +101,7 @@ export function useClassForm(onSaved: () => void): UseClassFormResult {
 
   const submit = (event?: BaseSyntheticEvent): Promise<void> => {
     event?.preventDefault();
-    if (isInFlight.current) return Promise.resolve();
+    if (isInFlight.current || isReadOnly) return Promise.resolve();
     isInFlight.current = true;
     return form
       .handleSubmit(save)()
@@ -110,6 +115,7 @@ export function useClassForm(onSaved: () => void): UseClassFormResult {
     isOpen,
     isEditing: editingClass !== undefined,
     isSaving,
+    isReadOnly,
     saveError,
     editingClass,
     openCreate,

@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
 import type { GymClass } from '../schemas/class-schema';
 import { useClassesStaff } from '../hooks/use-classes-staff';
+import { NO_INSTRUCTOR_TEXT } from '../lib/class-place';
 import { unitOptionsFor } from '../utils/class-form-values';
 import { ClassEditActions } from './class-edit-actions';
 import { ClassFormDialog } from './class-form-dialog';
@@ -12,6 +13,8 @@ import { DeleteClassDialog } from './delete-class-dialog';
 import { RosterDialog } from './roster-dialog';
 import { StaffClassesContent } from './staff-classes-content';
 import { StaffWeekToolbar } from './staff-week-toolbar';
+
+const CREATOR_INSTRUCTOR_TEXT = 'Você';
 
 // Container da gestão de aulas da equipe: liga os hooks aos componentes.
 export function StaffClassesScreen(): ReactElement {
@@ -59,6 +62,12 @@ export function StaffClassesScreen(): ReactElement {
         form={form}
         options={{
           instructors: staff.instructors,
+          onRetryInstructors: staff.retryInstructors,
+          // Sem escolher outro, a aula nova do instrutor fica com ele mesmo (regra da API).
+          emptyInstructorLabel:
+            staff.isInstructor && editing === undefined
+              ? CREATOR_INSTRUCTOR_TEXT
+              : NO_INSTRUCTOR_TEXT,
           units: unitOptionsFor(staff.units, editing?.unit),
         }}
         actions={

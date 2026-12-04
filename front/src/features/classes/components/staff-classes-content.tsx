@@ -18,6 +18,13 @@ type StaffClassesContentProps = {
 // Só decide o estado da semana (erro, carregando, vazia, grade); a barra e os diálogos ficam na tela.
 export function StaffClassesContent({ staff }: StaffClassesContentProps): ReactElement {
   const { week } = staff;
+  if (staff.reloadUnits !== undefined) {
+    return (
+      <Card>
+        <ErrorState message="Não foi possível carregar as unidades" onRetry={staff.reloadUnits} />
+      </Card>
+    );
+  }
   if (week.error) {
     return (
       <Card>

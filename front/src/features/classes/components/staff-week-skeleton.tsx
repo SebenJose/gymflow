@@ -10,9 +10,10 @@ const DAY_COUNT = 6;
 export function StaffWeekSkeleton(): ReactElement {
   return (
     <div
-      aria-hidden="true"
+      role="status"
       className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4"
     >
+      <span className="sr-only">Carregando aulas</span>
       {Array.from({ length: ROW_COUNT }, (_, row) => (
         <div key={row} className="grid grid-cols-1 gap-3 lg:grid-cols-[4rem_repeat(6,1fr)]">
           <Skeleton className="hidden h-4 w-12 lg:block" />
