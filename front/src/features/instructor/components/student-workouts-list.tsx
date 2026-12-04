@@ -104,8 +104,8 @@ export function StudentWorkoutsList({
             position={{ index, count, isDragging: drag.draggingIndex === index }}
             actions={{
               onDragStart: (event) =>
-                drag.startDrag(event, index, (wasTap) => {
-                  if (!wasTap) order.save();
+                drag.startDrag(event, index, (wasTap, wasRefused) => {
+                  if (!wasTap && wasRefused !== true) order.save();
                 }),
               onMove: (to) => {
                 pendingFocusIndex.current = to;

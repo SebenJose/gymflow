@@ -12,7 +12,7 @@ const ERROR_TITLE = 'Não foi possível salvar a ordem das fichas';
 const UNEXPECTED_ERROR_MESSAGE = 'Tente novamente.';
 const OUTDATED_MESSAGE =
   'A lista de fichas mudou em outro lugar. Ela foi recarregada; tente de novo.';
-const BAD_REQUEST_STATUS = 400;
+const CONFLICT_STATUS = 409;
 
 export type UseWorkoutOrderResult = {
   ordered: readonly Workout[];
@@ -29,7 +29,7 @@ const sameIds = (a: readonly string[], b: readonly string[]): boolean =>
 
 /**
  * Ordem das fichas na tela, gravada pela API. Uma gravação por vez: a que chega durante outra
- * espera e grava só a ordem mais recente. Se falhar, a tela volta à última ordem gravada. Um 400
+ * espera e grava só a ordem mais recente. Se falhar, a tela volta à última ordem gravada. Um 409
  * quer dizer que as fichas do aluno mudaram em outro lugar: `onOutdated` recarrega a lista.
  * Quem usa remonta com `key={studentId}` ao trocar de aluno.
  */
@@ -72,14 +72,20 @@ export function useWorkoutOrder(
       await reorderStudentWorkouts(studentId, ids);
       saved.current = ids;
     } catch (cause: unknown) {
-      const isOutdated = cause instanceof ApiError && cause.statusCode === BAD_REQUEST_STATUS;
+      const isOutdated = cause instanceof ApiError && cause.statusCode === CONFLICT_STATUS;
       toast.error(
         ERROR_TITLE,
         isOutdated ? OUTDATED_MESSAGE : toErrorMessage(cause, UNEXPECTED_ERROR_MESSAGE),
       );
       pending.current = undefined;
       show(baseline);
-      if (isOutdated) onOutdated();
+      if (isOutdated) {
+        // A lista recarregada vem na ordem do servidor: a ordem local não pode passar por cima.
+        latest.current = [];
+        saved.current = undefined;
+        setOrder(undefined);
+        onOutdated();
+      }
     } finally {
       isSaving.current = false;
     }
@@ -88,12 +94,17 @@ export function useWorkoutOrder(
     if (next !== undefined) await persist(next);
   };
 
+  // Parte da última ordem mostrada, não da deste render: o arraste chama `move` de um quadro de
+  // animação que pode rodar antes de o callback novo chegar ao hook de arraste.
+  const shown = (): string[] =>
+    latest.current.length > 0 ? fit(latest.current) : idsOf(current.current);
+
   const move = (from: number, to: number): void => {
-    show(moveItem(idsOf(ordered), from, to));
+    show(moveItem(shown(), from, to));
   };
 
   const moveAndSave = (from: number, to: number): void => {
-    const ids = moveItem(idsOf(ordered), from, to);
+    const ids = moveItem(shown(), from, to);
     show(ids);
     void persist(ids);
   };

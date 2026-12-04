@@ -78,9 +78,9 @@ describe('useWorkoutOrder', () => {
     ]);
   });
 
-  it('com a lista mudada em outro lugar (400), volta a ordem e recarrega as fichas', async () => {
+  it('com a lista mudada em outro lugar (409), volta a ordem e recarrega as fichas', async () => {
     reorderMock.mockRejectedValue(
-      new ApiError(400, 'A nova ordem deve conter exatamente as fichas'),
+      new ApiError(409, 'A nova ordem deve conter exatamente as fichas'),
     );
     const onOutdated = vi.fn();
     const { result } = renderHook(() => useWorkoutOrder('s1', workouts, onOutdated));
@@ -89,6 +89,16 @@ describe('useWorkoutOrder', () => {
 
     expect(onOutdated).toHaveBeenCalledTimes(1);
     expect(ids(result.current.ordered)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('outros erros não recarregam a lista', async () => {
+    reorderMock.mockRejectedValue(new ApiError(400, 'Lista inválida'));
+    const onOutdated = vi.fn();
+    const { result } = renderHook(() => useWorkoutOrder('s1', workouts, onOutdated));
+
+    await act(async () => result.current.moveAndSave(0, 2));
+
+    expect(onOutdated).not.toHaveBeenCalled();
   });
 
   it('depois de uma exclusão, grava só as fichas que existem', async () => {
