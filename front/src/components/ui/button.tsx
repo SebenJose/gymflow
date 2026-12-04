@@ -22,7 +22,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
   md: 'h-10 px-4 text-sm',
-  lg: 'h-12 px-5 text-[15px]',
+  lg: 'h-12 px-5 text-base',
 };
 
 function cancelClick(event: MouseEvent<HTMLButtonElement>): void {

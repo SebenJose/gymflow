@@ -1,10 +1,9 @@
 import type { ReactElement } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { formatTime } from '@/lib/format';
+import { NO_INSTRUCTOR_TEXT } from '../lib/class-place';
 import type { GymClass } from '../schemas/class-schema';
 import type { ReservationStatus } from '../lib/schedule';
-
-const NO_INSTRUCTOR_TEXT = 'Sem instrutor definido';
 
 type ClassCardInfoProps = {
   gymClass: GymClass;

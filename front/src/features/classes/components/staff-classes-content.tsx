@@ -21,7 +21,7 @@ export function StaffClassesContent({ staff }: StaffClassesContentProps): ReactE
   if (week.error) {
     return (
       <Card>
-        <ErrorState onRetry={week.reload} />
+        <ErrorState message="Não foi possível carregar as aulas" onRetry={week.reload} />
       </Card>
     );
   }

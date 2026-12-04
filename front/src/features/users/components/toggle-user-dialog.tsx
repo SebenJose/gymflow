@@ -15,7 +15,7 @@ type ToggleUserDialogProps = {
   onClose: () => void;
 };
 
-// Confirmação para ativar e desativar. A troca de papel não passa por aqui (é reversível, com toast).
+// Confirmação para ativar e desativar. A troca de papel tem o próprio diálogo (role-change-dialog).
 export function ToggleUserDialog({
   isOpen,
   user,

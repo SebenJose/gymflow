@@ -6,14 +6,14 @@ export function ExerciseTableHeader(): ReactElement {
   return (
     <div
       aria-hidden="true"
-      className={`hidden items-center gap-3 border-y border-border bg-surface-2 px-6 py-2.5 text-xs font-medium text-muted md:grid ${EXERCISE_TRACK_CLASSES}`}
+      className={`hidden items-center gap-3 border-y border-border bg-surface-2 px-6 py-2.5 text-xs font-medium text-muted xl:grid ${EXERCISE_TRACK_CLASSES}`}
     >
       <span />
       <span>Exercício</span>
       <span>Séries</span>
       <span>Repetições</span>
-      <span>Carga (kg)</span>
-      <span>Descanso (s)</span>
+      <span>Carga</span>
+      <span>Descanso</span>
       <span>Observação</span>
       <span />
     </div>

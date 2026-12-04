@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Completion, Session } from '@/features/workouts';
+import type { AttendedClass } from '../schemas/attendance-schema';
 import { buildRecentActivity } from './recent-activity';
 
 const TODAY = '2026-03-10';
@@ -37,6 +38,20 @@ function session(overrides: Partial<Session>): Session {
     finishedAt: '2026-03-10T13:15:00.000Z',
     durationSeconds: 2700,
     ...overrides,
+  };
+}
+
+function spinningClass(): AttendedClass {
+  return {
+    id: 'b1',
+    attended: true,
+    class: {
+      id: 'k1',
+      name: 'Spinning',
+      startsAt: '2026-03-09T21:30:00.000Z',
+      instructor: { id: 'i1', name: 'Rafael Souza' },
+      room: 'Sala 2',
+    },
   };
 }
 
@@ -109,5 +124,19 @@ describe('buildRecentActivity', () => {
     );
 
     expect(item?.subtitle).toBe('1 exercício concluído');
+  });
+
+  it('mostra a aula com a sala e o primeiro nome do instrutor, como no protótipo', () => {
+    const [item] = buildRecentActivity(
+      {
+        classes: [spinningClass()],
+        completions: [],
+        sessions: [],
+      },
+      TODAY,
+    );
+
+    expect(item?.title).toBe('Aula de Spinning');
+    expect(item?.subtitle).toBe('Sala 2 · Rafael · Presença confirmada');
   });
 });

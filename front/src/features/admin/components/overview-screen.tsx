@@ -1,89 +1,65 @@
 'use client';
 
-import { CircleAlert, Users, Wallet, CalendarDays } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 import type { ReactElement } from 'react';
+import { Card } from '@/components/ui/card';
+import { ErrorState } from '@/components/ui/error-state';
+import { LinkButton } from '@/components/ui/link-button';
+import { PageHeader } from '@/components/ui/page-header';
 import { getAcademyToday } from '@/lib/academy-time';
-import { formatCents } from '@/lib/format';
 import { useOverview } from '../hooks/use-overview';
-import {
-  OCCUPANCY_WINDOW_DAYS,
-  countActiveSubscriptions,
-  countDelinquentSubscriptions,
-  formatCount,
-  getAverageOccupancyPercent,
-  getModalityOccupancy,
-  getUpcomingInvoices,
-  sumExpectedRevenueCents,
-} from '../lib/overview-metrics';
-import { toMetricState } from '../lib/metric-state';
-import { MetricCard } from './metric-card';
+import { monthLabel } from '../utils/overview-view';
 import { OccupancyList } from './occupancy-list';
+import { OverviewMetrics } from './overview-metrics';
+import { UnitSelect } from './unit-select';
 import { UpcomingInvoicesPanel } from './upcoming-invoices-panel';
 
-// Visão geral do admin. Cada bloco tem o próprio carregamento, erro e vazio.
+// Abre o diálogo de criação de usuário já com o papel de aluno.
+const NEW_STUDENT_HREF = '/admin/usuarios?novo=aluno';
+
+// Visão geral do admin (tela 13): cabeçalho com unidade, KPIs, mensalidades e ocupação.
 export function OverviewScreen(): ReactElement {
-  const { subscriptions, classes } = useOverview();
+  const { overview, units, unitId, changeUnit, exportInvoices } = useOverview();
   const today = getAcademyToday();
-  const subscriptionsHasError = subscriptions.error !== undefined;
-  const classesHasError = classes.error !== undefined;
+  const unitName = units.find((unit) => unit.id === unitId)?.name;
+  const scope = unitName ?? 'Todas as unidades';
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard
-          label="Matrículas ativas"
-          icon={Users}
-          onRetry={subscriptions.reload}
-          state={toMetricState(subscriptions, (list) => ({
-            value: formatCount(countActiveSubscriptions(list)),
-          }))}
-        />
-        <MetricCard
-          label="Receita prevista"
-          icon={Wallet}
-          onRetry={subscriptions.reload}
-          state={toMetricState(subscriptions, (list) => ({
-            value: formatCents(sumExpectedRevenueCents(list)),
-          }))}
-        />
-        <MetricCard
-          label="Inadimplentes"
-          icon={CircleAlert}
-          onRetry={subscriptions.reload}
-          state={toMetricState(subscriptions, (list) => ({
-            value: formatCount(countDelinquentSubscriptions(list, today)),
-          }))}
-        />
-        <MetricCard
-          label="Ocupação das aulas"
-          icon={CalendarDays}
-          onRetry={classes.reload}
-          state={toMetricState(classes, (list) => {
-            const average = getAverageOccupancyPercent(list);
-            if (average === undefined) return { value: '—', detail: 'Sem aulas no período' };
-            return {
-              value: `${average}%`,
-              detail: `média dos últimos ${OCCUPANCY_WINDOW_DAYS} dias`,
-            };
-          })}
-        />
-      </div>
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <UpcomingInvoicesPanel
-          invoices={
-            subscriptions.data === undefined
-              ? undefined
-              : getUpcomingInvoices(subscriptions.data, today)
-          }
-          hasError={subscriptionsHasError}
-          onRetry={subscriptions.reload}
-        />
-        <OccupancyList
-          modalities={classes.data === undefined ? undefined : getModalityOccupancy(classes.data)}
-          hasError={classesHasError}
-          onRetry={classes.reload}
-        />
-      </div>
+    <div className="flex flex-col gap-8">
+      <PageHeader
+        title="Visão geral"
+        subtitle={`${scope} · ${monthLabel(today.slice(0, 7))}`}
+        actions={
+          <>
+            <UnitSelect units={units} value={unitId} onChange={changeUnit} />
+            <LinkButton href={NEW_STUDENT_HREF} variant="primary">
+              <UserPlus aria-hidden="true" className="size-4" />
+              Novo aluno
+            </LinkButton>
+          </>
+        }
+      />
+      {/* Tudo vem de uma requisição: um só erro, e um recarregamento que falhou não deixa números antigos. */}
+      {overview.error === undefined ? (
+        <>
+          <OverviewMetrics overview={overview} />
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <UpcomingInvoicesPanel
+              invoices={overview.data?.upcomingInvoices}
+              today={today}
+              onExport={exportInvoices}
+            />
+            <OccupancyList
+              modalities={overview.data?.occupancy.modalities}
+              tip={overview.data?.occupancy.tip ?? null}
+            />
+          </div>
+        </>
+      ) : (
+        <Card className="flex min-h-[320px] p-0">
+          <ErrorState message="Não foi possível carregar a visão geral" onRetry={overview.reload} />
+        </Card>
+      )}
     </div>
   );
 }

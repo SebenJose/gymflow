@@ -2,12 +2,11 @@ import type { ReactElement } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { ROLE_LABEL, type UserRole } from '@/lib/roles';
 import type { ManagedUser } from '../schemas/managed-user-schema';
-import { RoleSelect } from './role-select';
+import { RoleMenu } from './role-menu';
 import { ToggleUserButton } from './toggle-user-button';
 
 type UserRowProps = {
   user: ManagedUser;
-  pendingRole: UserRole | undefined;
   isSelf: boolean;
   isBusy: boolean;
   onRoleChange: (user: ManagedUser, role: UserRole) => void;
@@ -18,7 +17,6 @@ type UserRowProps = {
 // As ações ficam empilhadas no celular e lado a lado a partir de `sm`.
 export function UserRow({
   user,
-  pendingRole,
   isSelf,
   isBusy,
   onRoleChange,
@@ -53,9 +51,9 @@ export function UserRow({
       <td className="hidden px-6 py-3 whitespace-nowrap lg:table-cell">{statusBadge}</td>
       <td className="px-3 py-3 sm:px-6">
         <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center">
-          <RoleSelect
+          <RoleMenu
             userName={user.name}
-            role={pendingRole ?? user.role}
+            role={user.role}
             isDisabled={isDisabled}
             onChange={(role) => onRoleChange(user, role)}
           />

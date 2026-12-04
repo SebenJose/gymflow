@@ -27,7 +27,7 @@ export function WorkoutDetailsFields(): ReactElement {
 
   return (
     <Card className="flex flex-col gap-5">
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.45fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <Field label="Nome da ficha" error={errors.name?.message}>
           {(controlProps) => <Input {...controlProps} {...register('name')} />}
         </Field>

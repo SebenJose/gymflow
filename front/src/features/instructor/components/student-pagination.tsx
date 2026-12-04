@@ -10,7 +10,8 @@ type StudentPaginationProps = {
 };
 
 const PAGE_BUTTON =
-  'flex size-8 items-center justify-center rounded-lg text-[13px] font-medium tabular-nums focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none disabled:opacity-40';
+  'flex size-8 cursor-pointer items-center justify-center rounded-lg border text-[13px] font-semibold tabular-nums focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40';
+const IDLE = 'border-border text-foreground enabled:hover:bg-surface-2';
 
 export function StudentPagination({ page, onChange }: StudentPaginationProps): ReactElement {
   const pages = Array.from({ length: page.pageCount }, (_, index) => index + 1);
@@ -23,13 +24,13 @@ export function StudentPagination({ page, onChange }: StudentPaginationProps): R
       <p className="text-[13px] text-muted tabular-nums">
         Mostrando {page.from}–{page.to} de {page.total}
       </p>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1.5">
         <button
           type="button"
           aria-label="Página anterior"
           disabled={page.page === 1}
           onClick={() => onChange(page.page - 1)}
-          className={cn(PAGE_BUTTON, 'text-muted hover:text-foreground')}
+          className={cn(PAGE_BUTTON, IDLE)}
         >
           <ChevronLeft aria-hidden="true" className="size-4" />
         </button>
@@ -42,9 +43,7 @@ export function StudentPagination({ page, onChange }: StudentPaginationProps): R
             onClick={() => onChange(number)}
             className={cn(
               PAGE_BUTTON,
-              number === page.page
-                ? 'bg-primary text-primary-foreground'
-                : 'text-muted hover:text-foreground',
+              number === page.page ? 'border-foreground bg-foreground text-background' : IDLE,
             )}
           >
             {number}
@@ -55,7 +54,7 @@ export function StudentPagination({ page, onChange }: StudentPaginationProps): R
           aria-label="Próxima página"
           disabled={page.page === page.pageCount}
           onClick={() => onChange(page.page + 1)}
-          className={cn(PAGE_BUTTON, 'text-muted hover:text-foreground')}
+          className={cn(PAGE_BUTTON, IDLE)}
         >
           <ChevronRight aria-hidden="true" className="size-4" />
         </button>

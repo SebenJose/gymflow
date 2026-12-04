@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { cn } from '@/lib/cn';
+import { formatClassPlace } from '../lib/class-place';
 import type { GymClass } from '../schemas/class-schema';
 
 type StaffClassCardProps = {
@@ -10,10 +11,6 @@ type StaffClassCardProps = {
   timeLabel?: string | undefined;
 };
 
-function firstName(fullName: string): string {
-  return fullName.trim().split(/\s+/)[0] ?? fullName;
-}
-
 // Cartão de lotação da grade: nome, instrutor e sala, inscritos/vagas e "Lotada".
 export function StaffClassCard({
   gymClass,
@@ -22,12 +19,7 @@ export function StaffClassCard({
   timeLabel,
 }: StaffClassCardProps): ReactElement {
   const isFull = gymClass.availableSpots === 0;
-  const details = [
-    gymClass.instructor === null ? 'Sem instrutor' : firstName(gymClass.instructor.name),
-    gymClass.room,
-  ]
-    .filter((detail) => detail !== null)
-    .join(' · ');
+  const details = formatClassPlace(gymClass);
 
   return (
     <button

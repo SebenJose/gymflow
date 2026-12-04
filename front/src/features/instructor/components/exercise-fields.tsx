@@ -3,6 +3,7 @@
 import { Plus } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useFormContext } from 'react-hook-form';
+import { useExerciseDrag } from '../hooks/use-exercise-drag';
 import { useExerciseList } from '../hooks/use-exercise-list';
 import type { ExerciseFieldArray } from '../hooks/use-workout-editor';
 import { WORKOUT_MAX_EXERCISES, type WorkoutFormValues } from '../schemas/workout-form-schema';
@@ -19,22 +20,25 @@ export function ExerciseFields({ exercises }: ExerciseFieldsProps): ReactElement
   } = useFormContext<WorkoutFormValues>();
   const list = useExerciseList(exercises);
   const { fields, listRef, isFull, addExercise, removeExercise, moveExercise } = list;
+  const drag = useExerciseDrag(listRef, list.reorderExercise);
 
   return (
     <section
       aria-labelledby="exercises-heading"
-      className="overflow-hidden rounded-2xl border border-border bg-surface"
+      // Sem overflow-hidden: cortaria o menu "Mover" da última linha (os filhos têm o mesmo fundo).
+      className="rounded-2xl border border-border bg-surface"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
         <div className="flex items-center gap-3">
           <h2 id="exercises-heading" className="text-lg font-semibold text-foreground">
             Exercícios
           </h2>
-          <span className="rounded-full bg-surface-2 px-2.5 py-1 text-xs font-medium text-muted">
-            {fields.length} {fields.length === 1 ? 'exercício' : 'exercícios'}
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs font-medium text-muted">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-muted" />
+            {fields.length} {fields.length === 1 ? 'item' : 'itens'}
           </span>
         </div>
-        <p className="text-sm text-muted">Use as setas para reordenar</p>
+        <p className="text-sm text-muted">Arraste ou clique na alça para reordenar</p>
       </div>
 
       <ExerciseTableHeader />
@@ -46,7 +50,11 @@ export function ExerciseFields({ exercises }: ExerciseFieldsProps): ReactElement
             index={index}
             count={fields.length}
             onRemove={() => removeExercise(index)}
-            onMove={(direction) => moveExercise(index, direction)}
+            reorder={{
+              isDragging: drag.draggingIndex === index,
+              onDragStart: (event, onRelease) => drag.startDrag(event, index, onRelease),
+              onMove: (to) => moveExercise(index, to),
+            }}
           />
         ))}
       </ol>

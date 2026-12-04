@@ -1,13 +1,11 @@
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, Lightbulb } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { EmptyState } from '@/components/ui/empty-state';
-import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  OCCUPANCY_WINDOW_DAYS,
-  PERCENT_MAX,
-  type ModalityOccupancy,
-} from '../lib/overview-metrics';
+import type { ModalityOccupancy } from '../schemas/overview-schema';
+
+const OCCUPANCY_WINDOW_DAYS = 7;
+const PERCENT_MAX = 100;
 
 const SKELETON_ROWS = 5;
 const BAR_BASE_CLASSES =
@@ -18,15 +16,13 @@ const OTHER_BAR_CLASSES = '[&::-webkit-progress-value]:bg-muted [&::-moz-progres
 
 type OccupancyListProps = {
   modalities: readonly ModalityOccupancy[] | undefined;
-  hasError: boolean;
-  onRetry: () => void;
+  // Sugestão gerada pela API a partir da lotação; nula quando nenhuma regra se aplica.
+  tip: string | null;
 };
 
-export function OccupancyList({ modalities, hasError, onRetry }: OccupancyListProps): ReactElement {
+export function OccupancyList({ modalities, tip }: OccupancyListProps): ReactElement {
   let body: ReactElement;
-  if (hasError) {
-    body = <ErrorState message="Não foi possível carregar a ocupação" onRetry={onRetry} />;
-  } else if (modalities === undefined) {
+  if (modalities === undefined) {
     body = (
       <div aria-busy="true" className="flex flex-col gap-4 p-6">
         <span className="sr-only">Carregando ocupação</span>
@@ -83,6 +79,12 @@ export function OccupancyList({ modalities, hasError, onRetry }: OccupancyListPr
         <p className="text-sm text-muted">{`Últimos ${OCCUPANCY_WINDOW_DAYS} dias`}</p>
       </header>
       <div className="flex flex-1 flex-col">{body}</div>
+      {tip === null ? null : (
+        <p className="m-6 mt-0 flex gap-3 rounded-xl bg-background p-4 text-sm text-muted">
+          <Lightbulb aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+          {tip}
+        </p>
+      )}
     </section>
   );
 }
