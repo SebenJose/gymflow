@@ -2,7 +2,7 @@ import type { GymClass } from '../schemas/class-schema';
 import type { ClassFormValues } from '../schemas/class-form-schema';
 import type { Instructor } from '../schemas/instructor-schema';
 import type { UnitOption } from '../schemas/unit-schema';
-import type { ClassPayload } from '../services/classes-staff-service';
+import type { ClassChanges, ClassPayload } from '../services/classes-staff-service';
 import { toLocalDayKey } from '../lib/week';
 import { toIsoWithLocalOffset, toLocalTimeInput } from './class-datetime';
 
@@ -31,6 +31,22 @@ export function toClassPayload(values: ClassFormValues, startsAt: Date): ClassPa
     durationMinutes: values.durationMinutes,
     capacity: values.capacity,
   };
+}
+
+/**
+ * Corpo do PATCH: unidade e instrutor só vão quando mudam. A API confere o vínculo do instrutor
+ * com a unidade sempre que um deles vem no corpo, e a aula de um instrutor que saiu da unidade
+ * precisa continuar editável. `instructorId: null` tira o instrutor.
+ */
+export function toClassChanges(
+  values: ClassFormValues,
+  startsAt: Date,
+  current: Pick<GymClass, 'unit' | 'instructor'>,
+): ClassChanges {
+  const { unitId, instructorId, ...rest } = toClassPayload(values, startsAt);
+  const keepsAssignment =
+    unitId === current.unit.id && values.instructorId === (current.instructor?.id ?? '');
+  return keepsAssignment ? rest : { ...rest, unitId, instructorId: instructorId ?? null };
 }
 
 // Na edição, o instrutor atual pode não estar na lista (ex.: 403 para instrutor): ele entra como opção para não sumir do select.

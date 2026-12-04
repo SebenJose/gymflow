@@ -67,6 +67,7 @@ export function StaffClassesScreen(): ReactElement {
               gymClass={editing}
               onRoster={leaveEditFor(staff.openRoster)}
               onDelete={leaveEditFor(deletion.request)}
+              isDisabled={form.isSaving}
             />
           )
         }

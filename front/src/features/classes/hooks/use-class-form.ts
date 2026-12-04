@@ -12,7 +12,7 @@ import {
   type ClassFormValues,
 } from '../schemas/class-form-schema';
 import { parseLocalDateTime } from '../utils/class-datetime';
-import { classToFormValues, toClassPayload } from '../utils/class-form-values';
+import { classToFormValues, toClassChanges, toClassPayload } from '../utils/class-form-values';
 import { createClass, updateClass } from '../services/classes-staff-service';
 
 const SAVE_FALLBACK_MESSAGE = 'Não foi possível salvar a aula. Tente novamente.';
@@ -72,15 +72,15 @@ export function useClassForm(onSaved: () => void): UseClassFormResult {
   const save = async (values: ClassFormValues): Promise<void> => {
     const startsAt = parseLocalDateTime(values.date, values.time);
     if (startsAt === undefined) return;
-    const payload = toClassPayload(values, startsAt);
     setIsSaving(true);
     setSaveError(undefined);
     try {
       if (editingClass === undefined) {
-        const created = await createClass(payload);
+        const created = await createClass(toClassPayload(values, startsAt));
         toast.success(CREATED_TITLE, `Aula ${created.name} cadastrada.`);
       } else {
-        const updated = await updateClass(editingClass.id, payload);
+        const changes = toClassChanges(values, startsAt, editingClass);
+        const updated = await updateClass(editingClass.id, changes);
         toast.success(UPDATED_TITLE, `Aula ${updated.name} salva.`);
       }
       setIsOpen(false);

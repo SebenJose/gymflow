@@ -39,7 +39,8 @@ export function useClassesStaff(): UseClassesStaffResult {
   const [rosterTarget, setRosterTarget] = useState<GymClass | undefined>(undefined);
   const unitOptions = units.data ?? [];
 
-  // A aula nova já vem na unidade filtrada; sem filtro, na primeira da lista (a padrão).
+  // A aula nova já vem na unidade filtrada; sem filtro, na primeira da lista (a padrão, quando
+  // o instrutor atua nela; senão, a primeira ativa dele).
   const openCreate = (): void => {
     const unitId = week.unitId === ALL_UNITS ? unitOptions[0]?.id : week.unitId;
     form.openCreate({ unitId: unitId ?? '' });
@@ -60,9 +61,13 @@ export function useClassesStaff(): UseClassesStaffResult {
 
 // O instrutor escolhido sai quando a unidade muda para uma em que ele não atua (a API recusaria).
 // O da aula em edição continua na unidade original, mesmo sem vínculo: a aula já era dele.
-function useFormInstructors({ form, editingClass }: UseClassFormResult): readonly Instructor[] {
+function useFormInstructors({
+  form,
+  editingClass,
+  isOpen,
+}: UseClassFormResult): readonly Instructor[] {
   const unitId = useWatch({ control: form.control, name: 'unitId' });
-  const unitInstructors = useUnitInstructors(unitId);
+  const unitInstructors = useUnitInstructors(unitId, isOpen);
   const original = editingClass?.unit.id === unitId ? (editingClass.instructor ?? null) : null;
   const options = instructorOptionsFor(unitInstructors ?? [], original);
 

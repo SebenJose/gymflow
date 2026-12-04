@@ -1,5 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { QueryFailedError } from 'typeorm';
+import type { AuthUser } from '../../common/types/auth-user.type.js';
 import { UserRole } from '../../common/types/user-role.js';
 import type { User } from '../users/entities/user.entity.js';
 import type { UsersService } from '../users/users.service.js';
@@ -7,6 +8,7 @@ import type { Unit } from './entities/unit.entity.js';
 import type { InstructorUnitsRepository } from './instructor-units.repository.js';
 import { InstructorUnitsService } from './instructor-units.service.js';
 import type { UnitsRepository } from './units.repository.js';
+import type { UnitsService } from './units.service.js';
 
 describe('InstructorUnitsService', () => {
   // Só os campos que o service lê; as entidades completas não importam aqui.
@@ -23,14 +25,16 @@ describe('InstructorUnitsService', () => {
   };
   const unitsRepository = {
     findByIds: vi.fn<UnitsRepository['findByIds']>(),
-    findById: vi.fn<UnitsRepository['findById']>(),
   };
+  const unitsService = { findOne: vi.fn<UnitsService['findOne']>() };
+  const admin = { id: 'a1', role: UserRole.Admin } as AuthUser;
   const usersService = { findById: vi.fn<UsersService['findById']>() };
   // Os mocks implementam só os métodos usados pelo service.
   const service = new InstructorUnitsService(
     instructorUnitsRepository as unknown as InstructorUnitsRepository,
     unitsRepository as unknown as UnitsRepository,
     usersService as unknown as UsersService,
+    unitsService as unknown as UnitsService,
   );
 
   beforeEach(() => {
@@ -64,17 +68,18 @@ describe('InstructorUnitsService', () => {
 
   describe('findInstructors', () => {
     it('lista os instrutores da unidade', async () => {
-      unitsRepository.findById.mockResolvedValue(activeUnit);
+      unitsService.findOne.mockResolvedValue(activeUnit);
       instructorUnitsRepository.findInstructorsOf.mockResolvedValue([instructor]);
 
-      await expect(service.findInstructors('u1')).resolves.toEqual([instructor]);
+      await expect(service.findInstructors(admin, 'u1')).resolves.toEqual([instructor]);
+      expect(unitsService.findOne).toHaveBeenCalledWith(admin, 'u1');
       expect(instructorUnitsRepository.findInstructorsOf).toHaveBeenCalledWith('u1');
     });
 
-    it('lança 404 quando a unidade não existe', async () => {
-      unitsRepository.findById.mockResolvedValue(null);
+    it('repassa o 404 da unidade inexistente ou desativada para quem não é admin', async () => {
+      unitsService.findOne.mockRejectedValue(new NotFoundException());
 
-      await expect(service.findInstructors('x')).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.findInstructors(admin, 'x')).rejects.toBeInstanceOf(NotFoundException);
       expect(instructorUnitsRepository.findInstructorsOf).not.toHaveBeenCalled();
     });
   });

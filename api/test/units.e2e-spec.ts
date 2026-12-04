@@ -320,7 +320,7 @@ describe('Unidades (e2e)', () => {
       expect(bodyOf(empty).data).toEqual([]);
     });
 
-    it('403 aluno, 404 unidade inexistente e 401 sem token nos instrutores da unidade', async () => {
+    it('403 aluno, 404 unidade inexistente ou desativada e 401 sem token nos instrutores da unidade', async () => {
       await http()
         .get(`/units/${downtownId}/instructors`)
         .set(...auth(studentToken))
@@ -328,6 +328,11 @@ describe('Unidades (e2e)', () => {
       await http()
         .get(`/units/${MISSING_ID}/instructors`)
         .set(...auth(adminToken))
+        .expect(404);
+      // Desativada: o admin vê, o instrutor recebe 404 (como em GET /units/:id).
+      await http()
+        .get(`/units/${closedId}/instructors`)
+        .set(...auth(instructorToken))
         .expect(404);
       await http().get(`/units/${downtownId}/instructors`).expect(401);
     });
