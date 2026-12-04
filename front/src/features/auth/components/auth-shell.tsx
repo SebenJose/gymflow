@@ -1,6 +1,7 @@
 import { Dumbbell } from 'lucide-react';
 import Image from 'next/image';
 import type { ReactElement, ReactNode } from 'react';
+import { AuthBackButton } from './auth-back-button';
 
 // Fotos do protótipo (Unsplash), guardadas em `public/` para não depender do site externo.
 const PHOTO_BY_SCREEN = {
@@ -20,7 +21,7 @@ type AuthShellProps = {
  */
 export function AuthShell({ screen, children }: AuthShellProps): ReactElement {
   return (
-    <main className="relative isolate flex min-h-screen flex-col items-center justify-center gap-8 overflow-hidden bg-background px-4 py-12 md:flex-row md:justify-start md:px-[120px]">
+    <main className="relative isolate flex min-h-screen flex-col items-center justify-center gap-8 overflow-hidden bg-background px-4 pt-20 pb-12 md:flex-row md:justify-start md:px-[120px]">
       <Image
         src={PHOTO_BY_SCREEN[screen]}
         alt=""
@@ -33,6 +34,8 @@ export function AuthShell({ screen, children }: AuthShellProps): ReactElement {
         aria-hidden="true"
         className="absolute inset-0 -z-10 bg-linear-to-r from-background/97 via-background/85 via-45% to-background/40"
       />
+
+      <AuthBackButton />
 
       <section className="flex w-full max-w-[460px] flex-col gap-[22px] rounded-2xl border border-border-strong bg-surface/95 p-6 shadow-2xl backdrop-blur-xl md:p-10">
         <div className="flex items-center gap-2.5">
