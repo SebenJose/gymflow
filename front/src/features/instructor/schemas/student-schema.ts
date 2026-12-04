@@ -6,6 +6,9 @@ export const studentSchema = z.object({
   name: z.string(),
   email: z.string(),
   isActive: z.boolean(),
+  // `YYYY-MM-DD`.
+  birthDate: z.string().nullable(),
+  monthlyWorkoutGoal: z.number().int().nullable(),
   planName: z.string().nullable(),
   subscriptionStatus: z.enum(['active', 'suspended', 'cancelled']).nullable(),
   workoutCount: z.number(),

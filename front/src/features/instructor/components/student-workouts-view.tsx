@@ -12,5 +12,5 @@ type StudentWorkoutsViewProps = {
 // Id mal formado nem chega à API: a tela trata como aluno não encontrado.
 export function StudentWorkoutsView({ studentId }: StudentWorkoutsViewProps): ReactElement {
   if (!studentIdSchema.safeParse(studentId).success) return <StudentNotFound />;
-  return <StudentWorkoutsContent studentId={studentId} />;
+  return <StudentWorkoutsContent key={studentId} studentId={studentId} />;
 }
