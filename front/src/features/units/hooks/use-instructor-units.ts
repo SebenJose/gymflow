@@ -49,7 +49,9 @@ export function useInstructorUnits(): UseInstructorUnitsResult {
     [choices, toggledIds],
   );
 
+  // Durante o PUT o diálogo continua preso ao instrutor que está sendo salvo.
   const open = (next: InstructorRef): void => {
+    if (isInFlight.current) return;
     setToggledIds(new Set());
     setSaveError(undefined);
     setInstructor(next);
