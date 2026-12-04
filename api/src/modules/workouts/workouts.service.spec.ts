@@ -304,7 +304,7 @@ describe('WorkoutsService', () => {
       withCurrentWorkouts(['w1', 'w2']);
 
       await expect(service.reorderWorkouts('s1', requested)).rejects.toThrow(
-        new BadRequestException('A nova ordem deve conter exatamente as fichas do aluno'),
+        new ConflictException('A nova ordem deve conter exatamente as fichas do aluno'),
       );
     });
   });
