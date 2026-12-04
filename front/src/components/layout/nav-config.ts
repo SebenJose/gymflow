@@ -1,4 +1,5 @@
 import {
+  Building2,
   CalendarDays,
   ChartColumn,
   CreditCard,
@@ -79,6 +80,7 @@ export const NAV_ITEMS: Record<UserRole, readonly NavItem[]> = {
       icon: IdCard,
     },
     { label: 'Aulas', title: 'Gestão de aulas', href: '/equipe/aulas', icon: CalendarDays },
+    { label: 'Unidades', title: 'Unidades', href: '/admin/unidades', icon: Building2 },
     { label: 'Usuários', title: 'Usuários', href: '/admin/usuarios', icon: UserCog },
     { label: 'Perfil', title: 'Perfil', href: '/perfil', icon: User },
   ],
