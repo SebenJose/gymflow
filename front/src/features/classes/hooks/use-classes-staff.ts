@@ -109,6 +109,13 @@ function useFormInstructors({ form, editingClass, isOpen }: UseClassFormResult):
     }
   }, [form, unitInstructors, original?.id]);
 
+  // O select é ligado por register: quando a opção do escolhido some e volta, o navegador não a
+  // marca de novo sozinho. Reaplica o valor do formulário sempre que as opções mudam.
+  const optionIds = options.map((instructor) => instructor.id).join(',');
+  useEffect(() => {
+    form.setValue('instructorId', form.getValues('instructorId'));
+  }, [form, optionIds]);
+
   return {
     instructors: options,
     retryInstructors: hasFailed ? retry : undefined,

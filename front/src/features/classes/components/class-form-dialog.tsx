@@ -7,8 +7,6 @@ import { Dialog } from '@/components/ui/dialog';
 import type { UseClassFormResult } from '../hooks/use-class-form';
 import { ClassFormFields, type ClassFormOptions } from './class-form-fields';
 
-export type { ClassFormOptions };
-
 type ClassFormDialogProps = {
   form: UseClassFormResult;
   options: ClassFormOptions;
